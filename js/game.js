@@ -2180,6 +2180,13 @@ export class Game {
                     this._playBeep(220, 0.18, 'sawtooth', 0.16);
                 }
             }
+            if (typeof enemy.consumeAwake === 'function' && enemy.consumeAwake()) {
+                this.importantToast = 'THE TIDEWARDEN AWAKENS';
+                this.importantToastTimer = 3.2;
+                this.screenShake = Math.max(this.screenShake, 1.4);
+                this._playBeep(160, 0.5, 'sawtooth', 0.22);
+                this._playBeep(90, 0.8, 'sine', 0.18);
+            }
             // Harvest goliath swing FX
             if (typeof enemy.consumeSwingFx === 'function') {
                 const fx = enemy.consumeSwingFx();

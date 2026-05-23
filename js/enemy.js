@@ -1800,6 +1800,12 @@ export class TidewardenBoss extends Enemy {
         return v;
     }
 
+    consumeAwake() {
+        const a = !!this.pendingAwake;
+        this.pendingAwake = false;
+        return a;
+    }
+
     serializeState() {
         return {
             phase: this.phase,
@@ -1831,13 +1837,15 @@ export class TidewardenBoss extends Enemy {
         }
 
         // Lurk until the player closes the gap. Once they cross the radius,
-        // the boss "wakes" — a one-time screen flash via flashTimer pulse,
-        // then normal phase-1 update takes over from the next tick.
+        // the boss "wakes" — a one-time screen flash via flashTimer pulse
+        // and a `pendingAwake` event so game.js can fire a toast + screen
+        // shake. Then normal phase-1 update takes over from the next tick.
         if (this.lurking) {
             const distSq = (player.cx - this.cx) ** 2 + (player.cy - this.cy) ** 2;
             if (distSq <= this.lurkRadius * this.lurkRadius) {
                 this.lurking = false;
                 this.flashTimer = 0.5;
+                this.pendingAwake = true;
             } else {
                 // Idle ribbons + facing the player so the boss reads as alive.
                 this.facingLeft = (player.cx - this.cx) < 0;
