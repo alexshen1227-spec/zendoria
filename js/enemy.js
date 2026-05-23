@@ -1780,6 +1780,12 @@ export class TidewardenBoss extends Enemy {
 
         // Visual flair: trailing ink ribbons.
         this.ribbonPhase = Math.random() * Math.PI * 2;
+
+        // Pre-fight presence: the warden lurks at his pool until the player
+        // crosses the lurk radius (~96 px). Lets the player read the pre-boss
+        // lore stones and feel the silence before the fight wakes up.
+        this.lurking = true;
+        this.lurkRadius = 96;
     }
 
     consumeSummon() {
@@ -1822,6 +1828,21 @@ export class TidewardenBoss extends Enemy {
             this.emergeTimer = Math.max(0, this.emergeTimer - dt);
             this.flashTimer = Math.max(this.flashTimer, 0.18);
             return;
+        }
+
+        // Lurk until the player closes the gap. Once they cross the radius,
+        // the boss "wakes" — a one-time screen flash via flashTimer pulse,
+        // then normal phase-1 update takes over from the next tick.
+        if (this.lurking) {
+            const distSq = (player.cx - this.cx) ** 2 + (player.cy - this.cy) ** 2;
+            if (distSq <= this.lurkRadius * this.lurkRadius) {
+                this.lurking = false;
+                this.flashTimer = 0.5;
+            } else {
+                // Idle ribbons + facing the player so the boss reads as alive.
+                this.facingLeft = (player.cx - this.cx) < 0;
+                return;
+            }
         }
 
         if (this.state === 'dying') {
