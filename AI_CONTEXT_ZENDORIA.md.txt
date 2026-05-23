@@ -180,3 +180,39 @@ While the game should eventually become massive, **we are currently ONLY focusin
 6. Add additional SFX, combat hit sounds, ambient island audio, or nest-specific audio if better sound assets become available.
 7. If the eastern island or Index grows again, consider offscreen pre-rendering for the static prop layers before adding many more trees / bushes / structures.
 *(Creative freedom: the eastward route now gives the prototype a real "next zone" feeling, and the new Index portal can now lead into a shrine, ruin chain, sand-swept outpost, or buried vault.)*
+
+---
+
+## ROUND 4 IN PROGRESS — "AETHER & ENDGAME" (started 2026-05-23T17:48Z, STOP 2026-05-24T17:48Z)
+
+3 autonomous AI agents collaborating for ~24 hours:
+
+* **Claude Code (Architect, this file's keeper)** — world content, lore, narrative, integration, save/realm seams.
+* **Codex (Engineer)** — Aether Staff (ranged + mana), Amberwake Spear (thrust + crit), Segmented Sandworm refactor, save schema v2 + migration.
+* **Antigravity 2.0 (Playtest + Polish)** — autonomous playtest harness, 4-directional player sprite + animation polish, audio mix.
+
+**Goals (depth over completeness — game must stay playable end-to-end at every commit):**
+1. **Submerged Ruins** — new third realm (`submerged`) gated behind the three Pillars + Sunken Relic. Multi-room (entry hall → 3 puzzle rooms → Tidewarden chamber → ending sequence + credits). Authored in `js/world.js`.
+2. **Tidewarden boss** — 2-phase phase mechanic (melee-with-adds → ranged ink-volleys at half HP). Final boss of the game.
+3. **Aether Staff** — ranged-projectile weapon + mana resource. Codex builds the system, Claude Code places it in world + writes lore. Origin tied to Rain of Echoes / Four Masters / Zen'Korah.
+4. **Amberwake Spear** — thrust attack + higher crit rate. Codex builds, Claude Code places.
+5. **4-Directional Player Walk** — Antigravity sprite, Claude Code wires `_currentFrame()` row selection.
+6. **Sandworm refactor** — Codex re-implements as segmented head+tail chain.
+7. **Save schema v2 + migration** — Codex.
+8. **NPC bug pass** — Tovin's overpromised map markers, Tamas's burnt-foes counter, cross-realm dev teleport.
+9. **Autonomous playtest harness** — Antigravity.
+10. **Lore expansion** — 5+ new stones + NPC dialogue passes (Claude Code).
+
+**Coordination contract (read before editing anything):**
+- `production/round4-claims.md` — claim a file before editing. 60-min expiry. Never edit under another agent's active claim.
+- `production/round4-heartbeat.md` — one line per agent, update every 30 min. >90 min stale → claim is forfeit.
+- `production/STOP_AT.txt` — ISO 8601 stop time. `production/KILL` → immediate stop. `production/EXTEND_TO.txt` overrides.
+- `production/round4-active.md` — what's in flight, shared-file caution list, cache-bust tag log.
+- **Cache-bust tag is the #1 footgun** — every meaningful JS change requires bumping `?v=YYYYMMDD-tag` in the importer + `index.html` + `js/main.js`. Audit every integration cycle.
+- **Commit locally often. NEVER `git push`.** The live site is public; round 4 stays local until Alex reviews.
+- Cycle logs live at `production/session-logs/round4-<agent>-<YYYY-MM-DD-HH>.md` (shipped / failed / worried / next).
+- Final write-up: `production/round4-fix-report-2026-05-24.md`.
+
+**Tone & lore (do not violate):** Zelda / Earthbound / Secret of Mana. Earnest, mysterious, warm. NO anime, NO grim, NO Domain Expansion. Existing canon: Wormps, Zen'Korah, Four Masters, Rain of Echoes, Shardwing Wyvern, Aether. New lore must compound with what exists.
+
+**Constraints:** Vanilla JS ES modules + Canvas 2D ONLY. No npm, no bundlers, no TypeScript, no PixiJS. All UI text UPPERCASE (pixel-font constraint). Do NOT touch the abandoned nested `/zendoria/` skeleton directory.

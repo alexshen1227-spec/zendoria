@@ -46,6 +46,15 @@ const BIOMES = Object.freeze({
         hudLabel: 'DUSTSTEPPE',
         accent: '#c8b06a',
     },
+    // Submerged Ruins endgame realm — drowned cathedral built by the Four
+    // Masters, gated behind the three pillars + the Sunken Relic. Deep
+    // teal palette with aether-cyan accents. Solitary, sacred, claustrophobic.
+    ruins: {
+        key: 'ruins',
+        label: 'SUBMERGED RUINS',
+        hudLabel: 'SUBMERGED',
+        accent: '#7fe5ff',
+    },
 });
 
 function rectsOverlap(a, b) {
@@ -73,10 +82,16 @@ export class World {
     constructor(assets, realmId = 'driftmere') {
         this.assets = assets;
         this.entityColliders = [];
-        this.realmId = realmId === 'frontier' ? 'frontier' : 'driftmere';
+        // Three valid realms now: driftmere (opening), frontier (mid), and
+        // submerged (endgame). Anything else falls back to driftmere.
+        this.realmId = (realmId === 'frontier' || realmId === 'submerged')
+            ? realmId
+            : 'driftmere';
 
         if (this.realmId === 'frontier') {
             this._setupFrontier();
+        } else if (this.realmId === 'submerged') {
+            this._setupSubmerged();
         } else {
             this._setupDriftmere();
         }
@@ -495,6 +510,21 @@ export class World {
                 prompt: 'E: RETURN TO DRIFTMERE',
                 markerType: 'portal',
             },
+            // Tide Gate — gated entry to the Submerged Ruins endgame realm.
+            // game.js _activatePortal checks `requiresPillars` and
+            // `requiresRelic` before allowing the swap; if either fails the
+            // attempt surfaces a toast and bounces the player back.
+            {
+                id: 'submerged-tide-gate',
+                x: 63 * TILE + 8,
+                y: 76 * TILE + 14,
+                targetRealmId: 'submerged',
+                arrivalKey: 'fromFrontier',
+                prompt: 'E: DESCEND INTO THE RUINS',
+                markerType: 'portal',
+                requiresPillars: true,
+                requiresRelic: true,
+            },
         ];
         this.portalFocus = {
             x: this.treasureChestSpawn.x,
@@ -546,6 +576,7 @@ export class World {
             wreck: { x: 36 * TILE + 8, y: 92 * TILE + 8, label: 'SALT-WRECK' },
             brokenArch: { x: 135 * TILE + 8, y: 95 * TILE + 8, label: 'BROKEN ARCH' },
             tidereach: { x: 120 * TILE + 8, y: 108 * TILE + 8, label: 'TIDEREACH LAGOON' },
+            tideGate: { x: 63 * TILE + 8, y: 76 * TILE + 8, label: 'TIDE GATE' },
         };
 
         this.fixedEnemySpawns = [
@@ -1098,6 +1129,156 @@ export class World {
             { type: 'wreck', x: this.landmarks.wreck.x, y: this.landmarks.wreck.y, label: this.landmarks.wreck.label },
             { type: 'ruins', x: this.landmarks.brokenArch.x, y: this.landmarks.brokenArch.y, label: this.landmarks.brokenArch.label },
             { type: 'tropics', x: this.landmarks.tidereach.x, y: this.landmarks.tidereach.y, label: this.landmarks.tidereach.label },
+            { type: 'portal', x: this.landmarks.tideGate.x, y: this.landmarks.tideGate.y, label: this.landmarks.tideGate.label },
+        ];
+    }
+
+    _setupSubmerged() {
+        this.realmLabel = 'SUBMERGED RUINS';
+        this.mapTitle = 'SUBMERGED RUINS';
+
+        this.rows = 66;
+        this.cols = 36;
+
+        // Player enters from the north at the Tide Gate. fromFrontier and
+        // start both land at the same spot; the dungeon has one entrance.
+        this.arrivalPoints = {
+            start:        { x: 18 * TILE, y: 5 * TILE },
+            fromFrontier: { x: 18 * TILE, y: 5 * TILE },
+        };
+        this.playerSpawn = { ...this.arrivalPoints.start };
+        this.elaraSpawn = null;
+        this.boatmanSpawn = null;
+        this.boatSpawn = null;
+        // Tombstone right inside the entry hall so checkpoint-and-explore
+        // is the natural opening move.
+        this.tombstoneSpawn = { x: 24 * TILE, y: 7 * TILE };
+        this.treasureChestSpawn = null;
+        this.pillarSpawns = [];
+        this.sandwormSpawn = null;
+
+        // Tidewarden boss occupies the south chamber. game.js will spawn
+        // the boss enemy here when this slot is populated.
+        this.tidewardenSpawn = { x: 18 * TILE, y: 56 * TILE };
+
+        this.bridgeFocus = { x: 18 * TILE + 8, y: 56 * TILE + 8 };
+        this.scoutFocus = { x: 18 * TILE + 8, y: 5 * TILE + 8 };
+
+        // Return-to-frontier gate at the top of the entry hall.
+        this.portalDefs = [
+            {
+                id: 'submerged-exit-gate',
+                x: 18 * TILE + 8,
+                y: 3 * TILE + 14,
+                targetRealmId: 'frontier',
+                arrivalKey: 'fromFrontier',
+                prompt: 'E: RETURN TO FRONTIER',
+                markerType: 'portal',
+            },
+        ];
+        this.portalFocus = { x: 18 * TILE + 8, y: 3 * TILE + 8 };
+        this.eastIsleThreshold = Number.POSITIVE_INFINITY;
+
+        this.landmarks = {
+            entry:    { x: 18 * TILE + 8, y: 6 * TILE + 8,  label: 'ENTRY HALL' },
+            portal:   { x: 18 * TILE + 8, y: 3 * TILE + 8,  label: 'TIDE GATE' },
+            sanctum:  { x: 18 * TILE + 8, y: 19 * TILE + 8, label: 'TIDELIGHT SANCTUM' },
+            choir:    { x: 18 * TILE + 8, y: 31 * TILE + 8, label: 'DROWNED CHOIR' },
+            vault:    { x: 18 * TILE + 8, y: 43 * TILE + 8, label: 'AETHER VAULT' },
+            warden:   { x: 18 * TILE + 8, y: 56 * TILE + 8, label: 'WARDEN HALL' },
+        };
+
+        // Combat is gated to the Drowned Choir + Warden Hall. Entry hall
+        // and Sanctum stay quiet so the player gets a beat to read lore.
+        this.fixedEnemySpawns = [
+            // Drowned Choir
+            { kind: 'coralCrawler',    x: 11 * TILE + 2, y: 29 * TILE + 2 },
+            { kind: 'coralCrawler',    x: 23 * TILE + 2, y: 29 * TILE + 2 },
+            { kind: 'coralCrawler',    x: 14 * TILE + 2, y: 33 * TILE + 2 },
+            { kind: 'coralCrawler',    x: 20 * TILE + 2, y: 33 * TILE + 2 },
+            { kind: 'deepveilSpecter', x: 17 * TILE + 2, y: 31 * TILE + 2 },
+            // Warden Hall ambient flankers (the boss itself is spawned by game.js)
+            { kind: 'deepveilSpecter', x:  8 * TILE + 2, y: 53 * TILE + 2 },
+            { kind: 'deepveilSpecter', x: 28 * TILE + 2, y: 53 * TILE + 2 },
+        ];
+
+        // Dungeon is hand-curated — no respawn nodes.
+        this.enemySpawnNodes = [];
+
+        // 10 lore stones threaded across the rooms. Establish Aether origin
+        // (Star-breath → Four Masters → Rain of Echoes → Tidewarden = 4th
+        // Master). Tone: earnest, sacred, slightly mournful.
+        this.loreStoneSpawns = [
+            // Entry Hall
+            { id: 'lore-submerged-01', x: 12 * TILE + 8, y:  9 * TILE + 14, title: 'GATE-KEEPER STELE',
+              body: 'BEYOND THIS THRESHOLD THE FOUR MASTERS BURIED THEIR LAST WORK. WALK SLOW. SPEAK SOFT.' },
+            { id: 'lore-submerged-02', x: 25 * TILE + 8, y:  9 * TILE + 14, title: 'TIDE WARD MARKER',
+              body: 'PILLARS WOKE. SEALS BROKE. THE RUINS REMEMBER EVERY NAME ONCE SPOKEN ALOUD HERE.' },
+
+            // Tidelight Sanctum — Aether origin proper
+            { id: 'lore-submerged-03', x: 11 * TILE + 8, y: 17 * TILE + 14, title: 'CIRCUIT STELE',
+              body: 'AETHER IS THE BREATH THE WORLD TAKES BETWEEN HEARTBEATS. THE FIRST MASTER STOLE IT FROM THE STARS.' },
+            { id: 'lore-submerged-04', x: 24 * TILE + 8, y: 17 * TILE + 14, title: 'ECHO STONE',
+              body: 'WHEN ZEN-KORAH FELL THE AETHER CRACKED. THE RAIN OF ECHOES IS HER GRIEF FALLING STILL.' },
+            { id: 'lore-submerged-05', x: 18 * TILE + 8, y: 22 * TILE + 14, title: 'TIDELIGHT MARKER',
+              body: 'WALK THE CIRCUIT WIDDERSHINS. THE LIGHT REMEMBERS THE OLD KEEPERS WHO KEPT IT BRIGHT.' },
+
+            // Aether Vault — staff prelude
+            { id: 'lore-submerged-06', x: 11 * TILE + 8, y: 42 * TILE + 14, title: 'STAFFBEARER STELE',
+              body: 'THE THIRD MASTER FORGED A STAFF FROM A SLIVER OF STAR-BREATH. IT SHATTERED HER. SHE LAUGHED.' },
+            { id: 'lore-submerged-07', x: 24 * TILE + 8, y: 42 * TILE + 14, title: 'SHARDWING EPITAPH',
+              body: 'THE WYVERN WAS HER LAST APPRENTICE. ITS CRYSTAL TALONS ARE WHAT FELL ON DRIFTMERE.' },
+            { id: 'lore-submerged-08', x: 18 * TILE + 8, y: 46 * TILE + 14, title: 'AETHER VAULT KEY',
+              body: 'TAKE THE STAFF AND THE STARS WILL ANSWER. BUT THE WARDEN HEARS EVERY ANSWER.' },
+
+            // Warden Hall — pre-boss
+            { id: 'lore-submerged-09', x:  8 * TILE + 8, y: 53 * TILE + 14, title: 'WARDEN-MARK STONE',
+              body: 'THE TIDEWARDEN WAS THE FOURTH MASTER WHO STAYED BEHIND. SHE WEARS THE OCEAN LIKE A CLOAK.' },
+            { id: 'lore-submerged-10', x: 28 * TILE + 8, y: 53 * TILE + 14, title: 'LAST GREETING',
+              body: 'IF YOU STAND HERE THE OTHER THREE ARE ALREADY DUST. WALK INTO HER POOL. SHE WILL FINISH IT.' },
+        ];
+
+        // One shrine each in the Sanctum (might) and Vault (ward) — pre-fight tune-ups.
+        this.shrineSpawns = [
+            { id: 'shrine-submerged-might', kind: 'might', x: 14 * TILE + 8, y: 19 * TILE + 14 },
+            { id: 'shrine-submerged-ward',  kind: 'ward',  x: 22 * TILE + 8, y: 19 * TILE + 14 },
+        ];
+
+        // Aether Font in the Vault: a sacred pre-Warden checkpoint feel.
+        this.aetherFontSpawns = [
+            { id: 'aether-font-submerged-01', x: 18 * TILE + 8, y: 44 * TILE + 14 },
+        ];
+        this.mnemoforgeSpawns = [];
+
+        // Tidestone crystal pickups for XP nibbles between rooms.
+        this.crystalSpawns = [
+            { id: 'crystal-submerged-01', kind: 'tidestone', x: 11 * TILE + 8, y: 20 * TILE + 14 },
+            { id: 'crystal-submerged-02', kind: 'tidestone', x: 25 * TILE + 8, y: 20 * TILE + 14 },
+            { id: 'crystal-submerged-03', kind: 'tidestone', x: 11 * TILE + 8, y: 35 * TILE + 14 },
+            { id: 'crystal-submerged-04', kind: 'tidestone', x: 25 * TILE + 8, y: 35 * TILE + 14 },
+        ];
+
+        // The Aether Staff lives in a special chest in the Vault. game.js
+        // can detect this via `aetherStaffChestSpawn`. Codex's weapon
+        // pickup hook should wire to this name once available.
+        this.aetherStaffChestSpawn = {
+            id: 'aether-staff-chest',
+            x: 18 * TILE + 8,
+            y: 41 * TILE + 14,
+            prompt: 'E: TAKE THE AETHER STAFF',
+            payload: 'aetherStaff',
+        };
+
+        // No NPCs — the ruins feel solitary. Echoes only.
+        this.npcSpawns = [];
+
+        this.mapMarkers = [
+            { type: 'portal',  x: this.landmarks.portal.x,  y: this.landmarks.portal.y,  label: this.landmarks.portal.label },
+            { type: 'ruins',   x: this.landmarks.entry.x,   y: this.landmarks.entry.y,   label: this.landmarks.entry.label },
+            { type: 'ruins',   x: this.landmarks.sanctum.x, y: this.landmarks.sanctum.y, label: this.landmarks.sanctum.label },
+            { type: 'ruins',   x: this.landmarks.choir.x,   y: this.landmarks.choir.y,   label: this.landmarks.choir.label },
+            { type: 'ruins',   x: this.landmarks.vault.x,   y: this.landmarks.vault.y,   label: this.landmarks.vault.label },
+            { type: 'relic',   x: this.landmarks.warden.x,  y: this.landmarks.warden.y,  label: this.landmarks.warden.label },
         ];
     }
 
@@ -1122,6 +1303,7 @@ export class World {
     }
 
     getBiomeKeyAt(col, row) {
+        if (this.realmId === 'submerged') return 'ruins';
         if (this.realmId !== 'frontier') return 'driftmere';
         if (this._isInTropicsBasin(col, row)) return 'tropics';
         if (this._isInCanyonBand(col, row)) return 'canyon';
@@ -1154,9 +1336,9 @@ export class World {
     }
 
     _buildMap() {
-        return this.realmId === 'frontier'
-            ? this._buildFrontierMap()
-            : this._buildDriftmereMap();
+        if (this.realmId === 'frontier') return this._buildFrontierMap();
+        if (this.realmId === 'submerged') return this._buildSubmergedMap();
+        return this._buildDriftmereMap();
     }
 
     _buildDriftmereMap() {
@@ -1450,6 +1632,106 @@ export class World {
         return map;
     }
 
+    // Hand-authored dungeon — walls (tile 7) by default, rooms carved
+    // as stone floor (tile 3), aether circuit highlights (tile 5),
+    // a Warden pool (tile 0), and decorative pillars (tile 8) at room
+    // corners. Layout (top → bottom):
+    //   ENTRY HALL → corridor → TIDELIGHT SANCTUM → corridor → DROWNED CHOIR
+    //   → corridor → AETHER VAULT → corridor → WARDEN HALL.
+    _buildSubmergedMap() {
+        const map = Array.from({ length: this.rows }, () => Array(this.cols).fill(7));
+
+        const inBounds = (c, r) => c >= 0 && r >= 0 && c < this.cols && r < this.rows;
+        const carve = (c0, r0, c1, r1, tile = 3) => {
+            for (let r = r0; r <= r1; r++) {
+                for (let c = c0; c <= c1; c++) {
+                    if (inBounds(c, r)) map[r][c] = tile;
+                }
+            }
+        };
+
+        // Rooms.
+        carve( 6,  2, 29, 12);          // Entry Hall
+        carve( 8, 15, 27, 23);          // Tidelight Sanctum
+        carve( 6, 26, 29, 36);          // Drowned Choir
+        carve( 9, 39, 26, 47);          // Aether Vault
+        carve( 4, 50, 31, 63);          // Warden Hall
+
+        // Connecting corridors — 2-tile-wide centerline.
+        carve(17, 12, 18, 16);          // entry → sanctum
+        carve(17, 23, 18, 27);          // sanctum → choir
+        carve(17, 36, 18, 40);          // choir → vault
+        carve(17, 47, 18, 51);          // vault → warden
+
+        // Speckle deeper-toned stone tile (4) for visual texture.
+        const speckle = (c0, r0, c1, r1) => {
+            for (let r = r0; r <= r1; r++) {
+                for (let c = c0; c <= c1; c++) {
+                    if (!inBounds(c, r)) continue;
+                    if (map[r][c] !== 3) continue;
+                    if (this._hash(c, r) % 7 === 0) map[r][c] = 4;
+                }
+            }
+        };
+        speckle( 6,  2, 29, 12);
+        speckle( 8, 15, 27, 23);
+        speckle( 6, 26, 29, 36);
+        speckle( 9, 39, 26, 47);
+        speckle( 4, 50, 31, 63);
+
+        // Aether circuit (lit-path tile 5).
+        const paint = (c0, r0, c1, r1) => {
+            const steps = Math.max(Math.abs(c1 - c0), Math.abs(r1 - r0)) * 2;
+            for (let s = 0; s <= steps; s++) {
+                const t = s / Math.max(1, steps);
+                const c = Math.round(c0 + (c1 - c0) * t);
+                const r = Math.round(r0 + (r1 - r0) * t);
+                if (inBounds(c, r) && map[r][c] !== 7) map[r][c] = 5;
+            }
+        };
+        paint(17,  2, 17, 12);
+        paint(10, 19, 25, 19);
+        paint(17, 15, 17, 23);
+        paint(17, 26, 17, 36);
+        paint(17, 39, 17, 47);
+        paint(17, 50, 17, 60);
+
+        // Warden Hall reflecting pool (water tile 0) — a small lens shape.
+        for (let r = 56; r <= 60; r++) {
+            for (let c = 14; c <= 21; c++) {
+                if (!inBounds(c, r)) continue;
+                const dx = c - 17.5;
+                const dy = r - 58;
+                if (dx * dx + dy * dy <= 9) map[r][c] = 0;
+            }
+        }
+        // Sanctum mirror bar (shallow water tile 1).
+        for (let r = 21; r <= 22; r++) {
+            for (let c = 14; c <= 21; c++) {
+                if (inBounds(c, r) && map[r][c] !== 7) map[r][c] = 1;
+            }
+        }
+
+        // Carved pillar accents (tile 8) at every room corner.
+        const setPillar = (c, r) => {
+            if (!inBounds(c, r)) return;
+            if (map[r][c] === 3 || map[r][c] === 4) map[r][c] = 8;
+        };
+        for (const [c, r] of [
+            [ 6,  2], [29,  2], [ 6, 12], [29, 12],
+            [ 8, 15], [27, 15], [ 8, 23], [27, 23],
+            [ 6, 26], [29, 26], [ 6, 36], [29, 36],
+            [ 9, 39], [26, 39], [ 9, 47], [26, 47],
+            [ 4, 50], [31, 50], [ 4, 63], [31, 63],
+            // Inner colonnade in the Warden Hall for silhouette
+            [10, 56], [25, 56],
+        ]) {
+            setPillar(c, r);
+        }
+
+        return map;
+    }
+
     _buildDecorProps() {
         if (!this.assets?.environmentProps) return [];
 
@@ -1486,6 +1768,10 @@ export class World {
                 footprintH,
             });
         };
+
+        // Submerged Ruins has no organic decor — its silhouette is entirely
+        // tile-driven (carved pillars, aether circuits, the Warden's pool).
+        if (this.realmId === 'submerged') return props;
 
         if (this.realmId === 'frontier') {
             pushProp('deadTree', 64.4, 41.5, { scale: 0.9, blocking: true, footprintW: 12, footprintH: 6 });
@@ -1612,6 +1898,21 @@ export class World {
 
     _buildStructures() {
         const structs = [];
+        if (this.realmId === 'submerged') {
+            // Two signal fires bracket the entry hall as ceremonial beacons,
+            // and a third lights the Warden pool's edge.
+            structs.push(this._makeSignalFire( 8 * TILE + 8,  5 * TILE + 10));
+            structs.push(this._makeSignalFire(27 * TILE + 8,  5 * TILE + 10));
+            structs.push(this._makeObelisk(18 * TILE + 8, 11 * TILE + 6, '#7fe5ff'));
+            // Aether Vault — a salt monolith doubles as an altar plinth.
+            structs.push(this._makeSaltMonolith(18 * TILE + 8, 40 * TILE + 8));
+            // Warden Hall — broken arch upstream of the Tidewarden pool.
+            structs.push(this._makeBrokenArch(18 * TILE + 8, 52 * TILE + 6));
+            // Standing stones flanking the boss approach.
+            structs.push(this._makeStandingStones( 9 * TILE + 8, 57 * TILE + 6, '#7fe5ff'));
+            structs.push(this._makeStandingStones(27 * TILE + 8, 57 * TILE + 6, '#7fe5ff'));
+            return structs;
+        }
         if (this.realmId === 'frontier') {
             structs.push(this._makeCampfire(88 * TILE + 8, 47 * TILE + 7));
             structs.push(this._makeSignpost(78 * TILE + 7, 45 * TILE + 6));
@@ -1935,13 +2236,15 @@ export class World {
                 const inLagoon = this._isInTropicsBasin(col, row);
 
                 if (tile === 0 || tile === 1) {
-                    if (inLagoon) this._drawLagoonWater(ctx, x, y, row, col, time, tile === 1);
+                    if (biomeKey === 'ruins') this._drawRuinsWater(ctx, x, y, row, col, time, tile === 1);
+                    else if (inLagoon) this._drawLagoonWater(ctx, x, y, row, col, time, tile === 1);
                     else this._drawOceanWater(ctx, x, y, row, col, time, tile === 1, biomeKey);
                     continue;
                 }
 
                 if (tile === 2) {
-                    if (biomeKey === 'driftmere') this._drawDriftmereGround(ctx, x, y, n, false, time);
+                    if (biomeKey === 'ruins') this._drawRuinsGround(ctx, x, y, n, false, time);
+                    else if (biomeKey === 'driftmere') this._drawDriftmereGround(ctx, x, y, n, false, time);
                     else if (biomeKey === 'canyon') this._drawCanyonGround(ctx, x, y, n, false);
                     else if (biomeKey === 'salt') this._drawSaltGround(ctx, x, y, n, 0);
                     else if (biomeKey === 'tropics') this._drawTropicsGround(ctx, x, y, n, false, time);
@@ -1949,7 +2252,8 @@ export class World {
                     else if (biomeKey === 'steppe') this._drawSteppeGround(ctx, x, y, n, false);
                     else this._drawDesertSand(ctx, x, y, row, col, n);
                 } else if (tile === 3 || tile === 4) {
-                    if (biomeKey === 'driftmere') this._drawDriftmereGround(ctx, x, y, n, tile === 4, time);
+                    if (biomeKey === 'ruins') this._drawRuinsGround(ctx, x, y, n, tile === 4, time);
+                    else if (biomeKey === 'driftmere') this._drawDriftmereGround(ctx, x, y, n, tile === 4, time);
                     else if (biomeKey === 'canyon') this._drawCanyonGround(ctx, x, y, n, tile === 4);
                     else if (biomeKey === 'salt') this._drawSaltGround(ctx, x, y, n, tile === 4 ? 2 : 1);
                     else if (biomeKey === 'tropics') this._drawTropicsGround(ctx, x, y, n, tile === 4, time);
@@ -1957,7 +2261,8 @@ export class World {
                     else if (biomeKey === 'steppe') this._drawSteppeGround(ctx, x, y, n, tile === 4);
                     else this._drawDesertDune(ctx, x, y, n, tile === 4, time);
                 } else if (tile === 5) {
-                    if (biomeKey === 'driftmere') this._drawDriftmerePath(ctx, x, y, n, time);
+                    if (biomeKey === 'ruins') this._drawRuinsPath(ctx, x, y, n, time);
+                    else if (biomeKey === 'driftmere') this._drawDriftmerePath(ctx, x, y, n, time);
                     else if (biomeKey === 'canyon') this._drawCanyonPath(ctx, x, y, n);
                     else if (biomeKey === 'salt') this._drawSaltPath(ctx, x, y, n, time);
                     else if (biomeKey === 'tropics' && inLagoon) this._drawLilyPadTile(ctx, x, y, n, time);
@@ -1968,13 +2273,15 @@ export class World {
                 } else if (tile === 7) {
                     this._drawBiomeRock(ctx, x, y, n, biomeKey);
                 } else if (tile === 8) {
-                    if (biomeKey === 'salt') this._drawSaltCrystal(ctx, x, y, time);
+                    if (biomeKey === 'ruins') this._drawRuinsPillar(ctx, x, y, time);
+                    else if (biomeKey === 'salt') this._drawSaltCrystal(ctx, x, y, time);
                     else this._drawBiomeRock(ctx, x, y, n, biomeKey);
                 }
 
                 if (this._isShoreTile(col, row)) this._drawFoam(ctx, x, y, row, col, time, biomeKey);
                 if (!SOLID.has(tile) && n % 29 === 0) {
-                    if (biomeKey === 'salt') this._drawSaltSpark(ctx, x, y, n, time);
+                    if (biomeKey === 'ruins') this._drawRuinsGlow(ctx, x, y, n, time);
+                    else if (biomeKey === 'salt') this._drawSaltSpark(ctx, x, y, n, time);
                     else if (biomeKey === 'tropics') this._drawTropicsGlow(ctx, x, y, n, time);
                     else if (biomeKey === 'driftmere') this._drawDriftmereGlow(ctx, x, y, n, time);
                     else this._drawDustSpark(ctx, x, y, n, time);
@@ -2293,6 +2600,21 @@ export class World {
             ctx.fillRect(x + 3, y + 5, 10, 7);
             ctx.fillStyle = '#b9a86a';
             ctx.fillRect(x + 6, y + 6, 4, 3);
+        } else if (biomeKey === 'ruins') {
+            // Drowned-cathedral wall — wet teal stone with cyan moss.
+            ctx.fillStyle = '#152932';
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = '#2d4d57';
+            ctx.fillRect(x + 1, y + 2, TILE - 2, TILE - 4);
+            ctx.fillStyle = '#4c7886';
+            ctx.fillRect(x + 2, y + 3, TILE - 4, 3);
+            ctx.fillStyle = '#7fe5ff';
+            ctx.fillRect(x + 4, y + 6, 2, 1);
+            ctx.fillRect(x + TILE - 6, y + 9, 2, 1);
+            if (noise % 5 === 0) {
+                ctx.fillStyle = '#0d1a1f';
+                ctx.fillRect(x + 5, y + 11, 2, 2);
+            }
         } else {
             ctx.fillStyle = '#5b4b40';
             ctx.fillRect(x + 2, y + 4, 12, 10);
@@ -2309,6 +2631,88 @@ export class World {
                     : '#ffffff33';
             ctx.fillRect(x + 4, y + 4, 3, 1);
         }
+    }
+
+    // ----- Submerged Ruins biome tiles ------------------------------------
+    // Deep teal cathedral floor + glowing aether lit-path + ink-dark
+    // water pools. All drawn at native res so the dungeon reads crisp.
+    _drawRuinsGround(ctx, x, y, noise, raised, time) {
+        ctx.fillStyle = raised ? '#1c3a44' : '#13262e';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = raised ? '#2c5563' : '#1e3a45';
+        ctx.fillRect(x, y + 11, TILE, 5);
+        // Inlay seam top
+        ctx.fillStyle = raised ? '#4b7a8a' : '#284b58';
+        ctx.fillRect(x + 1, y + 2, TILE - 2, 1);
+        if (noise % 4 === 0) {
+            // Cyan moss flecks
+            ctx.fillStyle = `rgba(127, 229, 255, ${raised ? 0.32 : 0.22})`;
+            ctx.fillRect(x + (noise % 10) + 2, y + ((noise >> 3) % 8) + 5, 1, 1);
+        }
+        if (noise % 13 === 0) {
+            // Tiny pulse of aether echoing in the floor
+            const pulse = Math.sin(time * 2.4 + noise * 0.3) * 0.5 + 0.5;
+            ctx.fillStyle = `rgba(127, 229, 255, ${0.06 + pulse * 0.10})`;
+            ctx.fillRect(x + 3, y + 5, TILE - 6, 3);
+        }
+    }
+
+    _drawRuinsPath(ctx, x, y, noise, time) {
+        // Aether circuit — pulsing cyan inlay over wet stone.
+        const pulse = Math.sin(time * 3.2 + x * 0.04 + y * 0.05) * 0.5 + 0.5;
+        ctx.fillStyle = '#0e2129';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = '#1e3f4b';
+        ctx.fillRect(x, y + 11, TILE, 5);
+        // The central glowing rune-line
+        ctx.fillStyle = `rgba(127, 229, 255, ${0.55 + pulse * 0.35})`;
+        ctx.fillRect(x + 2, y + 7, TILE - 4, 2);
+        ctx.fillStyle = `rgba(220, 250, 255, ${0.25 + pulse * 0.45})`;
+        ctx.fillRect(x + 4, y + 7, TILE - 8, 1);
+        if (noise % 3 === 0) {
+            ctx.fillStyle = `rgba(127, 229, 255, ${0.35 + pulse * 0.3})`;
+            ctx.fillRect(x + 6, y + 3, 1, 2);
+            ctx.fillRect(x + 9, y + 11, 1, 2);
+        }
+    }
+
+    _drawRuinsWater(ctx, x, y, row, col, time, shallow) {
+        // Ink-black still pool with a thin teal shimmer band — feels
+        // like depth without the obvious "ocean" cue.
+        const wave = Math.sin(time * 1.6 + col * 0.5 + row * 0.4) * 0.5 + 0.5;
+        ctx.fillStyle = shallow ? '#0d2c34' : '#04121a';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = `rgba(56, 178, 200, ${0.10 + wave * 0.16})`;
+        ctx.fillRect(x + 1, y + 5 + Math.round(wave * 2), TILE - 2, 1);
+        ctx.fillStyle = `rgba(127, 229, 255, ${0.06 + wave * 0.12})`;
+        ctx.fillRect(x + 3, y + 10, TILE - 6, 1);
+    }
+
+    _drawRuinsPillar(ctx, x, y, time) {
+        // Carved-pillar tile (tile 8) — a tall column with a small
+        // aether sigil at its crown.
+        const pulse = Math.sin(time * 2.1 + x * 0.02) * 0.5 + 0.5;
+        ctx.fillStyle = '#0c1b22';
+        ctx.fillRect(x + 2, y + 2, 12, 14);
+        ctx.fillStyle = '#1f3d49';
+        ctx.fillRect(x + 3, y + 3, 10, 13);
+        ctx.fillStyle = '#3d6b7c';
+        ctx.fillRect(x + 4, y + 4, 8, 12);
+        ctx.fillStyle = '#558ea1';
+        ctx.fillRect(x + 5, y + 5, 6, 2);
+        ctx.fillStyle = `rgba(127, 229, 255, ${0.45 + pulse * 0.4})`;
+        ctx.fillRect(x + 7, y + 6, 2, 2);
+        ctx.fillStyle = '#091418';
+        ctx.fillRect(x + 5, y + 14, 6, 1);
+    }
+
+    _drawRuinsGlow(ctx, x, y, noise, time) {
+        // Ambient aether motes drifting in the dungeon air.
+        const pulse = Math.sin(time * 2.6 + noise * 0.4) * 0.5 + 0.5;
+        ctx.fillStyle = `rgba(127, 229, 255, ${0.10 + pulse * 0.18})`;
+        ctx.fillRect(x + 6, y + 5, 3, 3);
+        ctx.fillStyle = `rgba(220, 250, 255, ${0.06 + pulse * 0.14})`;
+        ctx.fillRect(x + 8, y + 7, 1, 1);
     }
 
     _drawSaltCrystal(ctx, x, y, time) {
