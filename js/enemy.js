@@ -437,6 +437,74 @@ export const ENEMY_CONFIGS = {
             death: [frame(0, 2), frame(1, 2)],
         },
     },
+    // Final boss — the Tidewarden, fourth of the Four Masters. Two phases:
+    //   P1 (HP > 50%): melee charger with periodic coral-crawler summons.
+    //   P2 (HP <= 50%): triggers a 1.2s phase-transition pose, then becomes
+    //     a ranged caster that fires 3-projectile ink-volleys and kites.
+    // game.js handles `pendingSummon` (one queued spawn at a time) and
+    // `pendingVolley` (an array of projectiles for a single volley).
+    tidewarden: {
+        kind: 'tidewarden',
+        src: 'assets/sprites/enemies/tidewarden_sheet.png',
+        frameW: 48,
+        frameH: 56,
+        hudLabel: 'TIDEWARDEN',
+        toastLabel: 'TIDEWARDEN',
+        maxHealth: 60,
+        xpReward: 150,
+        wanderSpeed: 18,
+        chaseSpeed: 38,
+        aggroRadius: 9999,
+        loseRadius: 9999,
+        contactDamage: 3,
+        contactPush: { x: 48, y: 32 },
+        attackCooldown: 1.6,
+        hurtDuration: 0.22,
+        deathDuration: 2.4,
+        knockbackSpeed: 18,
+        knockbackDuration: 0.08,
+        leashRadius: 9999,
+        isBoss: true,
+        isTidewarden: true,
+        hitbox: { x: 8, y: 16, w: 32, h: 36 },
+        shadow: { x: 6, y: 50, w: 36, h: 6 },
+        flashJitter: { x: 1.0, y: 0.7 },
+        spawnSearch: { maxRadius: 120, step: 10 },
+        idleDuration: [1.2, 2.0],
+        wanderDuration: [1.4, 2.4],
+        walkAnimSpeed: 4,
+        chaseAnimSpeed: 6,
+        magicResist: 0.35,
+        physicalResist: 0.25,
+        // Phase 1 — melee charger
+        meleeChargeWindup: 0.45,
+        meleeChargeStrike: 0.32,
+        // Phase 1 — add summon cadence (game.js spawns one coralCrawler per pendingSummon)
+        summonInterval: 6.0,
+        summonMaxAlive: 3,
+        // Phase 2 — ranged ink-volleys (game.js spawns N projectiles per pendingVolley)
+        phaseTransitionDuration: 1.2,
+        volleyInterval: 2.6,
+        volleyProjectileCount: 3,
+        volleySpreadRadians: 0.55,
+        projectileKind: 'inkBolt',
+        projectileSpeed: 96,
+        projectileDamage: 2,
+        projectileRadius: 6,
+        projectileLife: 2.4,
+        projectileOffsetY: -6,
+        retreatSpeed: 30,
+        keepDistance: 96,
+        shootRange: 184,
+        animations: {
+            // Row 0: 3 drift/walk frames. Row 1: hurt + dying frames.
+            idle: frame(0, 0),
+            walk: [frame(0, 0), frame(1, 0), frame(2, 0)],
+            attack: [frame(2, 0)],
+            hurt: [frame(0, 1)],
+            death: [frame(1, 1), frame(2, 1)],
+        },
+    },
     sandworm: {
         kind: 'sandworm',
         src: 'assets/sprites/boss/sandworm_sheet.png',
@@ -500,6 +568,7 @@ export function createEnemy(kind, x, y, enemySheets) {
     const resolvedKind = normalizeEnemyKind(kind);
     const config = ENEMY_CONFIGS[resolvedKind];
     const sheet = enemySheets?.[resolvedKind] || null;
+    if (config.isTidewarden) return new TidewardenBoss(x, y, config, sheet);
     if (config.isBoss) return new SandwormBoss(x, y, config, sheet);
     if (config.isRanged) return new RangedEnemy(x, y, config, sheet);
     if (config.isTank) return new TankEnemy(x, y, config, sheet);
@@ -1665,4 +1734,429 @@ function rectLikeOverlap(a, b) {
         a.y < b.y + b.h &&
         a.y + a.h > b.y
     );
+}
+
+/**
+ * TidewardenBoss: final boss of the Submerged Ruins. Two phases driven by HP.
+ *
+ *   Phase 1 ("ATTENDANT"): walker. Charges the player on a 1.6s cooldown,
+ *   contact-damages on touch. Every `summonInterval` seconds the boss queues
+ *   a `pendingSummon` request — game.js spawns a coral crawler from it, but
+ *   caps total live summons at `summonMaxAlive`.
+ *
+ *   Phase 2 ("ORACLE"): triggered at HP <= 50%. The boss freezes for
+ *   `phaseTransitionDuration` seconds (telegraphed by a cyan shield burst
+ *   in the draw path), then becomes ranged: kites the player, fires a 3-bolt
+ *   ink-volley every `volleyInterval` seconds. game.js consumes the
+ *   `pendingVolley` array each frame.
+ *
+ *   Death (HP <= 0): plays a long death animation; game.js polls
+ *   `state === 'dead'` to trigger the ending sequence.
+ */
+export class TidewardenBoss extends Enemy {
+    constructor(x, y, config, sheet) {
+        super(x, y, config, sheet);
+        this.phase = 1;
+        this.phaseTransitioning = false;
+        this.phaseTransitionTimer = 0;
+        this.emergeTimer = 1.6;
+        this.contactDidDamage = false;
+        this.contactDamageCooldown = 0;
+
+        // P1 — melee charger telegraphs
+        this.meleeWindupTimer = 0;
+        this.meleeStrikeTimer = 0;
+        this.meleeCooldown = 0.9 + Math.random() * 0.6;
+
+        // P1 — summon queue
+        this.summonCooldown = (config.summonInterval || 6.0) * 0.5;
+        this.pendingSummon = null;
+
+        // P2 — volley queue
+        this.volleyCooldown = (config.volleyInterval || 2.6) * 0.65;
+        this.pendingVolley = null;
+        this.attackTimer = 0;
+        this.attackTotal = 0.42;
+
+        // Visual flair: trailing ink ribbons.
+        this.ribbonPhase = Math.random() * Math.PI * 2;
+    }
+
+    consumeSummon() {
+        const s = this.pendingSummon;
+        this.pendingSummon = null;
+        return s;
+    }
+
+    consumeVolley() {
+        const v = this.pendingVolley;
+        this.pendingVolley = null;
+        return v;
+    }
+
+    serializeState() {
+        return {
+            phase: this.phase,
+            phaseTransitioning: this.phaseTransitioning,
+            phaseTransitionTimer: this.phaseTransitionTimer,
+            summonCooldown: this.summonCooldown,
+            volleyCooldown: this.volleyCooldown,
+        };
+    }
+
+    restoreState(state = {}) {
+        if (typeof state.phase === 'number') this.phase = clamp(state.phase, 1, 2);
+        if (typeof state.phaseTransitioning === 'boolean') this.phaseTransitioning = state.phaseTransitioning;
+        if (typeof state.phaseTransitionTimer === 'number') this.phaseTransitionTimer = Math.max(0, state.phaseTransitionTimer);
+        if (typeof state.summonCooldown === 'number') this.summonCooldown = Math.max(0, state.summonCooldown);
+        if (typeof state.volleyCooldown === 'number') this.volleyCooldown = Math.max(0, state.volleyCooldown);
+    }
+
+    update(dt, player, world) {
+        if (this.state === 'dead') return;
+        this.flashTimer = Math.max(0, this.flashTimer - dt);
+        this.ribbonPhase += dt * 1.4;
+        this.contactDamageCooldown = Math.max(0, this.contactDamageCooldown - dt);
+
+        if (this.emergeTimer > 0) {
+            this.emergeTimer = Math.max(0, this.emergeTimer - dt);
+            this.flashTimer = Math.max(this.flashTimer, 0.18);
+            return;
+        }
+
+        if (this.state === 'dying') {
+            this.deathTimer = Math.max(0, this.deathTimer - dt);
+            if (this.deathTimer <= 0) this.state = 'dead';
+            return;
+        }
+
+        // Knockback drift
+        if (this.knockback.timer > 0) {
+            this._move(this.knockback.x * dt, this.knockback.y * dt, world);
+            this.knockback.timer = Math.max(0, this.knockback.timer - dt);
+        }
+
+        // Phase flip check
+        if (this.phase === 1 && this.health <= this.maxHealth * 0.5 && !this.phaseTransitioning) {
+            this.phaseTransitioning = true;
+            this.phaseTransitionTimer = this.config.phaseTransitionDuration || 1.2;
+            this.flashTimer = 0.5;
+            // Cancel any mid-windup melee
+            this.meleeWindupTimer = 0;
+            this.meleeStrikeTimer = 0;
+        }
+        if (this.phaseTransitioning) {
+            this.phaseTransitionTimer = Math.max(0, this.phaseTransitionTimer - dt);
+            if (this.phaseTransitionTimer === 0) {
+                this.phaseTransitioning = false;
+                this.phase = 2;
+                this.volleyCooldown = 1.0; // brief gather before first volley
+            }
+            // Hold position during transition; tick hurt-pose if recovering
+            if (this.state === 'hurt') {
+                this.stateTimer = Math.max(0, this.stateTimer - dt);
+                if (this.stateTimer <= 0) this.state = 'chase';
+            }
+            return;
+        }
+
+        if (this.phase === 1) this._updatePhase1(dt, player, world);
+        else this._updatePhase2(dt, player, world);
+    }
+
+    _updatePhase1(dt, player, world) {
+        const toX = player.cx - this.cx;
+        const toY = player.cy - this.cy;
+        const dist = Math.hypot(toX, toY);
+        const invDist = dist > 0.001 ? 1 / dist : 0;
+        const dirX = toX * invDist;
+        const dirY = toY * invDist;
+
+        if (this.state === 'hurt') {
+            this.stateTimer = Math.max(0, this.stateTimer - dt);
+            if (this.stateTimer <= 0) this.state = 'chase';
+        } else {
+            this.state = 'chase';
+        }
+
+        this.meleeCooldown = Math.max(0, this.meleeCooldown - dt);
+        this.summonCooldown = Math.max(0, this.summonCooldown - dt);
+
+        // Summon a coral crawler add (game.js caps concurrent summons).
+        if (this.summonCooldown === 0) {
+            this.pendingSummon = {
+                kind: 'coralCrawler',
+                originX: this.cx,
+                originY: this.cy,
+                maxAlive: this.config.summonMaxAlive || 3,
+            };
+            this.summonCooldown = this.config.summonInterval || 6.0;
+        }
+
+        // Charge cycle: walk → windup → strike → recover.
+        if (this.meleeStrikeTimer > 0) {
+            this.meleeStrikeTimer = Math.max(0, this.meleeStrikeTimer - dt);
+            // During strike: lunge toward player
+            const lungeSpeed = this.config.chaseSpeed * 1.6;
+            this._move(dirX * lungeSpeed * dt, dirY * lungeSpeed * dt, world);
+            if (this._tryContactDamage(player, dirX, dirY)) {
+                /* damage applied */
+            }
+        } else if (this.meleeWindupTimer > 0) {
+            this.meleeWindupTimer = Math.max(0, this.meleeWindupTimer - dt);
+            if (this.meleeWindupTimer === 0) {
+                this.meleeStrikeTimer = this.config.meleeChargeStrike || 0.32;
+                this.contactDidDamage = false;
+                this.contactDamageCooldown = 0;
+            }
+            // Hold position during windup
+        } else if (this.meleeCooldown === 0 && dist < 96) {
+            // Enter windup
+            this.meleeWindupTimer = this.config.meleeChargeWindup || 0.45;
+            this.meleeCooldown = this.config.attackCooldown;
+        } else {
+            // Walk toward player
+            this._move(dirX * this.config.chaseSpeed * dt, dirY * this.config.chaseSpeed * dt, world);
+        }
+
+        this.facingLeft = toX < 0;
+
+        // Animate
+        const moving = Math.abs(dirX) > 0.05 || Math.abs(dirY) > 0.05;
+        const walkFrames = this.config.animations.walk;
+        if (this.meleeWindupTimer > 0 || this.meleeStrikeTimer > 0) {
+            this.frame = 2; // hold attack pose
+        } else if (moving && this.state !== 'hurt') {
+            this.animTimer += dt * this.config.chaseAnimSpeed;
+            this.frame = Math.floor(this.animTimer) % walkFrames.length;
+        }
+
+        // Persistent contact damage while touching (every 0.7s)
+        if (this.contactDamageCooldown === 0) {
+            this._tryContactDamage(player, dirX, dirY);
+        }
+    }
+
+    _updatePhase2(dt, player, world) {
+        const toX = player.cx - this.cx;
+        const toY = player.cy - this.cy;
+        const dist = Math.hypot(toX, toY);
+        const invDist = dist > 0.001 ? 1 / dist : 0;
+        const dirX = toX * invDist;
+        const dirY = toY * invDist;
+        const keep = this.config.keepDistance || 96;
+        const shootRange = this.config.shootRange || 184;
+
+        if (this.state === 'hurt') {
+            this.stateTimer = Math.max(0, this.stateTimer - dt);
+            if (this.stateTimer <= 0) this.state = 'chase';
+        } else {
+            this.state = 'chase';
+        }
+
+        this.volleyCooldown = Math.max(0, this.volleyCooldown - dt);
+        if (this.attackTimer > 0) this.attackTimer = Math.max(0, this.attackTimer - dt);
+
+        // Kite: retreat if too close, hold if in range, approach if too far.
+        if (this.attackTimer === 0) {
+            if (dist < keep - 8) {
+                this._move(-dirX * this.config.retreatSpeed * dt, -dirY * this.config.retreatSpeed * dt, world);
+            } else if (dist > shootRange) {
+                this._move(dirX * this.config.chaseSpeed * dt, dirY * this.config.chaseSpeed * dt, world);
+            } else {
+                // Lateral drift so the boss isn't a statue
+                const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+                const lat = Math.sin(now * 0.0015 + this.id) * 0.6;
+                this._move(-dirY * lat * this.config.wanderSpeed * dt, dirX * lat * this.config.wanderSpeed * dt, world);
+            }
+        }
+
+        this.facingLeft = toX < 0;
+
+        // Fire a 3-bolt volley when in range
+        if (
+            this.volleyCooldown === 0 &&
+            this.attackTimer === 0 &&
+            dist <= shootRange &&
+            dist >= keep * 0.5
+        ) {
+            this.attackTimer = this.attackTotal;
+            this.volleyCooldown = this.config.volleyInterval || 2.6;
+            const count = this.config.volleyProjectileCount || 3;
+            const spread = this.config.volleySpreadRadians || 0.55;
+            const baseAngle = Math.atan2(dirY, dirX);
+            const halfSpread = spread * 0.5;
+            const bolts = [];
+            for (let i = 0; i < count; i++) {
+                const t = count === 1 ? 0.5 : i / (count - 1);
+                const angle = baseAngle - halfSpread + t * spread;
+                bolts.push({
+                    originX: this.cx,
+                    originY: this.cy + (this.config.projectileOffsetY ?? -6),
+                    dirX: Math.cos(angle),
+                    dirY: Math.sin(angle),
+                    speed: this.config.projectileSpeed || 96,
+                    damage: this.config.projectileDamage || 2,
+                    kind: this.config.projectileKind || 'inkBolt',
+                    radius: this.config.projectileRadius || 6,
+                    life: this.config.projectileLife || 2.4,
+                });
+            }
+            this.pendingVolley = bolts;
+        }
+
+        // Animate (attack hold during volley windup)
+        if (this.attackTimer > 0) {
+            this.frame = 2;
+        } else {
+            this.animTimer += dt * this.config.walkAnimSpeed;
+            this.frame = Math.floor(this.animTimer) % this.config.animations.walk.length;
+        }
+    }
+
+    _tryContactDamage(player, dirX, dirY) {
+        if (this.contactDamageCooldown > 0) return false;
+        const hitbox = player.getHitbox();
+        const myBox = this.getHitbox();
+        if (!rectLikeOverlap(myBox, hitbox)) return false;
+        if (player.takeDamage(this.config.contactDamage, {
+            x: dirX * this.config.contactPush.x,
+            y: dirY * this.config.contactPush.y,
+        })) {
+            this.contactDamageCooldown = 0.7;
+            return true;
+        }
+        return false;
+    }
+
+    takeHit(direction, damage = 1, opts = {}) {
+        if (!this.isTargetable()) return false;
+        // Phase transition is invulnerable (telegraphs that the boss is changing form)
+        if (this.phaseTransitioning) {
+            this.flashTimer = 0.25;
+            return false;
+        }
+        const damageType = opts.damageType || 'physical';
+        const resist = damageType === 'magic'
+            ? (this.config.magicResist || 0)
+            : (this.config.physicalResist || 0);
+        const finalDamage = Math.max(1, Math.round(damage * (1 - clamp(resist, 0, 0.85))));
+
+        this.health -= finalDamage;
+        this.flashTimer = 0.22;
+
+        const push = dirToVector(direction);
+        this.knockback = {
+            x: push.x * this.config.knockbackSpeed,
+            y: push.y * this.config.knockbackSpeed,
+            timer: this.config.knockbackDuration,
+        };
+
+        if (this.health <= 0) {
+            this.health = 0;
+            this.state = 'dying';
+            this.deathTimer = this.config.deathDuration;
+        } else {
+            this.state = 'hurt';
+            this.stateTimer = this.config.hurtDuration;
+        }
+
+        return true;
+    }
+
+    _currentFrame() {
+        if (this.state === 'dying') {
+            const t = 1 - Math.max(0, this.deathTimer / this.config.deathDuration);
+            return this.config.animations.death[Math.min(this.config.animations.death.length - 1, Math.floor(t * this.config.animations.death.length))];
+        }
+        if (this.state === 'hurt') return this.config.animations.hurt[0];
+        if (this.meleeWindupTimer > 0 || this.meleeStrikeTimer > 0 || this.attackTimer > 0) {
+            return this.config.animations.attack[0];
+        }
+        const frames = this.config.animations.walk;
+        return frames[this.frame % frames.length];
+    }
+
+    draw(ctx) {
+        if (this.state === 'dead') return;
+        const alpha = this.state === 'dying'
+            ? Math.max(0.15, this.deathTimer / this.config.deathDuration)
+            : (this.emergeTimer > 0 ? 1 - this.emergeTimer / 1.6 : 1);
+
+        ctx.save();
+        ctx.globalAlpha *= alpha;
+
+        // Shadow ellipse
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(this.cx, this.y + this.h - 4, this.w * 0.4, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Trailing ink ribbons — four streamers behind the cloak
+        const ribbonAlpha = 0.32 + Math.sin(this.ribbonPhase) * 0.06;
+        ctx.fillStyle = `rgba(36, 22, 70, ${ribbonAlpha.toFixed(2)})`;
+        for (let i = 0; i < 4; i++) {
+            const off = Math.sin(this.ribbonPhase + i * 0.7) * 4;
+            const x = this.cx - 12 + i * 8;
+            const y = this.y + this.h + 2 + off;
+            ctx.fillRect(Math.round(x), Math.round(y), 2, 6);
+        }
+
+        // Sprite
+        const frame = this._currentFrame();
+        if (this.sheet && frame) {
+            this.sheet.drawFrame(ctx, frame.col, frame.row, Math.round(this.x), Math.round(this.y), this.facingLeft);
+        } else {
+            // Placeholder if the sheet is missing.
+            ctx.fillStyle = this.phase === 2 ? '#264a78' : '#1d3a48';
+            ctx.fillRect(this.x, this.y, this.w, this.h);
+            ctx.fillStyle = '#7fe5ff';
+            ctx.fillRect(this.x + 6, this.y + 6, this.w - 12, 4);
+        }
+
+        // Flash overlay
+        if (this.flashTimer > 0) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha *= Math.min(1, this.flashTimer / 0.22);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(this.x, this.y, this.w, this.h);
+            ctx.restore();
+        }
+
+        // Phase-transition shield burst
+        if (this.phaseTransitioning) {
+            const t = 1 - this.phaseTransitionTimer / (this.config.phaseTransitionDuration || 1.2);
+            const r = 24 + t * 40;
+            ctx.strokeStyle = `rgba(127, 229, 255, ${0.65 - t * 0.4})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.cy, r, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Melee windup ring (red telegraph)
+        if (this.meleeWindupTimer > 0) {
+            const progress = 1 - this.meleeWindupTimer / (this.config.meleeChargeWindup || 0.45);
+            ctx.strokeStyle = `rgba(255, 90, 90, ${0.4 + progress * 0.4})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.cy, 38 + progress * 18, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    _move(dx, dy, world) {
+        if (!world) {
+            this.x += dx;
+            this.y += dy;
+            return;
+        }
+        // Use base-class movement helper if present; fall back to direct.
+        if (typeof super._move === 'function') return super._move(dx, dy, world);
+        this.x += dx;
+        this.y += dy;
+    }
 }
