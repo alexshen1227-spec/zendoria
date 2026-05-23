@@ -190,6 +190,15 @@ export class World {
             { id: 'lore-driftmere-06', x: 32 * TILE + 8, y: 56 * TILE + 14, title: 'CIRCLE STONE', body: 'THE OLD KEEPERS DANCED HERE BY STAR-LIGHT. THE TIDE REMEMBERS THEIR STEPS.' },
             { id: 'lore-driftmere-07', x: 86 * TILE + 8, y: 36 * TILE + 14, title: 'WRECKED HULL PLANK', body: 'HER NAME WAS THE NORTHWIND. SHE CARRIED TWELVE SOULS AND ONE STARFIRE LANTERN.' },
             { id: 'lore-driftmere-08', x: 62 * TILE + 8, y: 56 * TILE + 14, title: 'BROKEN FINGER PILLAR', body: 'SOUTH OF HERE THE ISLE DROPS INTO UNMAPPED DEPTHS. FEW RETURN FROM BELOW.' },
+            // Round 4 — Aether-origin threading across Driftmere.
+            { id: 'lore-driftmere-09', x: 41 * TILE + 8, y: 27 * TILE + 14, title: 'STAR-FALL MARKER',
+              body: 'THE RAIN OF ECHOES STARTED HERE. SAILORS SAW IT AS GOLD WATER. CHILDREN SAW THEIR DREAMS WALKING.' },
+            { id: 'lore-driftmere-10', x: 70 * TILE + 8, y: 60 * TILE + 14, title: 'SUNKEN BELL EPITAPH',
+              body: 'A BELL OF AMBERWAKE ALLOY RESTS BELOW THESE TIDES. IT RINGS FOR EVERY KEEPER WHO STILL REMEMBERS THEIR NAME.' },
+            { id: 'lore-driftmere-11', x: 19 * TILE + 8, y: 33 * TILE + 14, title: 'KEEPERS WHISPER',
+              body: 'THE FOUR MASTERS WALKED HERE ONCE. ONE LEFT A BLADE. ONE LEFT A SONG. TWO LEFT WARNINGS.' },
+            { id: 'lore-driftmere-12', x: 78 * TILE + 8, y: 51 * TILE + 14, title: 'ISLE-BORN STELE',
+              body: 'DRIFTMERE WAS A SPLINTER OF ZEN-KORAH WHEN SHE BROKE. WHAT GROWS HERE STILL CARRIES HER WEATHER.' },
         ];
 
         this.shrineSpawns = [
@@ -368,15 +377,15 @@ export class World {
                 },
                 dialog: {
                     active: [
-                        'I can mark the tide-road around this gate, but I need Elaras map first.',
-                        'Bring me a real chart and I will ink a safer route through the spray.',
+                        'I read tide-roads for a living. The chart Elara carries shows me where this gate really sits.',
+                        'Bring me her chart and I will trace a ward on your bones so your feet always know north.',
                     ],
                     repeat: [
-                        'No map yet. Find Elara at Starfall Camp, then bring her chart here.',
+                        'No chart yet. Find Elara at Starfall Camp, then bring her map here.',
                     ],
                     ready: [
                         'There it is. Elara keeps cleaner lines than any sailor I know.',
-                        'Hold still while I stitch a route ward into your bones -- keeps your sense of direction true even when the void scrambles it.',
+                        'Hold still while I stitch a route ward into your bones — keeps your sense of direction true even when the void scrambles it.',
                     ],
                     used: [
                         'My ward is humming through your boots. If the road bends, your gut will know first.',
@@ -679,6 +688,18 @@ export class World {
             { id: 'lore-frontier-15', x: 112 * TILE + 8, y: 102 * TILE + 14, title: 'TIDESTAINED MARKER', body: 'A LAGOON WHERE SUNCLEFT MEETS UNDERSEA. CORAL GROWS WHERE SAND WAS, AND THE DEAD LISTEN.' },
             { id: 'lore-frontier-16', x: 126 * TILE + 8, y: 108 * TILE + 14, title: 'BLACK PEARL PLINTH', body: 'PEARL DIVERS LEFT NAMES HERE. SOMETHING ELSE LEFT TEETH MARKS.' },
             { id: 'lore-frontier-17', x: 130 * TILE + 8, y: 116 * TILE + 14, title: 'DEEPVEIL EPITAPH', body: 'THE SPECTERS WERE PEOPLE ONCE. THEY DROWNED CHASING A LIGHT THAT WAS NEVER THERE.' },
+            // Round 4 — Aether-origin threading across the Frontier, gating
+            // the Submerged Ruins endgame with mythic context.
+            { id: 'lore-frontier-18', x: 62 * TILE + 8, y: 79 * TILE + 14, title: 'TIDE-GATE STELE',
+              body: 'THREE PILLARS WAKE THE SEAL. THE RELIC OPENS IT. WHAT WAITS BELOW IS NOT A MONSTER.' },
+            { id: 'lore-frontier-19', x: 88 * TILE + 8, y: 28 * TILE + 14, title: 'FOUR-MASTERS MARKER',
+              body: 'FIRST STOLE THE BREATH. SECOND TOLD THE LIE. THIRD CARVED THE STAFF. FOURTH STAYED TO HOLD THE DOOR.' },
+            { id: 'lore-frontier-20', x: 24 * TILE + 8, y: 78 * TILE + 14, title: 'SALT-PILGRIM EPITAPH',
+              body: 'WE WALKED TO READ THE TIDE-WORDS. THE WORDS READ US INSTEAD. NONE OF US LEFT THE SAME.' },
+            { id: 'lore-frontier-21', x: 109 * TILE + 8, y: 96 * TILE + 14, title: 'ROADEND CAIRN',
+              body: 'PAST THIS STONE THE WORLD FORGETS HOW TO BE A WORLD. WALK BRAVE OR WALK BACK.' },
+            { id: 'lore-frontier-22', x: 158 * TILE + 8, y: 78 * TILE + 14, title: 'WATCHERS LAST NOTE',
+              body: 'IF THE TIDEWARDEN WAKES, RING THE BELL. THERE IS NO BELL ANYMORE. RING IT ANYWAY.' },
         ];
 
         this.shrineSpawns = [
@@ -1188,15 +1209,22 @@ export class World {
             warden:   { x: 18 * TILE + 8, y: 56 * TILE + 8, label: 'WARDEN HALL' },
         };
 
-        // Combat is gated to the Drowned Choir + Warden Hall. Entry hall
-        // and Sanctum stay quiet so the player gets a beat to read lore.
+        // Combat is gated to the Drowned Choir, Aether Vault, and Warden Hall.
+        // Entry hall + Sanctum stay quiet so the player gets a beat to read
+        // lore. AetherSentinels (Codex's ranged config with magicResist 0.45)
+        // guard the staff chest — they hit hard and shrug off the Shardfang,
+        // pushing the player to rely on melee timing or, post-pickup, the
+        // Aether Staff itself.
         this.fixedEnemySpawns = [
-            // Drowned Choir
+            // Drowned Choir — coral wave with a single specter as the "song"
             { kind: 'coralCrawler',    x: 11 * TILE + 2, y: 29 * TILE + 2 },
             { kind: 'coralCrawler',    x: 23 * TILE + 2, y: 29 * TILE + 2 },
             { kind: 'coralCrawler',    x: 14 * TILE + 2, y: 33 * TILE + 2 },
             { kind: 'coralCrawler',    x: 20 * TILE + 2, y: 33 * TILE + 2 },
             { kind: 'deepveilSpecter', x: 17 * TILE + 2, y: 31 * TILE + 2 },
+            // Aether Vault — sentinels flank the staff plinth
+            { kind: 'aetherSentinel',  x: 11 * TILE + 2, y: 44 * TILE + 2 },
+            { kind: 'aetherSentinel',  x: 24 * TILE + 2, y: 44 * TILE + 2 },
             // Warden Hall ambient flankers (the boss itself is spawned by game.js)
             { kind: 'deepveilSpecter', x:  8 * TILE + 2, y: 53 * TILE + 2 },
             { kind: 'deepveilSpecter', x: 28 * TILE + 2, y: 53 * TILE + 2 },
