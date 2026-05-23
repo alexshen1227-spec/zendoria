@@ -19,6 +19,10 @@ function chooseDuration([min, max]) {
     return min + Math.random() * (max - min);
 }
 
+function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+}
+
 function resolveSequenceFrame(frames, progress) {
     const safeFrames = frames?.length ? frames : [frame(0, 0)];
     const clamped = Math.max(0, Math.min(0.999, progress));
@@ -215,6 +219,103 @@ export const ENEMY_CONFIGS = {
             death: [frame(0, 4), frame(1, 4)],
         },
     },
+    aetherSentinel: {
+        kind: 'aetherSentinel',
+        src: 'assets/sprites/enemies/aether_sentinel_sheet.png',
+        frameW: 32,
+        frameH: 40,
+        hudLabel: 'AETHER SENTINEL',
+        toastLabel: 'SENTINEL',
+        maxHealth: 5,
+        xpReward: 10,
+        wanderSpeed: 10,
+        chaseSpeed: 20,
+        aggroRadius: 176,
+        loseRadius: 224,
+        contactDamage: 1,
+        contactPush: { x: 18, y: 14 },
+        attackCooldown: 1.65,
+        hurtDuration: 0.24,
+        deathDuration: 0.54,
+        knockbackSpeed: 36,
+        knockbackDuration: 0.10,
+        leashRadius: 120,
+        hitbox: { x: 8, y: 14, w: 16, h: 22 },
+        shadow: { x: 8, y: 35, w: 16, h: 4 },
+        flashJitter: { x: 1.0, y: 0.7 },
+        spawnSearch: { maxRadius: 96, step: 6 },
+        idleDuration: [0.8, 1.5],
+        wanderDuration: [0.8, 1.7],
+        walkAnimSpeed: 5,
+        chaseAnimSpeed: 7,
+        isRanged: true,
+        attackTotal: 0.42,
+        projectileKind: 'aetherBolt',
+        projectileSpeed: 112,
+        projectileDamage: 1,
+        projectileLife: 2.1,
+        projectileRadius: 6,
+        projectileOffsetY: -8,
+        shootRange: 168,
+        keepDistance: 104,
+        retreatSpeed: 24,
+        magicResist: 0.45,
+        animations: {
+            idle: frame(0, 0),
+            walk: [frame(0, 0), frame(1, 0)],
+            attack: [frame(0, 1), frame(1, 1)],
+            hurt: [frame(0, 2), frame(1, 2)],
+            death: [frame(0, 3), frame(1, 3)],
+        },
+    },
+    sundustSlinger: {
+        kind: 'sundustSlinger',
+        src: 'assets/sprites/enemies/sundust_slinger_sheet.png',
+        frameW: 30,
+        frameH: 34,
+        hudLabel: 'SUNDUST SLINGER',
+        toastLabel: 'SLINGER',
+        maxHealth: 3,
+        xpReward: 8,
+        wanderSpeed: 13,
+        chaseSpeed: 24,
+        aggroRadius: 160,
+        loseRadius: 210,
+        contactDamage: 1,
+        contactPush: { x: 20, y: 14 },
+        attackCooldown: 1.18,
+        hurtDuration: 0.23,
+        deathDuration: 0.46,
+        knockbackSpeed: 52,
+        knockbackDuration: 0.11,
+        leashRadius: 112,
+        hitbox: { x: 7, y: 13, w: 16, h: 18 },
+        shadow: { x: 7, y: 30, w: 16, h: 4 },
+        flashJitter: { x: 1.4, y: 0.9 },
+        spawnSearch: { maxRadius: 96, step: 6 },
+        idleDuration: [0.55, 1.15],
+        wanderDuration: [0.6, 1.45],
+        walkAnimSpeed: 7,
+        chaseAnimSpeed: 9,
+        isRanged: true,
+        attackTotal: 0.3,
+        projectileKind: 'sundustStone',
+        projectileSpeed: 148,
+        projectileDamage: 1,
+        projectileLife: 1.55,
+        projectileRadius: 5,
+        projectileOffsetY: -2,
+        shootRange: 144,
+        keepDistance: 80,
+        retreatSpeed: 34,
+        animations: {
+            idle: frame(0, 0),
+            walk: [frame(0, 0), frame(1, 0)],
+            attack: [frame(0, 1), frame(1, 1)],
+            hurt: [frame(0, 2), frame(1, 2)],
+            death: [frame(0, 3), frame(1, 3)],
+        },
+    },
     goliath: {
         kind: 'goliath',
         src: 'assets/sprites/enemies/goliath_sheet.png',
@@ -343,7 +444,7 @@ export const ENEMY_CONFIGS = {
         frameH: 96,
         hudLabel: 'SAND WORM',
         toastLabel: 'SAND WORM',
-        maxHealth: 40,
+        maxHealth: 42,
         xpReward: 60,
         wanderSpeed: 16,
         chaseSpeed: 34,
@@ -371,6 +472,15 @@ export const ENEMY_CONFIGS = {
         chaseAnimSpeed: 5,
         biteWindup: 0.35,
         biteLinger: 0.25,
+        segmentCount: 6,
+        segmentSpacing: 20,
+        headHealth: 12,
+        bodyHealth: 6,
+        tailWhipCooldown: 3.4,
+        tailWhipWindup: 0.42,
+        tailWhipStrike: 0.26,
+        tailWhipRadius: 46,
+        tailWhipDamage: 2,
         animations: {
             // col 0 = idle, col 1 = bite, col 2 = hurt, col 3 = dying
             idle: frame(0, 0),
@@ -553,10 +663,16 @@ export class Enemy {
         }
     }
 
-    takeHit(direction, damage = 1) {
+    takeHit(direction, damage = 1, opts = {}) {
         if (!this.isTargetable()) return false;
 
-        this.health -= damage;
+        const damageType = opts.damageType || 'physical';
+        const resist = damageType === 'magic'
+            ? (this.config.magicResist || 0)
+            : (this.config.physicalResist || 0);
+        const finalDamage = Math.max(1, Math.round(damage * (1 - clamp(resist, 0, 0.85))));
+
+        this.health -= finalDamage;
         this.flashTimer = 0.18;
 
         const push = dirToVector(direction);
@@ -792,7 +908,7 @@ export class RangedEnemy extends Enemy {
         super(x, y, config, sheet);
         this.shootCooldown = 0.6 + Math.random() * 0.8;
         this.attackTimer = 0;            // remaining time on attack pose
-        this.attackTotal = 0.32;
+        this.attackTotal = config.attackTotal || 0.32;
         this.firedThisAttack = false;
         this.pendingProjectile = null;   // { dirX, dirY, originX, originY }
     }
@@ -829,8 +945,8 @@ export class RangedEnemy extends Enemy {
         const dist = Math.hypot(toPlayerX, toPlayerY);
         const aggro = this.config.aggroRadius;
         const lose = this.config.loseRadius;
-        const shootRange = this.config.shootRange;
-        const keep = this.config.keepDistance;
+        const shootRange = this.config.shootRange || this.config.aggroRadius;
+        const keep = this.config.keepDistance || 84;
 
         if (this.state === 'hurt') {
             this.stateTimer = Math.max(0, this.stateTimer - dt);
@@ -870,7 +986,8 @@ export class RangedEnemy extends Enemy {
                 this._move(this.move.x * this.config.chaseSpeed * dt, this.move.y * this.config.chaseSpeed * dt, world);
             } else {
                 // strafe a tiny bit so they're not statues
-                const strafe = Math.sin(performance.now() * 0.002 + this.id) * 0.4;
+                const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+                const strafe = Math.sin(now * 0.002 + this.id) * 0.4;
                 this.move.x = -dirToPlayerY * strafe;
                 this.move.y = dirToPlayerX * strafe;
                 this._move(this.move.x * this.config.wanderSpeed * dt, this.move.y * this.config.wanderSpeed * dt, world);
@@ -921,11 +1038,14 @@ export class RangedEnemy extends Enemy {
             this.firedThisAttack = true;
             this.pendingProjectile = {
                 originX: this.cx,
-                originY: this.cy - 4,
+                originY: this.cy + (this.config.projectileOffsetY ?? -4),
                 dirX: dirToPlayerX,
                 dirY: dirToPlayerY,
-                speed: this.config.arrowSpeed,
-                damage: this.config.arrowDamage,
+                speed: this.config.projectileSpeed || this.config.arrowSpeed || 120,
+                damage: this.config.projectileDamage || this.config.arrowDamage || 1,
+                kind: this.config.projectileKind || 'arrow',
+                radius: this.config.projectileRadius || 5,
+                life: this.config.projectileLife || 1.6,
             };
         }
     }
@@ -963,7 +1083,7 @@ export class TankEnemy extends Enemy {
         return fx;
     }
 
-    takeHit(direction, damage = 1) {
+    takeHit(direction, damage = 1, opts = {}) {
         if (!this.isTargetable()) return false;
         // Roll block chance unless mid-swing
         if (this.aoeWindup <= 0 && this.aoeSwingTimer <= 0 && Math.random() < this.config.blockChance) {
@@ -986,7 +1106,7 @@ export class TankEnemy extends Enemy {
             }
             return true;
         }
-        return super.takeHit(direction, damage);
+        return super.takeHit(direction, damage, opts);
     }
 
     update(dt, player, world) {
@@ -1053,38 +1173,86 @@ export class TankEnemy extends Enemy {
 }
 
 /**
- * SandwormBoss: the Sunken Tropics defeat lord. Scales the massive 182x96
- * source frames to a still-imposing render size, bites on contact, and
- * telegraphs windups so the player can time their strikes.
+ * SandwormBoss: segmented endgame worm. The Game still treats it as one enemy
+ * entity, but this class tracks head/body/tail hitboxes and health internally.
  */
 export class SandwormBoss extends Enemy {
     constructor(x, y, config, sheet) {
         super(x, y, config, sheet);
-        // Logical size = scaled render. The sheet still uses frameW/frameH for
-        // source-image sampling; draw() handles the downscale to fit the world.
         this.renderScale = config.renderScale || 0.6;
         this.w = Math.round(config.frameW * this.renderScale);
         this.h = Math.round(config.frameH * this.renderScale);
+
+        this.segmentSpacing = config.segmentSpacing || 20;
+        this.segments = this._createSegments();
+        this.maxHealth = this.segments.reduce((sum, s) => sum + s.maxHealth, 0);
+        this.health = this.maxHealth;
+        this.focusSegmentIndex = 0;
+        this.trail = [];
+        this._seedTrail();
+
         this.biteWindupTimer = 0;
         this.biteLingerTimer = 0;
         this.biteDidDamage = false;
-        this.emergeTimer = 1.1; // brief emergence into the realm
+        this.emergeTimer = 1.1;
+
+        this.tailWhipCooldown = (config.tailWhipCooldown || 3.4) * 0.7;
+        this.tailWhipTimer = 0;
+        this.tailWhipTotal = (config.tailWhipWindup || 0.42) + (config.tailWhipStrike || 0.26);
+        this.tailWhipDidDamage = false;
+    }
+
+    getHitbox() {
+        return this.getSegmentHitboxes()[this.focusSegmentIndex] || this._headHitbox();
+    }
+
+    getSegmentHitboxes() {
+        return this.segments.map((segment, index) => this._segmentHitbox(segment, index));
+    }
+
+    serializeState() {
+        return {
+            segments: this.segments.map((s) => ({ health: s.health })),
+            focusSegmentIndex: this.focusSegmentIndex,
+            tailWhipCooldown: this.tailWhipCooldown,
+            tailWhipTimer: this.tailWhipTimer,
+        };
+    }
+
+    restoreState(state = {}) {
+        if (Array.isArray(state.segments)) {
+            for (let i = 0; i < this.segments.length; i++) {
+                const saved = state.segments[i];
+                if (!saved || typeof saved.health !== 'number') continue;
+                this.segments[i].health = clamp(saved.health, 0, this.segments[i].maxHealth);
+            }
+            this._syncAggregateHealth();
+        }
+        if (typeof state.focusSegmentIndex === 'number') {
+            this.focusSegmentIndex = clamp(Math.floor(state.focusSegmentIndex), 0, this.segments.length - 1);
+        }
+        if (typeof state.tailWhipCooldown === 'number') this.tailWhipCooldown = Math.max(0, state.tailWhipCooldown);
+        if (typeof state.tailWhipTimer === 'number') this.tailWhipTimer = Math.max(0, state.tailWhipTimer);
     }
 
     update(dt, player, world) {
         if (this.state === 'dead') return;
+        this._tickSegmentFlash(dt);
+
         if (this.emergeTimer > 0) {
             this.emergeTimer = Math.max(0, this.emergeTimer - dt);
             this.flashTimer = Math.max(this.flashTimer, 0.12);
+            this._updateSegments(dt);
             return;
         }
 
         this.biteCooldown = Math.max(0, this.biteCooldown - dt);
+        this.tailWhipCooldown = Math.max(0, this.tailWhipCooldown - dt);
+        this._updateTailWhip(dt, player);
 
         if (this.biteWindupTimer > 0) {
             this.biteWindupTimer = Math.max(0, this.biteWindupTimer - dt);
             if (this.biteWindupTimer === 0) {
-                // bite strike
                 this.biteLingerTimer = this.config.biteLinger;
                 this.biteDidDamage = false;
             }
@@ -1092,9 +1260,10 @@ export class SandwormBoss extends Enemy {
         if (this.biteLingerTimer > 0) this.biteLingerTimer = Math.max(0, this.biteLingerTimer - dt);
 
         super.update(dt, player, world);
+        this._updateSegments(dt);
+        this._selectFocusSegment(player);
         if (this.state === 'dead' || this.state === 'dying') return;
 
-        // Queue a bite windup when close enough.
         const dx = player.cx - this.cx;
         const dy = player.cy - this.cy;
         const distSq = dx * dx + dy * dy;
@@ -1103,17 +1272,10 @@ export class SandwormBoss extends Enemy {
             this.biteCooldown = this.config.attackCooldown;
         }
 
-        // Apply contact damage during the bite linger window.
         if (this.biteLingerTimer > 0 && !this.biteDidDamage) {
             const hitbox = player.getHitbox();
-            const pad = 6;
-            const overlap = (
-                this.getHitbox().x < hitbox.x + hitbox.w + pad &&
-                this.getHitbox().x + this.getHitbox().w > hitbox.x - pad &&
-                this.getHitbox().y < hitbox.y + hitbox.h + pad &&
-                this.getHitbox().y + this.getHitbox().h > hitbox.y - pad
-            );
-            if (overlap) {
+            const biteBox = this._headHitbox(6);
+            if (rectLikeOverlap(biteBox, hitbox)) {
                 const len = Math.max(0.001, Math.hypot(dx, dy));
                 if (player.takeDamage(this.config.contactDamage, {
                     x: (dx / len) * this.config.contactPush.x,
@@ -1123,6 +1285,40 @@ export class SandwormBoss extends Enemy {
                 }
             }
         }
+    }
+
+    takeHit(direction, damage = 1, opts = {}) {
+        if (!this.isTargetable()) return false;
+
+        const segment = this._targetSegmentForHit();
+        const damageType = opts.damageType || 'physical';
+        const resist = damageType === 'magic'
+            ? (this.config.magicResist || 0)
+            : (this.config.physicalResist || 0);
+        const finalDamage = Math.max(1, Math.round(damage * (1 - clamp(resist, 0, 0.85))));
+
+        segment.health = Math.max(0, segment.health - finalDamage);
+        segment.flashTimer = 0.2;
+        this.flashTimer = 0.18;
+        this._syncAggregateHealth();
+
+        const push = dirToVector(direction);
+        const segmentPushScale = segment.index === 0 ? 1 : 0.45;
+        this.knockback = {
+            x: push.x * this.config.knockbackSpeed * segmentPushScale,
+            y: push.y * this.config.knockbackSpeed * segmentPushScale,
+            timer: this.config.knockbackDuration,
+        };
+
+        if (this.health <= 0) {
+            this.state = 'dying';
+            this.deathTimer = this.config.deathDuration;
+        } else {
+            this.state = 'hurt';
+            this.stateTimer = this.config.hurtDuration;
+        }
+
+        return true;
     }
 
     _currentFrame() {
@@ -1136,43 +1332,269 @@ export class SandwormBoss extends Enemy {
 
     draw(ctx) {
         if (this.state === 'dead') return;
-        const shadow = this.config.shadow;
         const alpha = this.state === 'dying'
             ? Math.max(0.25, this.deathTimer / this.config.deathDuration)
             : (this.emergeTimer > 0 ? 1 - this.emergeTimer / 1.1 : 1);
+
+        ctx.save();
+        ctx.globalAlpha *= alpha;
+        this._drawBodySegments(ctx);
+        this._drawHead(ctx);
+        this._drawBossTelegraphs(ctx);
+        ctx.restore();
+    }
+
+    _createSegments() {
+        const count = this.config.segmentCount || 6;
+        const segments = [];
+        for (let i = 0; i < count; i++) {
+            const maxHealth = i === 0
+                ? (this.config.headHealth || 12)
+                : (this.config.bodyHealth || 6);
+            segments.push({
+                index: i,
+                cx: this.cx - i * this.segmentSpacing,
+                cy: this.cy,
+                maxHealth,
+                health: maxHealth,
+                flashTimer: 0,
+            });
+        }
+        return segments;
+    }
+
+    _seedTrail() {
+        this.trail.length = 0;
+        const dir = this.facingLeft ? 1 : -1;
+        const max = (this.segments.length + 3) * this.segmentSpacing;
+        for (let d = 0; d <= max; d += 4) {
+            this.trail.push({ x: this.cx + dir * d, y: this.cy });
+        }
+    }
+
+    _updateSegments(dt) {
+        const head = this.segments[0];
+        head.cx = this.cx;
+        head.cy = this.cy;
+
+        this._recordTrailPoint(head.cx, head.cy);
+        for (let i = 1; i < this.segments.length; i++) {
+            const target = this._sampleTrail(i * this.segmentSpacing);
+            const segment = this.segments[i];
+            const follow = Math.min(1, dt * 9);
+            segment.cx += (target.x - segment.cx) * follow;
+            segment.cy += (target.y - segment.cy) * follow;
+        }
+    }
+
+    _recordTrailPoint(x, y) {
+        const first = this.trail[0];
+        if (!first || Math.hypot(first.x - x, first.y - y) >= 1.5) {
+            this.trail.unshift({ x, y });
+        } else {
+            first.x = x;
+            first.y = y;
+        }
+        const maxPoints = Math.max(64, this.segments.length * this.segmentSpacing * 2);
+        if (this.trail.length > maxPoints) this.trail.length = maxPoints;
+    }
+
+    _sampleTrail(distance) {
+        if (!this.trail.length) return { x: this.cx, y: this.cy };
+        let traveled = 0;
+        for (let i = 1; i < this.trail.length; i++) {
+            const a = this.trail[i - 1];
+            const b = this.trail[i];
+            const segDist = Math.hypot(a.x - b.x, a.y - b.y);
+            if (traveled + segDist >= distance) {
+                const t = segDist <= 0.001 ? 0 : (distance - traveled) / segDist;
+                return {
+                    x: a.x + (b.x - a.x) * t,
+                    y: a.y + (b.y - a.y) * t,
+                };
+            }
+            traveled += segDist;
+        }
+        return this.trail[this.trail.length - 1];
+    }
+
+    _selectFocusSegment(player) {
+        let best = 0;
+        let bestDist = Number.POSITIVE_INFINITY;
+        for (const segment of this.segments) {
+            if (segment.health <= 0) continue;
+            const dx = player.cx - segment.cx;
+            const dy = player.cy - segment.cy;
+            const dist = dx * dx + dy * dy;
+            if (dist < bestDist) {
+                best = segment.index;
+                bestDist = dist;
+            }
+        }
+        this.focusSegmentIndex = best;
+    }
+
+    _targetSegmentForHit() {
+        const focused = this.segments[this.focusSegmentIndex];
+        if (focused && focused.health > 0) return focused;
+        return this.segments.find((s) => s.health > 0) || this.segments[0];
+    }
+
+    _tickSegmentFlash(dt) {
+        for (const segment of this.segments) {
+            segment.flashTimer = Math.max(0, segment.flashTimer - dt);
+        }
+    }
+
+    _syncAggregateHealth() {
+        this.health = this.segments.reduce((sum, s) => sum + Math.max(0, s.health), 0);
+    }
+
+    _headHitbox(pad = 0) {
+        const hitbox = this.config.hitbox;
+        return {
+            x: this.x + hitbox.x - pad,
+            y: this.y + hitbox.y - pad,
+            w: hitbox.w + pad * 2,
+            h: hitbox.h + pad * 2,
+        };
+    }
+
+    _segmentHitbox(segment, index) {
+        if (index === 0) return this._headHitbox();
+        const shrink = Math.max(0, index - 1);
+        const rx = Math.max(10, 22 - shrink * 2);
+        const ry = Math.max(7, 14 - shrink);
+        return {
+            x: segment.cx - rx,
+            y: segment.cy - ry,
+            w: rx * 2,
+            h: ry * 2,
+        };
+    }
+
+    _updateTailWhip(dt, player) {
+        if (this.tailWhipTimer > 0) {
+            const previous = this.tailWhipTimer;
+            this.tailWhipTimer = Math.max(0, this.tailWhipTimer - dt);
+            const windup = this.config.tailWhipWindup || 0.42;
+            const enteredStrike = previous > this.tailWhipTotal - windup && this.tailWhipTimer <= this.tailWhipTotal - windup;
+            if (enteredStrike) this.tailWhipDidDamage = false;
+            this._applyTailWhipDamage(player);
+            return;
+        }
+
+        const tail = this.segments[this.segments.length - 1];
+        if (!tail || tail.health <= 0 || this.tailWhipCooldown > 0) return;
+        const dx = player.cx - tail.cx;
+        const dy = player.cy - tail.cy;
+        const radius = this.config.tailWhipRadius || 46;
+        if (dx * dx + dy * dy <= radius * radius) {
+            this.tailWhipTimer = this.tailWhipTotal;
+            this.tailWhipDidDamage = false;
+            this.tailWhipCooldown = this.config.tailWhipCooldown || 3.4;
+        }
+    }
+
+    _applyTailWhipDamage(player) {
+        const windup = this.config.tailWhipWindup || 0.42;
+        const strikeTime = this.tailWhipTotal - windup;
+        if (this.tailWhipTimer > strikeTime || this.tailWhipDidDamage) return;
+        const tail = this.segments[this.segments.length - 1];
+        const dx = player.cx - tail.cx;
+        const dy = player.cy - tail.cy;
+        const radius = this.config.tailWhipRadius || 46;
+        if (dx * dx + dy * dy > radius * radius) return;
+        const len = Math.max(0.001, Math.hypot(dx, dy));
+        if (player.takeDamage(this.config.tailWhipDamage || 2, {
+            x: (dx / len) * this.config.contactPush.x * 1.35,
+            y: (dy / len) * this.config.contactPush.y * 1.35,
+        })) {
+            this.tailWhipDidDamage = true;
+        }
+    }
+
+    _move(dx, dy, world) {
+        const hitbox = this._headHitbox();
+
+        if (!world.collides(hitbox.x + dx, hitbox.y, hitbox.w, hitbox.h)) {
+            this.x += dx;
+        } else if (this.state === 'wander') {
+            this.move.x *= -1;
+        }
+
+        const movedHitbox = this._headHitbox();
+        if (!world.collides(movedHitbox.x, movedHitbox.y + dy, movedHitbox.w, movedHitbox.h)) {
+            this.y += dy;
+        } else if (this.state === 'wander') {
+            this.move.y *= -1;
+        }
+    }
+
+    _drawBodySegments(ctx) {
+        for (let i = this.segments.length - 1; i >= 1; i--) {
+            const segment = this.segments[i];
+            const hitbox = this._segmentHitbox(segment, i);
+            const hpFrac = segment.maxHealth > 0 ? segment.health / segment.maxHealth : 0;
+            const wounded = hpFrac <= 0;
+            const pulse = Math.sin((this.animTimer || 0) + i * 0.9) * 0.5 + 0.5;
+            const cx = Math.round(segment.cx);
+            const cy = Math.round(segment.cy + pulse * 1.5);
+            const rx = Math.round(hitbox.w / 2);
+            const ry = Math.round(hitbox.h / 2);
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + ry - 2, rx, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = wounded ? '#6b4a3e' : '#b9854e';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = wounded ? '#3d2c31' : '#5b3429';
+            ctx.fillRect(cx - rx + 3, cy - 1, Math.max(3, rx * 2 - 6), 2);
+            ctx.fillStyle = wounded ? '#8a6350' : '#e0b06b';
+            ctx.fillRect(cx - Math.max(2, rx - 5), cy - ry + 3, Math.max(4, rx * 2 - 10), 2);
+
+            if (segment.flashTimer > 0) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalAlpha = 0.5 * (segment.flashTimer / 0.2);
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+    }
+
+    _drawHead(ctx) {
+        const shadow = this.config.shadow;
         const frameCoords = this._currentFrame();
         const flash = this.config.flashJitter;
         const jitterX = this.flashTimer > 0 ? (Math.random() * 2 - 1) * flash.x : 0;
         const jitterY = this.flashTimer > 0 ? (Math.random() * 2 - 1) * flash.y : 0;
 
-        // Shadow
         ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
         ctx.beginPath();
         ctx.ellipse(this.x + this.w / 2, this.y + shadow.y + shadow.h / 2, shadow.w / 2, shadow.h / 2, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        if (!this.sheet) return;
+        if (!this.sheet) {
+            ctx.fillStyle = '#b9854e';
+            ctx.fillRect(Math.round(this.x + jitterX), Math.round(this.y + jitterY), this.w, this.h);
+            return;
+        }
 
         const sx = frameCoords.col * this.config.frameW;
         const sy = frameCoords.row * this.config.frameH;
+        const cx = Math.round(this.x + this.w / 2 + jitterX);
+        const cy = Math.round(this.y + this.h / 2 + jitterY);
 
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-        ctx.globalAlpha *= alpha;
-
-        // Sand-burst under the boss during emerge
-        if (this.emergeTimer > 0) {
-            const t = 1 - this.emergeTimer / 1.1;
-            ctx.fillStyle = `rgba(228, 192, 120, ${0.5 * (1 - t)})`;
-            ctx.beginPath();
-            ctx.ellipse(this.x + this.w / 2, this.y + this.h - 6, this.w * 0.6, this.h * 0.3 * (1 - t), 0, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        // Main body (flipped horizontally for facing).
-        ctx.save();
-        const cx = Math.round(this.x + this.w / 2 + jitterX);
-        const cy = Math.round(this.y + this.h / 2 + jitterY);
         ctx.translate(cx, cy);
         ctx.scale(this.facingLeft ? -1 : 1, 1);
         ctx.drawImage(
@@ -1200,8 +1622,17 @@ export class SandwormBoss extends Enemy {
             );
             ctx.restore();
         }
+    }
 
-        // Bite telegraph ring
+    _drawBossTelegraphs(ctx) {
+        if (this.emergeTimer > 0) {
+            const t = 1 - this.emergeTimer / 1.1;
+            ctx.fillStyle = `rgba(228, 192, 120, ${0.5 * (1 - t)})`;
+            ctx.beginPath();
+            ctx.ellipse(this.x + this.w / 2, this.y + this.h - 6, this.w * 0.6, this.h * 0.3 * (1 - t), 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
         if (this.biteWindupTimer > 0) {
             const progress = 1 - this.biteWindupTimer / this.config.biteWindup;
             const radius = 50 + progress * 12;
@@ -1212,6 +1643,26 @@ export class SandwormBoss extends Enemy {
             ctx.stroke();
         }
 
-        ctx.restore();
+        if (this.tailWhipTimer > 0) {
+            const tail = this.segments[this.segments.length - 1];
+            const windup = this.config.tailWhipWindup || 0.42;
+            const strikeTime = this.tailWhipTotal - windup;
+            const striking = this.tailWhipTimer <= strikeTime;
+            const alpha = striking ? 0.65 : 0.28;
+            ctx.strokeStyle = `rgba(255, 214, 122, ${alpha})`;
+            ctx.lineWidth = striking ? 3 : 1;
+            ctx.beginPath();
+            ctx.arc(tail.cx, tail.cy, this.config.tailWhipRadius || 46, 0, Math.PI * 2);
+            ctx.stroke();
+        }
     }
+}
+
+function rectLikeOverlap(a, b) {
+    return (
+        a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y
+    );
 }
