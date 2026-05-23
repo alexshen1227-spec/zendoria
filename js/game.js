@@ -5882,6 +5882,64 @@ export class Game {
         }
     }
 
+    _drawTidewardenHpBar(ctx) {
+        const boss = this.tidewardenBoss;
+        if (!boss) return;
+        const font = this.assets.pixelFont;
+        const ratio = Math.max(0, Math.min(1, boss.health / boss.maxHealth));
+        const barW = 180;
+        const barH = 10;
+        const x = Math.round((NATIVE_WIDTH - barW) / 2);
+        const y = NATIVE_HEIGHT - 22;
+        const pulse = Math.sin(this.gameTime * 5.4) * 0.5 + 0.5;
+        const phase2 = boss.phase >= 2;
+
+        // Backdrop frame — teal stroke when phase 2 so the player feels the shift.
+        ctx.fillStyle = 'rgba(7, 14, 22, 0.92)';
+        ctx.fillRect(x - 3, y - 12, barW + 6, barH + 16);
+        ctx.strokeStyle = phase2
+            ? `rgba(127, 229, 255, ${0.55 + pulse * 0.3})`
+            : `rgba(127, 200, 220, ${0.45 + pulse * 0.25})`;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x - 2.5, y - 11.5, barW + 5, barH + 15);
+
+        const label = phase2 ? 'TIDEWARDEN — ORACLE' : 'TIDEWARDEN';
+        font.draw(ctx, label, x, y - 10, { color: phase2 ? '#dffaff' : '#bde9ff' });
+
+        ctx.fillStyle = '#0a141c';
+        ctx.fillRect(x, y, barW, barH);
+        const fillW = Math.max(0, Math.round((barW - 2) * ratio));
+        if (fillW > 0) {
+            const grad = ctx.createLinearGradient(x, y, x + fillW, y);
+            grad.addColorStop(0, phase2 ? '#1a3a4a' : '#0d2a3a');
+            grad.addColorStop(0.6, phase2 ? '#3aa4c0' : '#2c7a8a');
+            grad.addColorStop(1, '#7fe5ff');
+            ctx.fillStyle = grad;
+            ctx.fillRect(x + 1, y + 1, fillW, barH - 2);
+            ctx.fillStyle = `rgba(220, 250, 255, ${0.18 + pulse * 0.22})`;
+            ctx.fillRect(x + 1, y + 1, fillW, 2);
+        }
+
+        // Phase-line marker at 50% so the player can read the transition.
+        const midX = x + Math.round((barW - 2) * 0.5) + 1;
+        ctx.fillStyle = phase2 ? 'rgba(127, 229, 255, 0.55)' : 'rgba(220, 250, 255, 0.6)';
+        ctx.fillRect(midX, y - 2, 1, barH + 4);
+
+        // Quarter pips
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+        for (let p = 1; p < 4; p++) {
+            if (p === 2) continue;
+            ctx.fillRect(x + Math.round((barW * p) / 4), y, 1, barH);
+        }
+
+        // Phase-transition shield burst echo on the HP bar itself.
+        if (boss.phaseTransitioning) {
+            const t = 1 - (boss.phaseTransitionTimer / (boss.config.phaseTransitionDuration || 1.2));
+            ctx.fillStyle = `rgba(127, 229, 255, ${0.5 - t * 0.4})`;
+            ctx.fillRect(x, y, barW, barH);
+        }
+    }
+
     _drawSkillPointBeacon(ctx) {
         const font = this.assets.pixelFont;
         const pts = this.player.skillPoints;
@@ -6358,6 +6416,9 @@ export class Game {
 
         if (this.bossState === 'fighting' && this.sandwormBoss) {
             this._drawBossHpBar(ctx);
+        }
+        if (this.tidewardenBoss && this.tidewardenBoss.isAlive() && !this.tidewardenBoss.lurking) {
+            this._drawTidewardenHpBar(ctx);
         }
 
         if (this.player.comboCount >= 3) this._drawComboMeter(ctx);
