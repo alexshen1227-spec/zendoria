@@ -13,16 +13,17 @@
 
 ## ACTIVE
 
-claude_code | production/round4-scaffold | initial coordination scaffold | 17:48Z → 18:48Z
-claude_code | js/world.js | submerged ruins realm + multi-room layout | 17:48Z → 19:30Z
-claude_code | AI_CONTEXT_ZENDORIA.md.txt | round 4 spec entry | 17:48Z → 18:30Z
-claude_code | js/enemy.js | Tidewarden boss config (2-phase) | 18:20Z → 19:20Z
-claude_code | js/game.js | submerged realm wiring + portal gating + Tidewarden boss + ending sequence + dev teleport | 18:20Z → 20:00Z
-claude_code | index.html | dev cross-realm teleport button | 18:20Z → 19:20Z
 codex | scripts/round4_enemy_mechanics_smoke.mjs | repeatable enemy mechanics smoke test | 18:08Z → 18:38Z
 
 ## RECENTLY RELEASED
 
+claude_code | js/world.js | submerged ruins realm + content + lore | released 18:34Z
+claude_code | js/enemy.js | Tidewarden boss config + class | released 18:34Z
+claude_code | js/game.js | submerged realm wiring + portal gating + Tidewarden + ending + dev teleport | released 18:34Z
+claude_code | js/portal.js | gating-flag pass-through | released 18:34Z
+claude_code | index.html | admin teleportRealm + primeEndgame buttons | released 18:34Z
+claude_code | js/main.js | cache-bust tag bump to 20260523-endgame | released 18:34Z
+claude_code | AI_CONTEXT_ZENDORIA.md.txt | round 4 spec entry | released 18:34Z
 antigravity | scripts/playtest_harness.js | playtest harness setup | released 18:09Z
 antigravity | js/player.js | 4-directional player animation | released 18:09Z
 antigravity | js/assets.js | add sprites and sound configurations | released 18:09Z
