@@ -1187,9 +1187,11 @@ export class World {
         this.elaraSpawn = null;
         this.boatmanSpawn = null;
         this.boatSpawn = null;
-        // Tombstone right inside the entry hall so checkpoint-and-explore
-        // is the natural opening move.
-        this.tombstoneSpawn = { x: 24 * TILE, y: 7 * TILE };
+        // Tombstone tucked into the corridor between the Aether Vault and the
+        // Warden Hall — the "checkpoint of last hope". Dying to the Tidewarden
+        // and reloading drops the player a few tiles north of the boss arena
+        // instead of forcing a full re-trek from the entry hall.
+        this.tombstoneSpawn = { x: 21 * TILE, y: 49 * TILE };
         this.treasureChestSpawn = null;
         this.pillarSpawns = [];
         this.sandwormSpawn = null;
