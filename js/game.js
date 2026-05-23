@@ -7,7 +7,7 @@ import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260523-endgame';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260425-sidequests';
 import { Boat } from './boat.js?v=20260418-polish-pass2';
 import { Tombstone } from './tombstone.js?v=20260523-aether-polish';
-import { Portal } from './portal.js?v=20260414-desert-enemies';
+import { Portal } from './portal.js?v=20260523-endgame';
 import { TreasureChest } from './treasureChest.js?v=20260415-level-up-chest';
 import { Pillar } from './pillar.js?v=20260416-pillars-boss';
 import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260416-openworld';
@@ -1016,8 +1016,11 @@ export class Game {
     }
 
     _updateTidewardenState(dt) {
-        // Re-attach if the boss exists in the enemy list but our reference is stale.
-        if (!this.tidewardenBoss || !this.enemies.includes(this.tidewardenBoss)) {
+        // Use the cached boss reference if we have one — the per-frame
+        // `enemies.filter(state !== 'dead')` step removes the boss the moment
+        // it dies, so re-fetching from `this.enemies` would miss the death.
+        // Only re-fetch when our cache is empty (fresh realm load / migration).
+        if (!this.tidewardenBoss) {
             this.tidewardenBoss = this.enemies.find((e) => e.kind === 'tidewarden') || null;
         }
         if (!this.tidewardenBoss) return;

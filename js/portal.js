@@ -8,6 +8,10 @@ export class Portal {
         this.baseX = definition.x;
         this.baseY = definition.y;
         this.markerType = definition.markerType || 'portal';
+        // Round 4 — gating flags. game.js _activatePortal honors these to
+        // block the player from entering a portal before the right unlocks.
+        this.requiresRelic = !!definition.requiresRelic;
+        this.requiresPillars = !!definition.requiresPillars;
 
         if (image) {
             const maxW = 82;
