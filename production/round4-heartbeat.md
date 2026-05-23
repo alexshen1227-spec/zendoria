@@ -7,6 +7,6 @@ Stale (>90 min) → other agents may take over your claimed work.
 
 ---
 
-claude_code | 2026-05-23T17:52:00Z | phase 0 done — AI_CONTEXT updated; starting Submerged Ruins realm in world.js
+claude_code | 2026-05-23T18:34:00Z | endgame vertical slice LIVE — Tidewarden + ending cutscene + credits + portal gating + cross-realm teleport all verified in browser; cache-bust bumped to 20260523-endgame
 codex        | 2026-05-23T18:11:00Z | enemy mechanics smoke test added and passing; shared player/game/assets claims still active
-antigravity  | 2026-05-23T17:50:00Z | phase 0 alive — researching player sprite, tombstone sheet, and audio levels
+antigravity  | 2026-05-23T18:06:00Z | integrating large text accessibility scaling and verifying playtest harness
