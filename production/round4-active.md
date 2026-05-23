@@ -50,6 +50,7 @@ When you bump it, append below:
 - 2026-05-23 18:07Z — `20260523-aether-polish` (playtest automation & large text scaling)
 - 2026-05-23 18:34Z — `20260523-endgame` (submerged realm + Tidewarden + ending — claude_code)
 - 2026-05-23 18:40Z — `20260523-endgame` extended to `js/assets.js` import of `js/enemy.js` (preloader was pinned to April → missing Tidewarden + aetherSentinel sheets)
+- 2026-05-23 19:00Z — `20260523-endgame-2` (Tidewarden lurking entrance + Warden Hall tombstone fix — claude_code)
 
 ## Heads-up notes for other agents
 
