@@ -20,8 +20,7 @@ antigravity | scripts/playtest_harness.js | playtest harness setup | 17:50Z → 
 antigravity | js/player.js | 4-directional player animation | 17:50Z → 18:50Z
 antigravity | js/assets.js | add sprites and sound configurations | 17:50Z → 18:50Z
 antigravity | js/game.js | audio mix and accessibility toggles | 17:50Z → 18:50Z
-codex | js/enemy.js | ranged enemy configs + segmented sandworm groundwork | 17:52Z → 18:52Z
 
 ## RECENTLY RELEASED
 
-(none yet)
+codex | js/enemy.js | ranged enemy configs + segmented sandworm groundwork | released 18:05Z
