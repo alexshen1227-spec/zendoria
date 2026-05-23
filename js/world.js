@@ -1187,11 +1187,12 @@ export class World {
         this.elaraSpawn = null;
         this.boatmanSpawn = null;
         this.boatSpawn = null;
-        // Tombstone tucked into the corridor between the Aether Vault and the
-        // Warden Hall — the "checkpoint of last hope". Dying to the Tidewarden
-        // and reloading drops the player a few tiles north of the boss arena
-        // instead of forcing a full re-trek from the entry hall.
-        this.tombstoneSpawn = { x: 21 * TILE, y: 49 * TILE };
+        // Tombstone tucked into the north-west alcove of the Warden Hall —
+        // the "checkpoint of last hope". Players entering the chamber see it
+        // on their left immediately. Earlier placement in the 2-tile corridor
+        // would have had the tombstone's own collider blocking the only
+        // path to the boss.
+        this.tombstoneSpawn = { x: 7 * TILE + 8, y: 52 * TILE };
         this.treasureChestSpawn = null;
         this.pillarSpawns = [];
         this.sandwormSpawn = null;
