@@ -1,12 +1,12 @@
 import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260414-no-bridge-pass2';
 import { Input } from './input.js?v=20260418-polish-pass2';
-import { Player } from './player.js?v=20260427-tap-impulse';
+import { Player } from './player.js?v=20260523-aether-polish';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
-import { World } from './world.js?v=20260427-spawn-and-tovin';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260418-polish-pass2';
+import { World } from './world.js?v=20260523-endgame';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260523-endgame';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260425-sidequests';
 import { Boat } from './boat.js?v=20260418-polish-pass2';
-import { Tombstone } from './tombstone.js?v=20260414-tombstone-anim';
+import { Tombstone } from './tombstone.js?v=20260523-aether-polish';
 import { Portal } from './portal.js?v=20260414-desert-enemies';
 import { TreasureChest } from './treasureChest.js?v=20260415-level-up-chest';
 import { Pillar } from './pillar.js?v=20260416-pillars-boss';
@@ -19,7 +19,7 @@ import {
     SKILL_BY_ID,
     SKILL_COLUMNS,
     xpToNextLevel,
-} from './player.js?v=20260418-singularity';
+} from './player.js?v=20260523-aether-polish';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
@@ -129,6 +129,7 @@ export class Game {
         this.saveKey = 'zendoria-save-v1';
         this.settingsKey = 'zendoria-settings-v1';
         this.settings = this._loadSettings();
+        this._applySettings();
         this._resetRunUnlocks();
 
         this.overlay = document.getElementById('game-overlay');
@@ -448,6 +449,33 @@ export class Game {
                 this.toast = `TELEPORTED TO ${target.name.toUpperCase()}`;
                 this.toastTimer = 1.6;
             },
+            // Cross-realm dev teleport — cycles driftmere → frontier → submerged → driftmere.
+            // Mirrors the in-game portal switch but skips all gating + boss
+            // checks. Useful for QA + the Round 4 playtest harness.
+            teleportRealm: () => {
+                const order = ['driftmere', 'frontier', 'submerged'];
+                const current = this.currentRealmId || 'driftmere';
+                const idx = Math.max(0, order.indexOf(current));
+                const next = order[(idx + 1) % order.length];
+                this._switchRealm(next, 'start');
+                this.toast = `DEV TELEPORT → ${next.toUpperCase()}`;
+                this.toastTimer = 1.8;
+            },
+            // Defeat sandworm + grant all flags needed for the endgame portal.
+            primeEndgame: () => {
+                this._runAdminAction('grantRelic');
+                this._runAdminAction('defeatSandworm');
+                // Topple every pillar in the current realm so the submerged
+                // Tide Gate becomes activatable.
+                for (const pillar of (this.pillars || [])) {
+                    while (!pillar.destroyed) {
+                        const res = pillar.takeHit(99);
+                        if (!res || !res.landed) break;
+                    }
+                }
+                this.toast = 'ENDGAME PRIMED — TIDE GATE OPEN';
+                this.toastTimer = 2.6;
+            },
             grantAll: () => {
                 this._runAdminAction('defeatSandworm');
                 this._runAdminAction('grantRelic');
@@ -643,7 +671,14 @@ export class Game {
         this.bossHpFlash = 0;
         this.groundShakeTimer = 0;
         this.bossVictoryTimer = 0;
-        this.bossDefeated = { sandworm: false };
+        this.bossDefeated = { sandworm: false, tidewarden: false };
+        this.tidewardenBoss = null;
+        // Ending sequence — null = inactive; 'cutscene' = scrolling pages;
+        // 'credits' = scrolling credits; 'epilogue' = static final card.
+        this.endingState = null;
+        this.endingPage = 0;
+        this.endingPageTimer = 0;
+        this.endingFadeIn = 0;
         this.gameTime = 0;
         // Day/night cycle position in seconds (0..DAY_CYCLE_DURATION). Fresh
         // game starts at the DAY phase (mid-cycle from DAWN) so first-time
@@ -980,6 +1015,92 @@ export class Game {
         });
     }
 
+    _updateTidewardenState(dt) {
+        // Re-attach if the boss exists in the enemy list but our reference is stale.
+        if (!this.tidewardenBoss || !this.enemies.includes(this.tidewardenBoss)) {
+            this.tidewardenBoss = this.enemies.find((e) => e.kind === 'tidewarden') || null;
+        }
+        if (!this.tidewardenBoss) return;
+        if (this.bossDefeated?.tidewarden) return;
+
+        if (this.tidewardenBoss.state === 'dead' && !this.endingState) {
+            this.bossDefeated.tidewarden = true;
+            // Big XP payout
+            if (this.hasLevelUpAbility) {
+                this._awardXp(this.tidewardenBoss.xpReward || 200, this.tidewardenBoss.cx, this.tidewardenBoss.cy - 12);
+            }
+            this._recordEnemySlain(this.tidewardenBoss);
+            this._createCheckpoint('Tidewarden Felled');
+            // Begin ending sequence.
+            this.endingState = 'cutscene';
+            this.endingPage = 0;
+            this.endingPageTimer = 0;
+            this.endingFadeIn = 0;
+            // Stinger
+            this._playBeep(1280, 0.4, 'sine', 0.22);
+            this._playBeep(960, 0.6, 'triangle', 0.18);
+            this._saveGame();
+        }
+    }
+
+    _spawnTidewardenBoss() {
+        // Spawn at the world-defined warden chamber center.
+        const sp = this.world.tidewardenSpawn;
+        if (!sp) return;
+        const spawn = this._spawnEnemy({
+            kind: 'tidewarden',
+            x: sp.x - 24,
+            y: sp.y - 28,
+        });
+        if (!this.enemies.includes(spawn)) this.enemies.push(spawn);
+        this.tidewardenBoss = spawn;
+
+        // Cyan emerge burst — aether motes.
+        this._spawnParticles(spawn.cx, spawn.cy + 10, {
+            count: 48,
+            spread: Math.PI * 2,
+            minSpeed: 30,
+            maxSpeed: 140,
+            friction: 0.9,
+            gravity: -8,
+            life: 1.1,
+            colors: ['#7fe5ff', '#dffaff', '#3a8bb0', '#ffffff'],
+            size: 2,
+        });
+    }
+
+    _spawnTidewardenSummon(boss, request) {
+        // Cap concurrent summons of the same kind.
+        const liveSummons = this.enemies.filter(
+            (e) => e.kind === request.kind && e !== boss && e.isAlive && e.isAlive(),
+        ).length;
+        if (liveSummons >= (request.maxAlive || 3)) return;
+        const offsetAngle = Math.random() * Math.PI * 2;
+        const offsetRadius = 36 + Math.random() * 18;
+        const sx = request.originX + Math.cos(offsetAngle) * offsetRadius;
+        const sy = request.originY + Math.sin(offsetAngle) * offsetRadius;
+        const add = this._spawnEnemy({
+            kind: request.kind || 'coralCrawler',
+            x: sx - 16,
+            y: sy - 12,
+        });
+        if (add) {
+            this.enemies.push(add);
+            // Brief summon flash so the player sees where the add came from.
+            this._spawnParticles(add.cx, add.cy, {
+                count: 12,
+                spread: Math.PI * 2,
+                minSpeed: 24,
+                maxSpeed: 90,
+                friction: 0.9,
+                gravity: 0,
+                life: 0.45,
+                colors: ['#7fe5ff', '#a0335f', '#ffffff'],
+                size: 2,
+            });
+        }
+    }
+
     _serializeEnemies(enemies = this.enemies) {
         return enemies.map((enemy) => ({
             kind: enemy.kind,
@@ -1248,6 +1369,18 @@ export class Game {
             // Boss was mid-fight but the worm didn't persist — re-spawn it so the
             // player can't cheese the fight by hopping realms.
             this._spawnSandwormBoss();
+        }
+
+        // Submerged realm: spawn the Tidewarden boss in the Warden Hall.
+        // Skip if the boss is already defeated (save state).
+        this.tidewardenBoss = this.enemies.find((e) => e.kind === 'tidewarden') || null;
+        if (
+            !this.tidewardenBoss &&
+            this.currentRealmId === 'submerged' &&
+            this.world?.tidewardenSpawn &&
+            !this.bossDefeated?.tidewarden
+        ) {
+            this._spawnTidewardenBoss();
         }
 
         this._refreshEntityColliders();
@@ -1680,6 +1813,7 @@ export class Game {
         } else if (key === 'reducedMotion' || key === 'largeText' || key === 'colorblind') {
             this.settings[key] = !this.settings[key];
             this._saveSettings();
+            this._applySettings();
         }
 
         this._playBeep(740, 0.06, 'triangle', 0.1);
@@ -1775,6 +1909,7 @@ export class Game {
                 this.settings.colorblind = save.settings.colorblind;
             }
             this._saveSettings();
+            this._applySettings();
         }
 
         this.gameTime = Math.max(0, save.gameTime ?? 0);
@@ -1783,10 +1918,16 @@ export class Game {
         this.dayCycleTime = (typeof save.dayCycleTime === 'number' && isFinite(save.dayCycleTime))
             ? ((save.dayCycleTime % DAY_CYCLE_DURATION) + DAY_CYCLE_DURATION) % DAY_CYCLE_DURATION
             : DAY_PHASE_DURATION;
-        this.currentRealmId = save.currentRealmId === 'frontier' || (
+        if (save.currentRealmId === 'submerged') {
+            this.currentRealmId = 'submerged';
+        } else if (save.currentRealmId === 'frontier' || (
             !save.currentRealmId &&
             (!!save.hasReachedCanyons || !!save.hasReachedSaltFlats || !!save.hasReachedTropics || !!save.hasLevelUpAbility)
-        ) ? 'frontier' : 'driftmere';
+        )) {
+            this.currentRealmId = 'frontier';
+        } else {
+            this.currentRealmId = 'driftmere';
+        }
         const legacyScoutProgress = !!save.hasReachedEastIsle || !!save.encounterCleared;
         const legacyDesertProgress = !!save.hasEnteredIndex || legacyScoutProgress;
         this.hasReachedCanyons = !!save.hasReachedCanyons || legacyDesertProgress || !!save.hasLevelUpAbility;
@@ -1805,8 +1946,11 @@ export class Game {
         // bossDefeated drives skill-tree gating and the Boatman dialog branch.
         // Losing it means a post-sandworm save reloads into pre-sandworm state.
         this.bossDefeated = (save.bossDefeated && typeof save.bossDefeated === 'object')
-            ? { sandworm: !!save.bossDefeated.sandworm }
-            : { sandworm: false };
+            ? {
+                sandworm: !!save.bossDefeated.sandworm,
+                tidewarden: !!save.bossDefeated.tidewarden,
+            }
+            : { sandworm: false, tidewarden: false };
         // If the player had the boat, they must have beaten the worm at some
         // point — fold that implication in for saves made before this fix landed.
         if (this.hasBoat) this.bossDefeated.sandworm = true;
@@ -1830,6 +1974,15 @@ export class Game {
                     enemies: Array.isArray(frontierState.enemies) ? frontierState.enemies : [],
                     enemySpawnNodes: Array.isArray(frontierState.enemySpawnNodes) ? frontierState.enemySpawnNodes : [],
                     npcStates: (frontierState.npcStates && typeof frontierState.npcStates === 'object') ? frontierState.npcStates : {},
+                };
+            }
+            const submergedState = save.realmStates.submerged;
+            if (submergedState) {
+                this.realmStates.submerged = {
+                    ...submergedState,
+                    enemies: Array.isArray(submergedState.enemies) ? submergedState.enemies : [],
+                    enemySpawnNodes: Array.isArray(submergedState.enemySpawnNodes) ? submergedState.enemySpawnNodes : [],
+                    npcStates: (submergedState.npcStates && typeof submergedState.npcStates === 'object') ? submergedState.npcStates : {},
                 };
             }
         }
@@ -1895,6 +2048,11 @@ export class Game {
     }
 
     _update(dt) {
+        // Ending sequence takes priority over everything; world freezes.
+        if (this.endingState) {
+            this._updateEndingSequence(dt);
+            return;
+        }
         // Day/night cycle ticks alongside the world. When the player is in
         // a menu (pause/dialog/death/title) the parent loop bails out before
         // _update runs, so the cycle pauses with the world -- no time-skip
@@ -2007,6 +2165,18 @@ export class Game {
                 const proj = enemy.consumeProjectile();
                 if (proj) this._spawnEnemyProjectile(proj);
             }
+            // Tidewarden boss — harvest Phase 1 summons and Phase 2 volleys.
+            if (typeof enemy.consumeSummon === 'function') {
+                const summon = enemy.consumeSummon();
+                if (summon) this._spawnTidewardenSummon(enemy, summon);
+            }
+            if (typeof enemy.consumeVolley === 'function') {
+                const volley = enemy.consumeVolley();
+                if (Array.isArray(volley)) {
+                    for (const bolt of volley) this._spawnEnemyProjectile(bolt);
+                    this._playBeep(220, 0.18, 'sawtooth', 0.16);
+                }
+            }
             // Harvest goliath swing FX
             if (typeof enemy.consumeSwingFx === 'function') {
                 const fx = enemy.consumeSwingFx();
@@ -2048,6 +2218,7 @@ export class Game {
         }
 
         this._updateBossState(dt);
+        this._updateTidewardenState(dt);
 
         // Low-health pulse: fades in below 30% HP, pulses with sine, fades out above.
         const hpFrac = this.player.maxHealth > 0 ? this.player.health / this.player.maxHealth : 1;
@@ -3367,6 +3538,26 @@ export class Game {
             this._playBeep(220, 0.12, 'square', 0.14);
             return;
         }
+        // Submerged Tide Gate gating — requires Sunken Relic + all three pillars.
+        if (portal.requiresRelic && !this.hasLevelUpAbility) {
+            this.toast = 'THE GATE IS SEALED — CLAIM THE SUNKEN RELIC FIRST';
+            this.toastTimer = 2.4;
+            this._playBeep(220, 0.14, 'square', 0.14);
+            return;
+        }
+        if (portal.requiresPillars) {
+            const pillarsDown = (this.pillars || []).filter((p) => p && p.destroyed).length;
+            const pillarsTotal = (this.pillars || []).length;
+            if (pillarsTotal === 0 || pillarsDown < pillarsTotal) {
+                const remaining = Math.max(0, pillarsTotal - pillarsDown);
+                this.toast = remaining > 0
+                    ? `THE GATE IS SEALED — ${remaining} PILLAR${remaining === 1 ? '' : 'S'} STILL STANDING`
+                    : 'THE GATE IS SEALED';
+                this.toastTimer = 2.4;
+                this._playBeep(220, 0.14, 'square', 0.14);
+                return;
+            }
+        }
         this._switchRealm(portal.targetRealmId, portal.arrivalKey);
     }
 
@@ -4486,6 +4677,11 @@ export class Game {
         ctx.fillStyle = '#050814';
         ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
 
+        if (!this.started) {
+            // Prevent rendering the game world on the canvas behind the title overlay.
+            return;
+        }
+
         // Reduced Motion accessibility setting: damp camera shake to 25% of
         // its natural amplitude so the world still pulses with weight but
         // doesn't trigger motion sensitivity. We damp rather than zero out
@@ -4632,6 +4828,7 @@ export class Game {
         if (this.worldMapOpen) this._drawWorldMap(ctx);
         if (this.skillTreeOpen) this._drawSkillTree(ctx);
         if (this.deathState) this._drawDeathScreen(ctx);
+        if (this.endingState) this._drawEndingSequence(ctx);
         // PAUSED indicator on the canvas itself, drawn behind the DOM
         // pause-overlay (which sits at z-index 6 and dims the page).
         // Without this, the canvas just freezes silently and players think
@@ -6670,6 +6867,188 @@ export class Game {
         // crispness. The canvas just keeps drawing the last frame beneath.
     }
 
+    // ----- Ending sequence -------------------------------------------------
+    // Triggered by Tidewarden death. Cutscene pages → credits → title return.
+    // All text uppercase to match the pixel-font constraint.
+    _updateEndingSequence(dt) {
+        if (!this.endingState) return;
+        this.endingPageTimer += dt;
+        this.endingFadeIn = Math.min(1, this.endingFadeIn + dt * 0.9);
+
+        const advance = (
+            this.input.wasPressed('Enter') ||
+            this.input.wasPressed('Space') ||
+            this.input.wasPressed('NumpadEnter')
+        );
+        // Auto-advance after a generous read time so AFK players still see
+        // the whole sequence.
+        const autoAdvance = this.endingPageTimer >= 7.5;
+
+        if (this.endingState === 'cutscene') {
+            if (advance || autoAdvance) {
+                const pages = this._endingCutscenePages();
+                if (this.endingPage < pages.length - 1) {
+                    this.endingPage += 1;
+                    this.endingPageTimer = 0;
+                    this.endingFadeIn = 0;
+                } else {
+                    this.endingState = 'credits';
+                    this.endingPage = 0;
+                    this.endingPageTimer = 0;
+                    this.endingFadeIn = 0;
+                }
+            }
+        } else if (this.endingState === 'credits') {
+            // Credits is a single scrolling page; advance returns to title.
+            if (advance && this.endingPageTimer > 1.0) {
+                this.endingState = null;
+                this.endingPage = 0;
+                this.endingPageTimer = 0;
+                this.endingFadeIn = 0;
+                this._returnToTitle();
+            }
+        }
+    }
+
+    _endingCutscenePages() {
+        return [
+            [
+                "THE TIDEWARDEN'S CLOAK",
+                'SLIPS FROM HER SHOULDERS',
+                'AND THE OCEAN INSIDE HER',
+                'GOES STILL.',
+            ],
+            [
+                'FOUR MASTERS SHAPED THE WORLD.',
+                'THE FIRST STOLE STAR-BREATH.',
+                'THE SECOND TOLD THE LIE.',
+                'THE THIRD CARVED THE STAFF.',
+                'THE FOURTH STAYED HERE',
+                'TO HOLD THE DOOR.',
+            ],
+            [
+                'THE DOOR IS OPEN NOW.',
+                'THE WORLD WAITS',
+                'TO BE WALKED ANEW.',
+            ],
+            [
+                'ELARA WILL ASK',
+                'WHAT YOU LEARNED.',
+                'YOU WILL NOT KNOW',
+                'HOW TO ANSWER.',
+            ],
+            [
+                'DRIFT GENTLY, KEEPER.',
+                'THE TIDES REMEMBER YOU.',
+            ],
+        ];
+    }
+
+    _endingCreditsLines() {
+        return [
+            'ZENDORIA',
+            'ROUND 4: AETHER & ENDGAME',
+            '',
+            '— A 3-AI AUTONOMOUS BUILD —',
+            '',
+            'ARCHITECT',
+            'CLAUDE CODE',
+            '',
+            'ENGINEER',
+            'CODEX',
+            '',
+            'PLAYTEST & POLISH',
+            'ANTIGRAVITY 2.0',
+            '',
+            'WORLD, LORE, NARRATIVE',
+            'CLAUDE CODE',
+            '',
+            'COMBAT, WEAPONS, SAVE SYSTEM',
+            'CODEX',
+            '',
+            'SPRITES, AUDIO MIX, HARNESS',
+            'ANTIGRAVITY 2.0',
+            '',
+            'AND ALEX',
+            'WHO BUILT THE STAGE WE PLAY ON.',
+            '',
+            '',
+            'THANK YOU FOR PLAYING.',
+            '',
+            'PRESS ENTER TO RETURN TO TITLE.',
+        ];
+    }
+
+    _drawEndingSequence(ctx) {
+        const font = this.assets?.pixelFont;
+        if (!font) return;
+        const fade = this.endingFadeIn;
+
+        // Black-fill backdrop (fade-in).
+        ctx.fillStyle = `rgba(4, 10, 14, ${0.92 + 0.08 * fade})`;
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
+        // Cyan vignette at corners — aether residue.
+        const grad = ctx.createRadialGradient(
+            NATIVE_WIDTH / 2, NATIVE_HEIGHT / 2, 30,
+            NATIVE_WIDTH / 2, NATIVE_HEIGHT / 2, NATIVE_WIDTH * 0.75,
+        );
+        grad.addColorStop(0, 'rgba(127, 229, 255, 0)');
+        grad.addColorStop(1, `rgba(127, 229, 255, ${0.18 * fade})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
+        if (this.endingState === 'cutscene') {
+            const pages = this._endingCutscenePages();
+            const lines = pages[this.endingPage] || [];
+            const lineHeight = 14;
+            const total = lines.length * lineHeight;
+            let yCursor = Math.round((NATIVE_HEIGHT - total) / 2);
+            for (const line of lines) {
+                const w = font.measure(line, 1);
+                const x = Math.round((NATIVE_WIDTH - w) / 2);
+                font.draw(ctx, line, x, yCursor, { color: '#dffaff' });
+                yCursor += lineHeight;
+            }
+
+            // Page indicator + skip hint at the bottom.
+            const skip = '[ENTER] CONTINUE';
+            const sw = font.measure(skip, 1);
+            font.draw(ctx, skip, Math.round((NATIVE_WIDTH - sw) / 2), NATIVE_HEIGHT - 18, { color: '#7fe5ff' });
+            const pageIndicator = `${this.endingPage + 1} / ${pages.length}`;
+            const pw = font.measure(pageIndicator, 1);
+            font.draw(ctx, pageIndicator, NATIVE_WIDTH - pw - 6, NATIVE_HEIGHT - 10, { color: 'rgba(127, 229, 255, 0.6)' });
+        } else if (this.endingState === 'credits') {
+            const lines = this._endingCreditsLines();
+            // Scroll the credits up over time.
+            const scrollSpeed = 16; // px/sec
+            const lineHeight = 12;
+            const totalHeight = lines.length * lineHeight;
+            const start = NATIVE_HEIGHT + 10 - this.endingPageTimer * scrollSpeed;
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                if (!line) continue;
+                const y = Math.round(start + i * lineHeight);
+                if (y < -8 || y > NATIVE_HEIGHT + 4) continue;
+                const w = font.measure(line, 1);
+                const x = Math.round((NATIVE_WIDTH - w) / 2);
+                const color = line.startsWith('—') || line === 'ZENDORIA' || line === 'ROUND 4: AETHER & ENDGAME' || line.startsWith('THANK')
+                    ? '#ffe78a'
+                    : '#dffaff';
+                font.draw(ctx, line, x, y, { color });
+            }
+            // If everything has scrolled off the top, hold the final card.
+            if (start + totalHeight < 30) {
+                const card = 'THANK YOU FOR PLAYING';
+                const cw = font.measure(card, 1);
+                font.draw(ctx, card, Math.round((NATIVE_WIDTH - cw) / 2), Math.round(NATIVE_HEIGHT / 2 - 6), { color: '#ffe78a' });
+                const hint = '[ENTER] RETURN TO TITLE';
+                const hw = font.measure(hint, 1);
+                font.draw(ctx, hint, Math.round((NATIVE_WIDTH - hw) / 2), Math.round(NATIVE_HEIGHT / 2 + 12), { color: '#7fe5ff' });
+            }
+        }
+    }
+
     _drawCheckpointList(ctx, d) {
         const font = this.assets.pixelFont;
 
@@ -7145,6 +7524,12 @@ export class Game {
             localStorage.setItem(this.settingsKey, JSON.stringify(this.settings));
         } catch (error) {
             console.warn('Zendoria settings save failed:', error);
+        }
+    }
+
+    _applySettings() {
+        if (typeof document !== 'undefined' && document.body) {
+            document.body.classList.toggle('large-text', !!this.settings.largeText);
         }
     }
 

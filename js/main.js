@@ -1,5 +1,5 @@
-import { loadGameAssets } from './assets.js?v=20260515-a11y-tidereach';
-import { Game } from './game.js?v=20260515-a11y-tidereach';
+import { loadGameAssets } from './assets.js?v=20260523-endgame';
+import { Game } from './game.js?v=20260523-endgame';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {
