@@ -506,6 +506,17 @@ export class World {
             y: 74 * TILE + 14,
             prompt: 'E: CLAIM RELIC',
         };
+        // Amberwake Spear — Codex's thrust+crit melee weapon. Placed at the
+        // Pilgrim Stones in the burnt plains so it reads as "left here by
+        // someone who didn't make it home." game.js wires the pickup once
+        // Codex's weapon system has a payload handler for 'amberwakeSpear'.
+        this.amberwakeSpearChestSpawn = {
+            id: 'amberwake-spear-chest',
+            x: 149 * TILE + 8,
+            y: 23 * TILE + 14,
+            prompt: 'E: TAKE THE AMBERWAKE SPEAR',
+            payload: 'amberwakeSpear',
+        };
 
         this.bridgeFocus = { x: 79 * TILE + 8, y: 18 * TILE + 8 };
         this.scoutFocus = { x: 24 * TILE + 8, y: 50 * TILE + 8 };
@@ -700,6 +711,11 @@ export class World {
               body: 'PAST THIS STONE THE WORLD FORGETS HOW TO BE A WORLD. WALK BRAVE OR WALK BACK.' },
             { id: 'lore-frontier-22', x: 158 * TILE + 8, y: 78 * TILE + 14, title: 'WATCHERS LAST NOTE',
               body: 'IF THE TIDEWARDEN WAKES, RING THE BELL. THERE IS NO BELL ANYMORE. RING IT ANYWAY.' },
+            // Amberwake Spear flavor — frame the pickup with a small story.
+            { id: 'lore-frontier-23', x: 146 * TILE + 8, y: 23 * TILE + 14, title: 'PILGRIMS LAST OFFERING',
+              body: 'SHE LEFT THE SPEAR AT THE CIRCLE AND WALKED INTO THE DUNES. THE STONES KEPT IT WARM FOR YOU.' },
+            { id: 'lore-frontier-24', x: 151 * TILE + 8, y: 21 * TILE + 14, title: 'AMBERWAKE FORGE EPITAPH',
+              body: 'TWO MASTERS FORGED THIS SPEAR. ONE FOR THE THRUST. ONE FOR THE LITTLE STAR INSIDE THE STRIKE.' },
         ];
 
         this.shrineSpawns = [
