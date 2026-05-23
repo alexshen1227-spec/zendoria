@@ -23,4 +23,5 @@ antigravity | js/game.js | audio mix and accessibility toggles | 17:50Z → 18:5
 
 ## RECENTLY RELEASED
 
+codex | scripts/round4_enemy_mechanics_smoke.mjs | repeatable enemy mechanics smoke test | released 18:11Z
 codex | js/enemy.js | ranged enemy configs + segmented sandworm groundwork | released 18:05Z
