@@ -1,6 +1,6 @@
 import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260414-no-bridge-pass2';
 import { Input } from './input.js?v=20260418-polish-pass2';
-import { Player } from './player.js?v=20260523-aether-polish';
+import { Player } from './player.js?v=20260427-tap-impulse';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
 import { World } from './world.js?v=20260523-endgame-2';
 import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260523-endgame-2';
@@ -19,7 +19,7 @@ import {
     SKILL_BY_ID,
     SKILL_COLUMNS,
     xpToNextLevel,
-} from './player.js?v=20260523-aether-polish';
+} from './player.js?v=20260418-singularity';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';

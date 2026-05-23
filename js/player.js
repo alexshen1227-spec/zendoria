@@ -648,9 +648,9 @@ export class Player {
 
     draw(ctx, nightFactor = 0) {
         for (const echo of this.echoTrail) {
-            this.playerSheet.drawFrame(ctx, echo.frame.col, echo.frame.row, echo.x, echo.y, {
+            this.playerSheet.drawFrame(ctx, echo.frame, 0, echo.x, echo.y, {
                 alpha: echo.alpha,
-                flipX: false,
+                flipX: echo.facingLeft,
                 originX: this.w / 2,
                 originY: this.h / 2,
             });
@@ -688,8 +688,8 @@ export class Player {
         }
 
         if (!blinkOff) {
-            this.playerSheet.drawFrame(ctx, bodyFrame.col, bodyFrame.row, this.x, this.y, {
-                flipX: false,
+            this.playerSheet.drawFrame(ctx, bodyFrame, 0, this.x, this.y, {
+                flipX: this.facingLeft,
                 originX: this.w / 2,
                 originY: this.h / 2,
             });
@@ -854,13 +854,8 @@ export class Player {
     }
 
     _currentFrame() {
-        if (this.attackTimer > 0) {
-            const progress = 1 - this.attackTimer / this.attackDuration;
-            const frameIndex = 5 + Math.min(2, Math.floor(progress * 3));
-            return { col: frameIndex, row: this.direction };
-        }
-        const col = this.moving ? this.walkFrame : 0;
-        return { col, row: this.direction };
+        if (this.attackTimer > 0) return 4;
+        return this.moving ? this.walkFrame : 0;
     }
 
     _move(dx, dy, world) {
