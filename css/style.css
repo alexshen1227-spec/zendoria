@@ -668,3 +668,46 @@ body::before {
     color: #888;
     text-align: center;
 }
+
+/* Accessibility: Large Text Scaling Overrides */
+body.large-text .title-help,
+body.large-text .pause-help {
+    font-size: 0.95rem;
+}
+body.large-text .title-modal-title {
+    font-size: 1.4rem;
+}
+body.large-text .title-modal-body {
+    font-size: 1.15rem;
+}
+body.large-text .title-modal-foot {
+    font-size: 0.95rem;
+}
+body.large-text .settings-row {
+    font-size: 1.15rem;
+    padding: 1.05rem 1.25rem;
+}
+body.large-text .controls-panel-title {
+    font-size: 1.3rem;
+}
+body.large-text .controls-panel-list li {
+    font-size: 1.05rem;
+    padding: 8px 12px;
+}
+body.large-text .controls-panel-foot {
+    font-size: 0.9rem;
+}
+body.large-text .death-checkpoints-title {
+    font-size: 1.3rem;
+}
+body.large-text .death-checkpoints-list li {
+    font-size: 1.1rem;
+    padding: 10px 14px;
+}
+body.large-text .death-checkpoints-foot {
+    font-size: 0.9rem;
+}
+body.large-text .dialog-continue {
+    font-size: 1.05rem;
+}
+

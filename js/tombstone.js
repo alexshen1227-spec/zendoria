@@ -45,8 +45,7 @@ export class Tombstone {
 
     draw(ctx) {
         const glow = Math.sin(this.glowTimer * 2.2) * 0.5 + 0.5;
-        const frameIndex = this._getFrameIndex();
-        const activeMix = frameIndex === 1 ? 1 : 0;
+        const activeMix = this.activeTimer > 0 ? 1.0 : glow * 0.45;
 
         ctx.fillStyle = `rgba(0, 0, 0, ${0.24 + activeMix * 0.08})`;
         ctx.beginPath();
@@ -68,9 +67,10 @@ export class Tombstone {
         ctx.fillRect(this.x - this.w, this.y - this.h * 0.45, this.w * 3, this.h * 1.5);
 
         if (this.sheet) {
+            // Draw base frame (dim)
             ctx.drawImage(
                 this.sheet.image,
-                frameIndex * this.sheet.frameW,
+                0,
                 0,
                 this.sheet.frameW,
                 this.sheet.frameH,
@@ -79,6 +79,23 @@ export class Tombstone {
                 this.w,
                 this.h,
             );
+
+            // Draw glowing frame (bright glyph) on top
+            const alpha = this.activeTimer > 0 ? 1.0 : glow * 0.85;
+            ctx.save();
+            ctx.globalAlpha *= alpha;
+            ctx.drawImage(
+                this.sheet.image,
+                this.sheet.frameW,
+                0,
+                this.sheet.frameW,
+                this.sheet.frameH,
+                this.x,
+                this.y,
+                this.w,
+                this.h,
+            );
+            ctx.restore();
         } else {
             ctx.fillStyle = '#4a4750';
             ctx.fillRect(this.x, this.y + 4, this.w, this.h - 4);
@@ -91,8 +108,7 @@ export class Tombstone {
 
     _getFrameIndex() {
         if (this.activeTimer > 0) return 1;
-
-        const idleCycle = this.glowTimer % 2.8;
-        return idleCycle > 2.45 ? 1 : 0;
+        const glow = Math.sin(this.glowTimer * 2.2) * 0.5 + 0.5;
+        return glow > 0.6 ? 1 : 0;
     }
 }
