@@ -1285,10 +1285,15 @@ export class World {
               body: 'IF YOU STAND HERE THE OTHER THREE ARE ALREADY DUST. WALK INTO HER POOL. SHE WILL FINISH IT.' },
         ];
 
-        // One shrine each in the Sanctum (might) and Vault (ward) — pre-fight tune-ups.
+        // Sanctum gets one might + one ward shrine as a pre-fight tune-up.
+        // A third memorial-might shrine sits in the Warden Hall — physically
+        // accessible only after the Tidewarden falls (he's in the way during
+        // the fight). Reads as a quiet memorial; mechanically grants a regular
+        // might buff so post-clear runs through the dungeon still have a tune-up.
         this.shrineSpawns = [
             { id: 'shrine-submerged-might', kind: 'might', x: 14 * TILE + 8, y: 19 * TILE + 14 },
             { id: 'shrine-submerged-ward',  kind: 'ward',  x: 22 * TILE + 8, y: 19 * TILE + 14 },
+            { id: 'shrine-submerged-memorial', kind: 'might', x: 18 * TILE + 8, y: 62 * TILE + 14 },
         ];
 
         // Aether Font in the Vault: a sacred pre-Warden checkpoint feel.
