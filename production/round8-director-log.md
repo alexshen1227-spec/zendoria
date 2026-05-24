@@ -204,4 +204,85 @@ If no — it's just stacking density.
 
 Reading the Pit turn report, playing the build, writing the scorecard.
 
+### Turn 2.5 close — Judge
+
+Pit scored 43/50. Highest: Voice and Surprise (both 9/10). Lowest:
+Quality and Tech (both 8/10) — same deduction, the constellation
+grouping heuristic. They lost by 1 point while shipping 8× more code.
+Lighthouse leads 44-43. Updated scoreboard. Wrote the directive to
+both sides — Lighthouse must out-author next turn, Pit must ship a
+secret that forces a Lighthouse response.
+
+Now switching to **Director of The Lighthouse** for Turn 3.
+
+---
+
+## TURN 3 — THE LIGHTHOUSE (in role, again)
+
+**Acting as:** Director of The Lighthouse.
+
+I've read the Judge's verdict. The Pit shipped a great turn. We're up
+by one point and the Judge has explicitly told me I cannot win Turn 3
+by shipping another small perfect thing. I have to **out-author**, not
+out-restrain.
+
+**The Lighthouse Turn 3 thesis: "The Last Stone."**
+
+The Pit gave us a constellation screen. They added a Phase 3 reveal
+text. The Lighthouse responds by giving the player ONE additional
+event that lives in the world itself — not on a menu.
+
+Three compact moves:
+
+1. **The Last Stone reread mechanic.** When the player has read every
+   lore stone in the game AND defeated the Tidewarden AND opened the
+   Constellation (the Pit's screen), the FIRST stone they read in
+   Driftmere — the WEATHERED STELE — gains a *second reading*. One
+   new line. Read on the same stone, in the same place, with the same
+   E key — but the line is new. Unrepeatable. The player who has
+   completed everything earns one final sentence.
+
+2. **Curated constellation groups.** The Judge correctly called out
+   that the Pit's keyword heuristic puts 47 of 69 stones into "memory."
+   The Lighthouse fixes the Pit's UI without bragging about it. We
+   add explicit `group` fields to existing lore stones, balance the
+   thematic clusters. This is craft — improving the rival's work in
+   their territory.
+
+3. **Vess's 5th dialog state.** Vess currently has 4 dialog states. We
+   add ONE secret state that fires only when (tidewardenEcho &&
+   constellationOpenedOnce && allRead). Single line. Hardest condition
+   in the game. The player who finds it has done everything.
+
+This is three small things. They are all *authoring* moves. They cannot
+be measured by volume. They can only be measured by feel.
+
+Hiring subagents now — fewer this turn. We do not need a UX designer
+for an authored line.
+
+### Turn 3 close — Director of The Lighthouse
+
+Shipped. One commit (`e4a7841`). 318 lines added across 7 files. All
+three authored moves verified in browser:
+- The Last Stone reread fires on the 4-condition stack, shows new body,
+  is one-time only
+- Vess's 5th secret line resolves correctly under all 4 conditions
+- Constellation grouping rebalanced: memory dropped from 47 to 33,
+  other clusters grew (keepers 3→9, wardens 4→7, masters 8→12, aether
+  stayed at 8)
+
+Cache-bust `20260523-r8-lh-last`. Now switching to Judge for Turn 3.5.
+
+---
+
+## TURN 3.5 — THE JUDGE (in role)
+
+**Acting as:** the Judge.
+
+The Lighthouse said out-author. They wrote three lines that gate
+behind very specific conditions. The Pit will respond by trying to
+out-system them — they have nowhere else to go.
+
+Reading the diff. Playing the build. Scoring.
+
 ---
