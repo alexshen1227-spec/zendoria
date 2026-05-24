@@ -1,6 +1,6 @@
-import { PixelFont } from './pixelText.js?v=20260414-no-bridge-pass2';
-import { loadImage, SpriteSheet } from './sprite.js?v=20260414-no-bridge-pass2';
-import { ENEMY_CONFIGS } from './enemy.js?v=20260524-r5-content';
+import { PixelFont } from './pixelText.js?v=20260524-r9-tier1-art';
+import { loadImage, SpriteSheet } from './sprite.js?v=20260524-r9-tier1-art';
+import { ENEMY_CONFIGS } from './enemy.js?v=20260524-r9-tier1-art';
 
 const ENVIRONMENT_PROP_FILES = {
     pineTall: 'assets/sprites/environment/foliage_prop_00.png',
@@ -121,6 +121,11 @@ const GENERATED_NPC_FILES = {
     'tamas-cinder-runner': 'assets/sprites/npcs/generated/tamas-cinder-runner.png',
     'neve-root-singer': 'assets/sprites/npcs/generated/neve-root-singer.png',
     'halden-starherd': 'assets/sprites/npcs/generated/halden-starherd.png',
+    'arwen-cartographer-driftmere': 'assets/sprites/npcs/generated/arwen-cartographer.png',
+    'arwen-cartographer-frontier': 'assets/sprites/npcs/generated/arwen-cartographer.png',
+    'arwen-cartographer-submerged': 'assets/sprites/npcs/generated/arwen-cartographer.png',
+    'vess-quiet-keeper': 'assets/sprites/npcs/generated/vess-quiet-keeper.png',
+    'carnival-master-fortune': 'assets/sprites/npcs/generated/carnival-master.png',
 };
 
 // Round 5 — snap partial-alpha edge pixels to either 0 or 255 alpha.

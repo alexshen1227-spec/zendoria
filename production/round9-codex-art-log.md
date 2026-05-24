@@ -1,0 +1,94 @@
+# Round 9 Codex Art Log
+
+**Date:** 2026-05-24
+**Agent:** Codex
+**Lane:** Art engine
+
+## Phase 0 Read State
+
+- Read `AI_CONTEXT_ZENDORIA.md.txt`.
+- Read `production/round8-final-report.md`.
+- Read `production/round6-final-report.md`.
+- Read `production/round5-fix-report-2026-05-24.md`.
+- Read `codex-read.md`.
+- Inspected `js/assets.js` generated NPC loader and `GENERATED_NPC_FILES`.
+- Inspected `js/enemy.js` Tidewarden frame slicing, recognition telegraph path, and `SandwormBoss._drawBodySegments`.
+- Inspected `js/player.js` current Round 6 single-row player rendering and `DIR` / frame constants.
+- Checked `git log --oneline -30` and `git status --short --branch`.
+
+## Worktree Note
+
+The session started with unrelated deleted files under `.claude/` and `production/playtest-2026-04-26/`, plus unrelated untracked files. Round 9 staging will be path-specific.
+
+## Asset Entries
+
+Entries below are appended as assets ship.
+
+### T1.1 Tidewarden Boss Sheet
+
+- **Idea id:** Tier 1.1
+- **Source:** `assets/reference/provided_pixel_art/codex_round9_tidewarden_source.png`
+- **Archived placeholder:** `assets/reference/provided_pixel_art/tidewarden_placeholder_r4.png`
+- **Processed alpha:** `tmp/round9/tidewarden_alpha.png`
+- **Drop path:** `assets/sprites/enemies/tidewarden_sheet.png`
+- **Dimensions:** 144x112, 3 columns x 2 rows, 48x56 frames
+- **Corner alphas:** `[0, 0, 0, 0]`
+- **Depicts:** Ancient drowned Tidewarden with bone-white crown/mask, teal kelp mantle, ink tendrils, coral accents, row 1 lurk frames and row 2 awakened/attack/shield-burst frames.
+- **Code verification:** `js/enemy.js` still slices `tidewarden` at `frameW: 48`, `frameH: 56`; animations use row 0 for walk/attack and row 1 for hurt/death. Recognition halo remains in the Tidewarden volley telegraph path and was not changed.
+
+### T1.2 Vess, the Quiet Keeper
+
+- **Idea id:** Tier 1.2
+- **Source:** `assets/reference/provided_pixel_art/codex_round9_vess_quiet_keeper_source.png`
+- **Processed alpha:** `tmp/round9/vess_alpha.png`
+- **Drop path:** `assets/sprites/npcs/generated/vess-quiet-keeper.png`
+- **Dimensions:** 146x384 portrait source; loader trims/fits to 32x40 runtime NPC frame
+- **Corner alphas:** `[0, 0, 0, 0]`
+- **Depicts:** Peaceful old drowned-cathedral keeper in grey-blue robes holding a pearl shell lantern.
+- **Wire-in:** Added `vess-quiet-keeper` to `GENERATED_NPC_FILES`.
+
+### T1.3 Arwen, Cartographer of Echoes
+
+- **Idea id:** Tier 1.3
+- **Source:** `assets/reference/provided_pixel_art/codex_round9_arwen_cartographer_source.png`
+- **Processed alpha:** `tmp/round9/arwen_alpha.png`
+- **Drop path:** `assets/sprites/npcs/generated/arwen-cartographer.png`
+- **Dimensions:** 206x384 portrait source; loader trims/fits to 32x40 runtime NPC frame
+- **Corner alphas:** `[0, 0, 0, 0]`
+- **Depicts:** Old wandering cartographer in pale cloak with star-chart fragment, chart roll, staff, and brass map case.
+- **Wire-in:** Added all three exact Arwen spawn ids (`arwen-cartographer-driftmere`, `arwen-cartographer-frontier`, `arwen-cartographer-submerged`) to `GENERATED_NPC_FILES`, all using the same source path.
+
+### T1.4 Carnival Master
+
+- **Idea id:** Tier 1.4
+- **Source:** `assets/reference/provided_pixel_art/codex_round9_carnival_master_source.png`
+- **Processed alpha:** `tmp/round9/carnival_alpha.png`
+- **Drop path:** `assets/sprites/npcs/generated/carnival-master.png`
+- **Dimensions:** 202x384 portrait source; loader trims/fits to 32x40 runtime NPC frame
+- **Corner alphas:** `[0, 0, 0, 0]`
+- **Depicts:** Bright hooded secret fortune-teller with card fan, card patches, brass bells, crimson/teal/gold carnival palette.
+- **Wire-in:** Added `carnival-master-fortune` to `GENERATED_NPC_FILES`.
+
+### Tier 1 Cache Bust
+
+- Bumped `js/assets.js` internal import tags to `20260524-r9-tier1-art`.
+- Bumped `js/main.js` asset/game imports to `20260524-r9-tier1-art`.
+- Bumped `index.html` stylesheet and module script tags to `20260524-r9-tier1-art`.
+
+### Tier 1 Verification
+
+- `node --check js/assets.js` passed.
+- `node --check js/main.js` passed.
+- Python alpha/dimension check passed for all four runtime PNGs:
+  - `assets/sprites/enemies/tidewarden_sheet.png` -> 144x112, corners `[0, 0, 0, 0]`.
+  - `assets/sprites/npcs/generated/vess-quiet-keeper.png` -> 146x384, corners `[0, 0, 0, 0]`.
+  - `assets/sprites/npcs/generated/arwen-cartographer.png` -> 206x384, corners `[0, 0, 0, 0]`.
+  - `assets/sprites/npcs/generated/carnival-master.png` -> 202x384, corners `[0, 0, 0, 0]`.
+- Launched local server on `http://127.0.0.1:8765/`.
+- Browser spot-check showed Arwen using the new generated sprite in Submerged.
+- Browser spot-check showed Vess using the new generated sprite in Submerged.
+- Temporary module verification page `tmp/round9/verify-tier1.html` imported the real `loadGameAssets` and `Game`, then reported PASS for:
+  - Tidewarden sheet grid `3x2 48x56`.
+  - Runtime variants for `vess-quiet-keeper`, all three Arwen spawn ids, and `carnival-master-fortune`, each `32x40`.
+  - World spawns for Vess, Arwen in Driftmere/Frontier/Submerged, Carnival Master in Frontier, and Tidewarden in Submerged.
+- Verification screenshot written to `tmp/round9/tier1-verify.png` for local review; not staged.
