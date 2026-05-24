@@ -1,5 +1,5 @@
-import { loadGameAssets } from './assets.js?v=20260523-r8-lh-hour';
-import { Game } from './game.js?v=20260523-r8-lh-hour';
+import { loadGameAssets } from './assets.js?v=20260523-r8-pit-stars';
+import { Game } from './game.js?v=20260523-r8-pit-stars';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {

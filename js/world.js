@@ -577,6 +577,51 @@ export class World {
                     ],
                 },
             },
+            // Round 8 — Pit Turn 2. Arwen of the Three Tides, the
+            // Cartographer of Echoes. First of three appearances; she
+            // shows up in Frontier and Submerged too. Her dialog is
+            // selected by stones-read count in the *current realm* via
+            // a special-case in game.js _buildNpcDialogPages. The
+            // conditional-secret lines (Mosaic) override the realm state
+            // when their triggers fire.
+            {
+                id: 'arwen-cartographer-driftmere',
+                name: 'Arwen',
+                title: 'Cartographer of Echoes',
+                promptLabel: 'ARWEN',
+                variant: 'lantern-keeper',
+                x: 18 * TILE,
+                y: 14 * TILE,
+                effect: null,
+                dialog: {
+                    realmEarly: [
+                        'A READER. THE ISLAND ALWAYS KNOWS THEM FIRST.',
+                        'I CHART THE PATHS BETWEEN VOICES, NOT THE EARTH BENEATH THEM.',
+                    ],
+                    realmMid: [
+                        'YOU ARE BUILDING A CONSTELLATION. EACH STONE A STAR.',
+                        'THE WORLD HAS PATTERNS. MOST RUN PAST THEM. YOU DO NOT.',
+                    ],
+                    realmLate: [
+                        'YOU KNOW SOMETHING MOST WHO WALK THESE REALMS NEVER LEARN: THE STONES REMEMBER.',
+                        'WHEN YOU REACH THE DEEP PLACES, YOU WILL UNDERSTAND WHY I SPENT MY LIFE MAPPING THEM.',
+                    ],
+                    listened: [
+                        'YOU LISTENED TO THE DEEP VOICES BEFORE YOU DARED TO FIGHT. THAT IS NOT CAUTION. THAT IS WISDOM.',
+                    ],
+                    afterWarden: [
+                        'YOU FACED HER AND DID NOT BREAK. NOT ALL VICTORIES SOUND LIKE SONG.',
+                    ],
+                    allRead: [
+                        'YOU HAVE MAPPED WHAT I SPENT A LIFETIME LEARNING. THE CONSTELLATION IS WHOLE.',
+                        'THERE IS NO ENDING. ONLY ECHOES THAT SING BACK.',
+                    ],
+                    deepOneRealm: [
+                        'YOU WENT DEEP IN ONE PLACE. YOU DID NOT SPREAD YOURSELF THIN.',
+                        'SOME WALK EVERY ROAD. SOME DIG TO BEDROCK. BOTH ARE LEARNING.',
+                    ],
+                },
+            },
         ];
 
         this.mapMarkers = [
@@ -1404,6 +1449,47 @@ export class World {
                     ],
                 },
             },
+            // Round 8 — Pit Turn 2. Arwen's second appearance. The
+            // Architect placed her at the Salt Flats Crossroads, near
+            // the salt-pilgrim outpost.
+            {
+                id: 'arwen-cartographer-frontier',
+                name: 'Arwen',
+                title: 'Cartographer of Echoes',
+                promptLabel: 'ARWEN',
+                variant: 'lantern-keeper',
+                x: 25 * TILE,
+                y: 50 * TILE,
+                effect: null,
+                dialog: {
+                    realmEarly: [
+                        'THE DESERT SWALLOWS MOST VOICES. SOME REACH ACROSS THE TIDE-ROAD.',
+                        'I WAS YOUNG WHEN I FIRST CROSSED THIS DUNE. I AM STILL FINDING THINGS I MISSED.',
+                    ],
+                    realmMid: [
+                        'YOU READ THE SANDWORM GRAVE AND THE MASTERS FIRST FOOTPRINTS. GOOD.',
+                        'THIS REALM HOLDS THE BEFORE TIME. THE MOMENT THINGS BROKE.',
+                    ],
+                    realmLate: [
+                        'YOU KNOW WHAT HAPPENED HERE. THE QUESTION IS WHY. AND THAT QUESTION LIVES UNDERWATER.',
+                        'I WILL MEET YOU AGAIN IN THE DEEP. SOMETHING WAITS THERE.',
+                    ],
+                    listened: [
+                        'YOU LISTENED TO THE DEEP VOICES BEFORE YOU DARED TO FIGHT. MOST WHO COME HERE NEVER HEAR THEM AT ALL.',
+                    ],
+                    afterWarden: [
+                        'YOU FACED HER AND DID NOT BREAK. THE SILENCE SHE CARRIED, YOU KNOW IT NOW.',
+                    ],
+                    allRead: [
+                        'YOU HAVE MAPPED WHAT I SPENT A LIFETIME LEARNING.',
+                        'THERE IS NO ENDING. ONLY ECHOES THAT SING BACK.',
+                    ],
+                    deepOneRealm: [
+                        'YOU WENT DEEP IN ONE PLACE. YOU DID NOT SPREAD YOURSELF THIN.',
+                        'BOTH WAYS OF LEARNING ARE HONEST.',
+                    ],
+                },
+            },
         ];
 
         this.mapMarkers = [
@@ -1646,7 +1732,50 @@ export class World {
         // how many memories the player has listened to (see game.js
         // _vessDialogState). The post-ending NPCs below merge in once the
         // Warden has fallen, as before.
+        // Round 8 — Pit Turn 2 adds Arwen, the Cartographer of Echoes,
+        // at the Tide Gate threshold (north of Entry Hall). She is the
+        // third of three appearances across realms. She does NOT occupy
+        // the same sacred space as Vess — different keepers, different
+        // duties.
         this.npcSpawns = [
+            {
+                id: 'arwen-cartographer-submerged',
+                name: 'Arwen',
+                title: 'Cartographer of Echoes',
+                promptLabel: 'ARWEN',
+                variant: 'lantern-keeper',
+                x: 18 * TILE,
+                y: 7 * TILE,
+                effect: null,
+                dialog: {
+                    realmEarly: [
+                        'YOU HAVE COME TO WHERE THE MASTERS LAST SANG. THE WATER HERE IS OLD ENOUGH TO REMEMBER THEIR VOICES.',
+                        'I HAVE WAITED HERE FOR SOMEONE LIKE YOU.',
+                    ],
+                    realmMid: [
+                        'THE CONSTELLATION IS NEARLY COMPLETE. YOU CAN FEEL THE PATTERN.',
+                        'THE FOURTH MASTER REMEMBERS HER SISTERS. THERE IS A FIFTH NAME CARVED IN STONE THAT NO ONE SPEAKS.',
+                    ],
+                    realmLate: [
+                        'YOU ARE THE ONE WHO LISTENS. I HAVE BEEN DRAWING YOUR PATH ACROSS THE REALMS.',
+                        'THE STONES ARE NOT FRAGMENTS. THEY ARE A SONG. NOW THE RUINS WILL HEAR YOU SING.',
+                    ],
+                    listened: [
+                        'YOU LISTENED TO HER MEMORIES BEFORE YOU LIFTED THE BLADE. SHE WILL KNOW YOU WHEN YOU MEET.',
+                    ],
+                    afterWarden: [
+                        'YOU FACED HER AND DID NOT BREAK. THE WATER IS QUIETER FOR IT.',
+                    ],
+                    allRead: [
+                        'YOU HAVE MAPPED WHAT I SPENT A LIFETIME LEARNING. THE CONSTELLATION IS WHOLE.',
+                        'NOW YOU UNDERSTAND. THERE IS NO ENDING. ONLY ECHOES THAT SING BACK.',
+                    ],
+                    deepOneRealm: [
+                        'YOU WENT DEEP IN ONE PLACE. THAT IS A CHOICE I RESPECT.',
+                        'NOT EVERY CARTOGRAPHER WALKS EVERY ROAD.',
+                    ],
+                },
+            },
             {
                 id: 'vess-quiet-keeper',
                 name: 'Vess',

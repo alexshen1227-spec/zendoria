@@ -2,7 +2,7 @@ import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260
 import { Input } from './input.js?v=20260418-polish-pass2';
 import { Player } from './player.js?v=20260525-r6-player-revert';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
-import { World } from './world.js?v=20260523-r8-lh-hour';
+import { World } from './world.js?v=20260523-r8-pit-stars';
 import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260523-r8-lh-hour';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260524-r5-weapons';
 import { Boat } from './boat.js?v=20260418-polish-pass2';
@@ -637,6 +637,14 @@ export class Game {
                 requestAnimationFrame((time) => this._loop(time));
                 return;
             }
+            // Round 8 — close constellation on Escape before opening pause.
+            if (this.constellationOpen) {
+                this._closeConstellation();
+                this.input.endFrame();
+                this._render();
+                requestAnimationFrame((time) => this._loop(time));
+                return;
+            }
             this._openPauseMenu();
             this.input.endFrame();
             this._render();
@@ -654,6 +662,17 @@ export class Game {
 
         if (this.worldMapOpen) {
             this._updateWorldMap();
+            this.input.endFrame();
+            this._render();
+            requestAnimationFrame((time) => this._loop(time));
+            return;
+        }
+
+        // Round 8 — Pit Turn 2. Constellation freezes the world like the
+        // world map; only navigation input ticks.
+        if (this.constellationOpen) {
+            this.gameTime += dt;  // gameTime still ticks so focus pulse animates
+            this._updateConstellation();
             this.input.endFrame();
             this._render();
             requestAnimationFrame((time) => this._loop(time));
@@ -715,6 +734,14 @@ export class Game {
         // is { x, y, radius, life, age }. Aged in the per-frame update
         // and drawn from the entity-sort pass.
         this.tidewardenTelegraphs = [];
+        // Round 8 — Pit Turn 2. The Constellation of Stones — a star-chart
+        // pause overlay listing every lore stone the player has read across
+        // realms. Toggled with KeyT (when the player has read >= 1 stone).
+        // Visual layout is keyed deterministically off stone ids; lines
+        // appear when both endpoints of a thematic group are read.
+        this.constellationOpen = false;
+        this.constellationFocus = 0;
+        this.constellationOpenedOnce = false;
         this.sandwormBoss = null;
         this.bossState = 'none';
         this.bossTriggerTimer = 0;
@@ -1219,6 +1246,11 @@ export class Game {
             enemySpawnNodes: this._serializeSpawnNodes(),
             pillars: (this.pillars || []).map((p) => p.stage),
             loreRead: (this.loreStones || []).map((s) => s.read),
+            // Round 8 — Pit Turn 2. Snapshot title + id per stone so the
+            // Constellation screen can draw stones from realms the player
+            // has visited even when they're elsewhere. Body is not stored
+            // here (it's re-read from world data when the realm is loaded).
+            loreSummary: (this.loreStones || []).map((s) => ({ id: s.id, title: s.title })),
             npcStates: Object.fromEntries((this.npcs || []).map((npc) => [npc.id, npc.serializeState()])),
             crystalsDestroyed: (this.crystals || []).map((c) => c.destroyed),
             shrineCooldowns: (this.shrines || []).map((s) => s.cooldown),
@@ -2861,6 +2893,41 @@ export class Game {
         const effect = npc.effect || {};
         let lines = spec.ready || spec.repeat || ['Stay safe out there.'];
 
+        // Round 8 — Pit Turn 2. Arwen, the Cartographer of Echoes, appears
+        // in all three realms with state-aware dialog. Priority order:
+        // allRead > afterWarden > listened > deepOneRealm > realmLate >
+        // realmMid > realmEarly. Cross-realm read counts come from
+        // realmStates (saved boolean arrays of loreRead per realm) plus
+        // the current realm's live loreStones.
+        if (typeof npc.id === 'string' && npc.id.startsWith('arwen-cartographer')) {
+            const totals = this._computeArwenReadTotals();
+            let chosen;
+            if (totals.totalRead >= totals.totalStones && totals.totalStones > 0) {
+                chosen = spec.allRead || spec.realmLate || spec.realmEarly;
+            } else if (this.bossDefeated?.tidewarden) {
+                chosen = spec.afterWarden || spec.realmLate || spec.realmEarly;
+            } else if (this.tidewardenEcho) {
+                chosen = spec.listened || spec.realmMid || spec.realmEarly;
+            } else if (totals.deepOneRealm) {
+                chosen = spec.deepOneRealm || spec.realmLate || spec.realmEarly;
+            } else if (totals.realmRead >= 10) {
+                chosen = spec.realmLate || spec.realmMid || spec.realmEarly;
+            } else if (totals.realmRead >= 4) {
+                chosen = spec.realmMid || spec.realmEarly;
+            } else {
+                chosen = spec.realmEarly || ['I AM ARWEN. I MAP THE PATHS BETWEEN VOICES.'];
+            }
+            return this._formatNpcDialogLines(chosen, npc).flatMap((body) => (
+                this._paginateNpcDialogBody(body).map((pageBody) => ({
+                    speaker: npc.name,
+                    title: npc.title,
+                    body: pageBody,
+                    accent: npc.accent,
+                    portrait: npc.portraitFrame,
+                }))
+            ));
+        }
+
         // Round 8 — Lighthouse Turn 1. Vess's dialog progresses with the
         // player's listening progress and is final after the Tidewarden
         // falls. Her schema doesn't use the standard ready/repeat shape
@@ -3727,7 +3794,8 @@ export class Game {
     }
 
     _activateLoreStone(stone) {
-        if (!stone.read) {
+        const wasNew = !stone.read;
+        if (wasNew) {
             stone.setRead(true);
             if (this.hasLevelUpAbility) this._awardXp(15, stone.cx, stone.cy - 10);
             this._playBeep(680, 0.1, 'triangle', 0.12);
@@ -3740,6 +3808,15 @@ export class Game {
             body: stone.body,
             timer: 5.0,
         };
+        // Round 8 — Pit Turn 2. The very first stone the player reads
+        // surfaces the existence of the Constellation screen. One-time
+        // hint, gated on never-opened-before. Quiet — does not interrupt
+        // the lore readout, just trails it.
+        if (wasNew && !this.constellationOpenedOnce && this._computeArwenReadTotals().totalRead === 1) {
+            // Set after the lore readout fades — small delay via objectiveTimer slot
+            this.toast = 'T  VIEW THE CONSTELLATION';
+            this.toastTimer = 3.2;
+        }
     }
 
     // Round 8 — Lighthouse Turn 1. Listening tile helpers + per-frame hold
@@ -3773,6 +3850,54 @@ export class Game {
                 tile.cancelHold();
             }
         }
+    }
+
+    // Round 8 — Pit Turn 2. Compute Arwen's read totals across all
+    // realms for dialog selection AND for the Constellation screen.
+    // Cross-realm: current realm's stones live in this.loreStones; the
+    // other realms' read state lives in realmStates[realm].loreRead
+    // (boolean arrays from the last time the player was there). For
+    // realms the player has never visited, count = 0 (their stones
+    // haven't been instantiated yet).
+    _computeArwenReadTotals() {
+        const result = {
+            realmRead: 0, realmTotal: 0,
+            totalRead: 0, totalStones: 0,
+            perRealm: {},
+            deepOneRealm: false,
+        };
+        // Current realm
+        const cur = this.currentRealmId || 'driftmere';
+        const curRead = (this.loreStones || []).filter((s) => s.read).length;
+        const curTotal = (this.loreStones || []).length;
+        result.realmRead = curRead;
+        result.realmTotal = curTotal;
+        result.perRealm[cur] = { read: curRead, total: curTotal };
+        // Other realms — from saved state
+        for (const realmId of ['driftmere', 'frontier', 'submerged']) {
+            if (realmId === cur) continue;
+            const state = this.realmStates?.[realmId];
+            const arr = Array.isArray(state?.loreRead) ? state.loreRead : null;
+            if (arr) {
+                const read = arr.filter(Boolean).length;
+                const total = arr.length;
+                result.perRealm[realmId] = { read, total };
+            } else {
+                result.perRealm[realmId] = { read: 0, total: 0 };
+            }
+        }
+        // Totals
+        for (const k of Object.keys(result.perRealm)) {
+            result.totalRead += result.perRealm[k].read;
+            result.totalStones += result.perRealm[k].total;
+        }
+        // deepOneRealm: one realm fully read, other two at 0 reads
+        const fullRealms = Object.values(result.perRealm).filter(r => r.total > 0 && r.read >= r.total);
+        const emptyRealms = Object.values(result.perRealm).filter(r => r.read === 0);
+        if (fullRealms.length === 1 && emptyRealms.length >= 2) {
+            result.deepOneRealm = true;
+        }
+        return result;
     }
 
     _drawRecognitionTelegraph(ctx, tel) {
@@ -3840,6 +3965,20 @@ export class Game {
                 this._openSkillTree();
             } else {
                 this.toast = 'CLAIM THE SUNKEN RELIC TO UNLOCK SKILLS';
+                this.toastTimer = 2.0;
+                this._playBeep(300, 0.08, 'square', 0.08);
+            }
+        }
+
+        // Round 8 — Pit Turn 2. T opens the Constellation of Stones.
+        // Gate on having read at least one stone in any realm — otherwise
+        // the screen would be empty and the player would be confused.
+        if (this.input.wasPressed('KeyT')) {
+            const totals = this._computeArwenReadTotals();
+            if (totals.totalRead > 0) {
+                this._openConstellation();
+            } else {
+                this.toast = 'READ A STONE TO MAP THE CONSTELLATION';
                 this.toastTimer = 2.0;
                 this._playBeep(300, 0.08, 'square', 0.08);
             }
@@ -3931,6 +4070,248 @@ export class Game {
     _closeWorldMap() {
         this.worldMapOpen = false;
         this._playBeep(520, 0.05, 'square', 0.1);
+    }
+
+    // Round 8 — Pit Turn 2. Constellation of Stones.
+    _openConstellation() {
+        this.constellationOpen = true;
+        // Build a flat list of (id, title, realmId, read, group) so input
+        // navigation can step through it. Stones from never-visited realms
+        // are absent; players need to visit a realm to see its stones.
+        this._constellationStones = this._buildConstellationStones();
+        // Place focus on the first read stone (or first stone if none read).
+        const firstRead = this._constellationStones.findIndex(s => s.read);
+        this.constellationFocus = firstRead >= 0 ? firstRead : 0;
+        this.constellationOpenedOnce = true;
+        this._playBeep(720, 0.10, 'triangle', 0.12);
+        this._playBeep(900, 0.14, 'sine', 0.08);
+    }
+
+    _closeConstellation() {
+        this.constellationOpen = false;
+        this._playBeep(520, 0.05, 'square', 0.1);
+    }
+
+    _updateConstellation() {
+        if (this.input.wasPressed('Escape') || this.input.wasPressed('KeyT')) {
+            this._closeConstellation();
+            return;
+        }
+        const stones = this._constellationStones || [];
+        if (!stones.length) return;
+        const readIndexes = stones.map((s, i) => s.read ? i : -1).filter(i => i >= 0);
+        if (!readIndexes.length) return;
+        // Find current pos in readIndexes; arrow keys cycle through read stones.
+        let curPos = readIndexes.indexOf(this.constellationFocus);
+        if (curPos < 0) curPos = 0;
+        if (this.input.wasPressed('ArrowLeft') || this.input.wasPressed('KeyA') ||
+            this.input.wasPressed('ArrowUp') || this.input.wasPressed('KeyW')) {
+            curPos = (curPos - 1 + readIndexes.length) % readIndexes.length;
+            this.constellationFocus = readIndexes[curPos];
+            this._playBeep(540, 0.04, 'square', 0.07);
+        } else if (this.input.wasPressed('ArrowRight') || this.input.wasPressed('KeyD') ||
+                   this.input.wasPressed('ArrowDown') || this.input.wasPressed('KeyS')) {
+            curPos = (curPos + 1) % readIndexes.length;
+            this.constellationFocus = readIndexes[curPos];
+            this._playBeep(620, 0.04, 'square', 0.07);
+        }
+    }
+
+    // Assemble the constellation stone list from saved + current realm data.
+    _buildConstellationStones() {
+        const stones = [];
+        const cur = this.currentRealmId || 'driftmere';
+        const seenIds = new Set();
+        // Current realm — live data (has body, group inference).
+        for (const s of (this.loreStones || [])) {
+            const group = this._loreGroup(s.title, s.body);
+            stones.push({
+                id: s.id, title: s.title, body: s.body,
+                realmId: cur, read: !!s.read, group,
+            });
+            seenIds.add(s.id);
+        }
+        // Other realms — from realmStates.loreSummary + loreRead booleans.
+        for (const realmId of ['driftmere', 'frontier', 'submerged']) {
+            if (realmId === cur) continue;
+            const state = this.realmStates?.[realmId];
+            const summary = Array.isArray(state?.loreSummary) ? state.loreSummary : null;
+            const reads = Array.isArray(state?.loreRead) ? state.loreRead : null;
+            if (!summary) continue;
+            for (let i = 0; i < summary.length; i++) {
+                const def = summary[i];
+                if (!def || seenIds.has(def.id)) continue;
+                const group = this._loreGroup(def.title, '');
+                stones.push({
+                    id: def.id, title: def.title, body: '',
+                    realmId, read: !!(reads && reads[i]), group,
+                });
+                seenIds.add(def.id);
+            }
+        }
+        return stones;
+    }
+
+    // Keyword-based thematic grouping. 5 groups: aether, masters, wardens,
+    // keepers, memory. Each stone lands in exactly one group via a priority
+    // search of its title (then body, for stones that have it).
+    _loreGroup(title, body = '') {
+        const text = `${title || ''} ${body || ''}`.toUpperCase();
+        if (text.includes('AETHER') || text.includes('STAR') || text.includes('CIRCUIT')) return 'aether';
+        if (text.includes('MASTER') || text.includes('SHARDWING') || text.includes('STAFFBEARER')) return 'masters';
+        if (text.includes('WARDEN') || text.includes('TIDE') || text.includes('GATE')) return 'wardens';
+        if (text.includes('KEEPER') || text.includes('LANTERN') || text.includes('STILL') || text.includes('CHAMBER')) return 'keepers';
+        return 'memory';
+    }
+
+    _constellationStarPosition(stoneId, viewW, viewH) {
+        // Deterministic pseudo-random based on a simple hash of the id.
+        // Confine stars to the upper region (~12-148 vertically) so the
+        // bottom 64px stays clear for the detail panel.
+        let h = 5381;
+        for (let i = 0; i < stoneId.length; i++) h = ((h << 5) + h + stoneId.charCodeAt(i)) | 0;
+        const hu = Math.abs(h);
+        const x = 14 + (hu % (viewW - 28));
+        const y = 14 + ((Math.floor(hu / 991) % (viewH - 80))) | 0;
+        return { x, y };
+    }
+
+    _drawConstellation(ctx) {
+        const stones = this._constellationStones || [];
+        const viewW = NATIVE_WIDTH;
+        const viewH = NATIVE_HEIGHT;
+        // Backdrop — deep starless night.
+        ctx.fillStyle = 'rgba(7, 9, 16, 0.96)';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Pre-compute star positions and read totals for the phase check.
+        const readStones = stones.filter(s => s.read);
+        const totalRead = readStones.length;
+        const totalStones = stones.length;
+        const positions = {};
+        for (const s of stones) positions[s.id] = this._constellationStarPosition(s.id, viewW, viewH);
+
+        // Lines first (under stars). Only when both endpoints are read AND
+        // share a group.
+        const groupColors = {
+            aether:  'rgba(127, 229, 255, 0.45)',
+            masters: 'rgba(196, 168, 255, 0.45)',
+            wardens: 'rgba(255, 154, 112, 0.45)',
+            keepers: 'rgba(255, 216, 138, 0.45)',
+            memory:  'rgba(180, 180, 200, 0.40)',
+        };
+        const byGroup = {};
+        for (const s of readStones) {
+            if (!byGroup[s.group]) byGroup[s.group] = [];
+            byGroup[s.group].push(s);
+        }
+        ctx.lineWidth = 1;
+        for (const g of Object.keys(byGroup)) {
+            const members = byGroup[g];
+            ctx.strokeStyle = groupColors[g] || 'rgba(160,160,170,0.4)';
+            for (let i = 0; i < members.length; i++) {
+                for (let j = i + 1; j < members.length; j++) {
+                    const a = positions[members[i].id];
+                    const b = positions[members[j].id];
+                    ctx.beginPath();
+                    ctx.moveTo(a.x, a.y);
+                    ctx.lineTo(b.x, b.y);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // Stars
+        const starColors = {
+            aether:  '#a9f0ff',
+            masters: '#d4b8ff',
+            wardens: '#ffb088',
+            keepers: '#ffe2a0',
+            memory:  '#c4c4d0',
+        };
+        for (const s of stones) {
+            const p = positions[s.id];
+            if (!s.read) {
+                // Unread — faint dot.
+                ctx.fillStyle = 'rgba(80, 100, 120, 0.55)';
+                ctx.fillRect(p.x, p.y, 1, 1);
+            } else {
+                // Read — small filled circle with soft aura.
+                const col = starColors[s.group] || '#fff';
+                const aura = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 6);
+                aura.addColorStop(0, col);
+                aura.addColorStop(0.6, col.replace(/[\d.]+\)$/, '0.3)').replace('#', 'rgba(255,255,255,'));
+                aura.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = col;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+                ctx.fill();
+                // Aura
+                ctx.fillStyle = col + '33';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Focus ring on the currently-focused read stone
+        const focusStone = stones[this.constellationFocus];
+        if (focusStone && focusStone.read) {
+            const p = positions[focusStone.id];
+            const pulse = (Math.sin(this.gameTime * 4) * 0.5 + 0.5) * 0.6 + 0.4;
+            ctx.strokeStyle = `rgba(169, 240, 255, ${pulse.toFixed(2)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Top-left HUD: "THE CONSTELLATION  X/Y STONES"
+        const font = this.assets.pixelFont;
+        const header = `THE CONSTELLATION  ${totalRead}/${totalStones} STONES`;
+        font.draw(ctx, header, 6, 4, { color: '#dff6ff' });
+
+        // Bottom detail panel — title + body of focused stone
+        const panelY = viewH - 60;
+        ctx.fillStyle = 'rgba(7, 11, 19, 0.85)';
+        ctx.fillRect(0, panelY, viewW, 60);
+        ctx.strokeStyle = 'rgba(127, 229, 255, 0.4)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(0, panelY + 0.5, viewW, 60);
+        if (focusStone && focusStone.read) {
+            font.draw(ctx, focusStone.title, 6, panelY + 4, { color: '#ffd88a' });
+            const realmTag = `(${focusStone.realmId.toUpperCase()})`;
+            font.draw(ctx, realmTag, viewW - font.measure(realmTag, 1) - 6, panelY + 4, { color: '#7fa9c8' });
+            if (focusStone.body) {
+                const bodyLines = this._wrapPixelText(focusStone.body, viewW - 12, 1);
+                for (let i = 0; i < Math.min(bodyLines.length, 5); i++) {
+                    font.draw(ctx, bodyLines[i], 6, panelY + 14 + i * 8, { color: '#e8f4ff' });
+                }
+            } else {
+                font.draw(ctx, 'BODY UNAVAILABLE -- VISIT THIS REALM TO READ', 6, panelY + 14, { color: '#7fa9c8' });
+            }
+        } else if (totalRead === 0) {
+            // Phase 1: zero stones — center text.
+            const msg = 'THE SILENCE OF UNREMEMBERED STONES';
+            const w = font.measure(msg, 1);
+            font.draw(ctx, msg, Math.round((viewW - w) / 2), Math.round(viewH / 2 - 4), { color: '#7fa9c8' });
+        }
+
+        // Bottom hint
+        const hint = '< > NAVIGATE   T/ESC CLOSE';
+        const hw = font.measure(hint, 1);
+        font.draw(ctx, hint, Math.round((viewW - hw) / 2), viewH - 7, { color: '#5a6a7a' });
+
+        // Phase 3 reveal — when every visible stone is read.
+        if (totalStones > 0 && totalRead >= totalStones) {
+            const reveal = 'THE ECHO REMEMBERS THOSE WHO LISTEN';
+            const rw = font.measure(reveal, 1);
+            const pulse = Math.sin(this.gameTime * 2.4) * 0.3 + 0.7;
+            ctx.save();
+            ctx.globalAlpha = pulse;
+            font.draw(ctx, reveal, Math.round((viewW - rw) / 2), 20, { color: '#ffd88a' });
+            ctx.restore();
+        }
     }
 
     _updateWorldMap() {
@@ -5336,6 +5717,7 @@ export class Game {
         }
         if (this.rewardPopup) this._drawRewardPopup(ctx);
         if (this.worldMapOpen) this._drawWorldMap(ctx);
+        if (this.constellationOpen) this._drawConstellation(ctx);
         if (this.skillTreeOpen) this._drawSkillTree(ctx);
         if (this.deathState) this._drawDeathScreen(ctx);
         if (this.endingState) this._drawEndingSequence(ctx);
