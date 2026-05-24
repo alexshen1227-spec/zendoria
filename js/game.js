@@ -1,6 +1,6 @@
 import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260414-no-bridge-pass2';
 import { Input } from './input.js?v=20260418-polish-pass2';
-import { Player } from './player.js?v=20260427-tap-impulse';
+import { Player } from './player.js?v=20260524-r5-weapons';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
 import { World } from './world.js?v=20260524-r5-content-8';
 import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260524-r5-content';
@@ -19,6 +19,8 @@ import {
     SKILL_BY_ID,
     SKILL_COLUMNS,
     xpToNextLevel,
+    PLAYER_WEAPONS,
+    PLAYER_WEAPON_ORDER,
 } from './player.js?v=20260524-r5-weapons';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
@@ -395,6 +397,22 @@ export class Game {
                 this.toast = 'SUNKEN RELIC GRANTED';
                 this.toastTimer = 1.8;
             },
+            // Round 5 — grant all 3 Codex weapons + mark their chests opened
+            // so the live realm reflects the unlock and saves persist it.
+            grantWeapons: () => {
+                const ids = ['amberwakeSpear', 'aetherStaff', 'voidGreatsword'];
+                for (const id of ids) this.player.grantWeapon(id, { select: false });
+                this.player.mana = this.player.maxMana;
+                if (!this.weaponChestsOpened) this.weaponChestsOpened = {};
+                for (const chest of (this.weaponChests || [])) {
+                    if (chest.payload && ids.includes(chest.payload)) {
+                        chest.setOpened(true);
+                        this.weaponChestsOpened[chest.id] = true;
+                    }
+                }
+                this.toast = 'ROUND 5 WEAPONS GRANTED · 1-4 TO SWITCH';
+                this.toastTimer = 2.8;
+            },
             grantMap: () => {
                 this.hasMap = true;
                 this.toast = 'WORLD MAP GRANTED · M TO OPEN';
@@ -493,6 +511,7 @@ export class Game {
                 this._runAdminAction('grantBoat');
                 this._runAdminAction('addSkillPoints');
                 this._runAdminAction('maxLevel');
+                this._runAdminAction('grantWeapons');
                 this._runAdminAction('healFull');
                 this.toast = 'ALL CHEATS APPLIED';
                 this.toastTimer = 2.4;
@@ -747,6 +766,11 @@ export class Game {
         this.particles = [];
         this.projectiles = [];
         this.swingFx = [];
+        // Round 5 — tracks which weapon chests the player has already
+        // opened. Keyed by chest id (e.g. 'amberwake-spear-chest'). Drives
+        // both the chest's `opened` visual and the unlock-once gating.
+        this.weaponChests = [];
+        this.weaponChestsOpened = {};
         this.damageNumbers = [];
         this.lowHealthPulse = 0;
         this.hitStopTimer = 0;
@@ -1278,6 +1302,32 @@ export class Game {
             )
             : null;
 
+        // Round 5 — spawn the per-realm weapon chests (Amberwake Spear,
+        // Aether Staff, Void Greatsword). Each chest reads its spawn from
+        // world.<weapon>ChestSpawn and is only created if that data exists
+        // in the current realm. Opened state is tracked across saves in
+        // this.weaponChestsOpened (keyed by chest id).
+        this.weaponChests = [];
+        const weaponChestDefs = [
+            this.world.amberwakeSpearChestSpawn,
+            this.world.aetherStaffChestSpawn,
+            this.world.voidGreatswordChestSpawn,
+        ];
+        for (const def of weaponChestDefs) {
+            if (!def) continue;
+            const opened = !!this.weaponChestsOpened?.[def.id];
+            const chest = new TreasureChest(
+                def,
+                {
+                    closed: this.assets.treasureChestClosedImage,
+                    open: this.assets.treasureChestOpenImage,
+                },
+                opened,
+            );
+            chest.payload = def.payload;
+            this.weaponChests.push(chest);
+        }
+
         const savedRealmState = forceFresh ? null : this.realmStates[this.currentRealmId];
         const savedEnemies = savedRealmState?.enemies;
         const savedSpawnNodes = savedRealmState?.enemySpawnNodes;
@@ -1326,6 +1376,7 @@ export class Game {
         if (this.boat && !this.ridingBoat) stagingColliders.push(this.boat.getCollider());
         if (this.tombstone) stagingColliders.push(this.tombstone.getCollider());
         if (this.treasureChest) stagingColliders.push(this.treasureChest.getCollider());
+        for (const chest of (this.weaponChests || [])) stagingColliders.push(chest.getCollider());
         for (const pillar of this.pillars) {
             const c = pillar.getCollider();
             if (c) stagingColliders.push(c);
@@ -1914,6 +1965,16 @@ export class Game {
     }
 
     _applySaveData(save) {
+        // Round 5 — schema migration shim. Legacy saves (no schemaVersion)
+        // are treated as v1 — restoreWeaponState fills sane defaults
+        // (shardfang only, full mana, no chests opened).
+        const schemaVersion = Number(save.schemaVersion) || 1;
+        if (!save.weapons) save.weapons = {};
+        if (!save.weaponChestsOpened || typeof save.weaponChestsOpened !== 'object') {
+            save.weaponChestsOpened = {};
+        }
+        this._migratedFromSchema = schemaVersion < 2 ? schemaVersion : null;
+
         if (save.settings) {
             if (typeof save.settings.showHints === 'boolean') {
                 this.settings.showHints = save.settings.showHints;
@@ -2049,6 +2110,10 @@ export class Game {
         if (typeof playerState.skillPoints === 'number') {
             this.player.skillPoints = Math.max(0, Math.floor(playerState.skillPoints));
         }
+        // Round 5 — restore weapon state BEFORE applySkillEffects so the
+        // derived attackDamage/cooldown/critChance pull from the equipped
+        // weapon's defaults, not shardfang's, after migration.
+        if (this.player.restoreWeaponState) this.player.restoreWeaponState(save.weapons || {});
         this.player.applySkillEffects();
 
         if (typeof playerState.maxHealth === 'number') {
@@ -2061,10 +2126,22 @@ export class Game {
         if (typeof playerState.direction === 'number') this.player.direction = playerState.direction;
         this.player.facingLeft = !!playerState.facingLeft;
 
+        // Round 5 — restore weapon-chest opened state so chests don't respawn
+        // closed after a save/load. _loadRealm will read this map and pass
+        // `opened: true` into the chest constructor for any id present.
+        this.weaponChestsOpened = { ...(save.weaponChestsOpened || {}) };
+
         this._syncAbilityLockedRows();
 
         this.toast = this.hasLevelUpAbility ? `${this.world.realmLabel} RESTORED` : '';
         this.toastTimer = 0;
+        // Round 5 — dev toast on schema migration so the QA harness can see
+        // when a v1 save was upgraded silently.
+        if (this._migratedFromSchema) {
+            this.toast = `SAVE MIGRATED v${this._migratedFromSchema} → v2`;
+            this.toastTimer = 2.4;
+            this._migratedFromSchema = null;
+        }
         this.importantToast = '';
         this.importantToastTimer = 0;
         this.objectiveTimer = 0;
@@ -2089,6 +2166,7 @@ export class Game {
         if (this.boat) this.boat.update(dt);
         for (const portal of this.portals) portal.update(dt);
         if (this.treasureChest) this.treasureChest.update(dt);
+        for (const chest of (this.weaponChests || [])) chest.update(dt);
         for (const pillar of this.pillars) pillar.update(dt);
         for (const stone of this.loreStones) stone.update(dt);
         for (const shrine of this.shrines) shrine.update(dt);
@@ -2127,6 +2205,22 @@ export class Game {
             this.boat.y = this.player.y + 21;
         }
         if (this.tombstone) this.tombstone.update(dt);
+
+        // Round 5 — drain Codex's weapon-system hooks: cast request becomes a
+        // friendly projectile, weapon-changed becomes a toast, attack-denied
+        // (insufficient mana) becomes a short fizzle beep.
+        const cast = this.player.consumeCastRequest();
+        if (cast) this._spawnPlayerProjectile(cast);
+        const swappedWeapon = this.player.consumeWeaponChanged();
+        if (swappedWeapon) {
+            this.toast = `EQUIPPED: ${swappedWeapon}`;
+            this.toastTimer = 1.4;
+            this._playBeep(640, 0.05, 'triangle', 0.10);
+        }
+        const denied = this.player.consumeAttackDenied();
+        if (denied === 'mana') {
+            this._playBeep(240, 0.08, 'square', 0.10);
+        }
 
         // Play the sword slash SFX the moment the player starts a swing.
         if (this.player._attackJustStarted) {
@@ -2893,6 +2987,30 @@ export class Game {
         return rectsOverlap(this.player.getHitbox(), this.treasureChest.getInteractRect());
     }
 
+    _nearbyWeaponChest() {
+        const hb = this.player.getHitbox();
+        for (const chest of (this.weaponChests || [])) {
+            if (chest.opened) continue;
+            if (rectsOverlap(hb, chest.getInteractRect())) return chest;
+        }
+        return null;
+    }
+
+    _activateWeaponChest(chest) {
+        if (!chest || chest.opened || !chest.payload) return;
+        const weaponId = chest.payload;
+        const def = PLAYER_WEAPONS[weaponId];
+        if (!def) return;
+        const wasNew = this.player.grantWeapon(weaponId, { select: true });
+        chest.setOpened(true);
+        if (!this.weaponChestsOpened) this.weaponChestsOpened = {};
+        this.weaponChestsOpened[chest.id] = true;
+        this.toast = wasNew ? `${def.name} CLAIMED` : `${def.name} ALREADY YOURS`;
+        this.toastTimer = 2.4;
+        this._playBeep(820, 0.10, 'triangle', 0.16);
+        this._playBeep(1180, 0.16, 'sine', 0.12);
+    }
+
     _getNearbyPortal() {
         const hitbox = this.player.getHitbox();
         return this.portals.find((portal) => rectsOverlap(hitbox, portal.getInteractRect())) || null;
@@ -2933,6 +3051,14 @@ export class Game {
         }
         if (this._playerNearTreasureChest() && this.input.wasPressed('KeyE')) {
             this._activateTreasureChest();
+            return;
+        }
+        // Round 5 — weapon chest pickup (amberwakeSpear, aetherStaff,
+        // voidGreatsword). Each chest is independent of the Sunken Relic
+        // chest. Reuses TreasureChest rendering + collider.
+        const nearbyWeaponChest = this._nearbyWeaponChest();
+        if (nearbyWeaponChest && this.input.wasPressed('KeyE')) {
+            this._activateWeaponChest(nearbyWeaponChest);
             return;
         }
 
@@ -4196,7 +4322,40 @@ export class Game {
             damage: proj.damage,
             life: 1.6,
             maxLife: 1.6,
+            friendly: false,
+            kind: 'enemyArrow',
         });
+    }
+
+    _spawnPlayerProjectile(cast) {
+        // cast = pendingCast from Player._startAttack (Aether Staff path)
+        // — {kind, damage, damageType, critChance, originX, originY, dirX,
+        // dirY, speed, radius, life, direction}
+        const PLAYER_PROJECTILE_CAP = 8; // CX-20: protect 60fps + screen from bolt-spam
+        let friendlyCount = 0;
+        for (const p of this.projectiles) if (p.friendly) friendlyCount++;
+        if (friendlyCount >= PLAYER_PROJECTILE_CAP) return;
+
+        const angle = Math.atan2(cast.dirY, cast.dirX);
+        this.projectiles.push({
+            x: cast.originX,
+            y: cast.originY,
+            vx: cast.dirX * cast.speed,
+            vy: cast.dirY * cast.speed,
+            angle,
+            damage: cast.damage,
+            damageType: cast.damageType || 'magic',
+            critChance: cast.critChance || 0,
+            life: cast.life,
+            maxLife: cast.life,
+            radius: cast.radius || 5,
+            friendly: true,
+            kind: cast.kind || 'playerAetherBolt',
+            victims: new Set(),
+        });
+        // Soft chime so the cast feels good.
+        this._playBeep(820, 0.06, 'triangle', 0.12);
+        this._playBeep(1180, 0.08, 'sine', 0.08);
     }
 
     _updateProjectiles(dt) {
@@ -4209,45 +4368,89 @@ export class Game {
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             p.life -= dt;
-            // Trail
+            // Trail — cyan for player aether bolt, warm for enemy arrows.
             if (Math.random() < 0.5) {
                 this.particles.push({
                     x: p.x, y: p.y,
                     vx: 0, vy: 0,
                     gravity: 0, friction: 0.9,
                     life: 0.18, maxLife: 0.18,
-                    color: 'rgba(220, 200, 140, 0.6)',
+                    color: p.friendly ? 'rgba(150, 220, 255, 0.7)' : 'rgba(220, 200, 140, 0.6)',
                     size: 1, shrink: true,
                 });
             }
-            // Player hit (AABB with arrow radius pad)
-            if (
-                p.x + arrowR >= playerHb.x && p.x - arrowR <= playerHb.x + playerHb.w &&
-                p.y + arrowR >= playerHb.y && p.y - arrowR <= playerHb.y + playerHb.h
-            ) {
-                const landed = this.player.takeDamage(p.damage, {
-                    x: Math.cos(p.angle) * 18,
-                    y: Math.sin(p.angle) * 14,
-                });
-                if (landed) {
-                    this._spawnDamageNumber(this.player.cx, this.player.y - 2, p.damage, { variant: 'player' });
+            if (p.friendly) {
+                // Player projectile (Aether Staff) — damages enemies.
+                // enemy.takeHit signature: (direction, damage, opts) -> bool
+                const radius = p.radius || 5;
+                let hitAnyone = false;
+                for (const enemy of this.enemies) {
+                    if (!enemy.isAlive || !enemy.isAlive()) continue;
+                    if (p.victims && p.victims.has(enemy.id)) continue;
+                    const hb = enemy.getHitbox ? enemy.getHitbox() : null;
+                    if (!hb) continue;
+                    if (
+                        p.x + radius >= hb.x && p.x - radius <= hb.x + hb.w &&
+                        p.y + radius >= hb.y && p.y - radius <= hb.y + hb.h
+                    ) {
+                        const isCrit = Math.random() < (p.critChance || 0);
+                        const dmg = Math.max(1, Math.round(p.damage * (isCrit ? 2 : 1)));
+                        const landed = enemy.takeHit(p.direction || 0, dmg, { damageType: p.damageType });
+                        if (landed) {
+                            const slain = enemy.health <= 0;
+                            this._spawnDamageNumber(enemy.cx ?? enemy.x, (enemy.y ?? p.y) - 4, dmg, { variant: isCrit ? 'crit' : 'enemy' });
+                            if (this.player.registerComboHit) this.player.registerComboHit();
+                            if (slain) this._recordEnemySlain(enemy);
+                        }
+                        if (p.victims) p.victims.add(enemy.id);
+                        this._spawnParticles(p.x, p.y, {
+                            count: 8,
+                            spread: Math.PI * 2,
+                            minSpeed: 30,
+                            maxSpeed: 90,
+                            friction: 0.86,
+                            life: 0.30,
+                            colors: ['#a4ddff', '#ffffff', '#5dbcff'],
+                            size: 1,
+                        });
+                        hitAnyone = true;
+                        break; // single-target bolt; remove after one hit
+                    }
                 }
-                this._spawnParticles(p.x, p.y, {
-                    count: 6,
-                    spread: Math.PI * 2,
-                    minSpeed: 30,
-                    maxSpeed: 90,
-                    friction: 0.86,
-                    gravity: 50,
-                    life: 0.32,
-                    colors: ['#ffd773', '#a16030', '#ffffff'],
-                    size: 1,
-                });
-                this.screenShake = Math.max(this.screenShake, 0.4);
-                this.projectiles.splice(i, 1);
-                continue;
+                if (hitAnyone) {
+                    this.projectiles.splice(i, 1);
+                    continue;
+                }
+            } else {
+                // Enemy arrow — damages player.
+                if (
+                    p.x + arrowR >= playerHb.x && p.x - arrowR <= playerHb.x + playerHb.w &&
+                    p.y + arrowR >= playerHb.y && p.y - arrowR <= playerHb.y + playerHb.h
+                ) {
+                    const landed = this.player.takeDamage(p.damage, {
+                        x: Math.cos(p.angle) * 18,
+                        y: Math.sin(p.angle) * 14,
+                    });
+                    if (landed) {
+                        this._spawnDamageNumber(this.player.cx, this.player.y - 2, p.damage, { variant: 'player' });
+                    }
+                    this._spawnParticles(p.x, p.y, {
+                        count: 6,
+                        spread: Math.PI * 2,
+                        minSpeed: 30,
+                        maxSpeed: 90,
+                        friction: 0.86,
+                        gravity: 50,
+                        life: 0.32,
+                        colors: ['#ffd773', '#a16030', '#ffffff'],
+                        size: 1,
+                    });
+                    this.screenShake = Math.max(this.screenShake, 0.4);
+                    this.projectiles.splice(i, 1);
+                    continue;
+                }
             }
-            // World collision
+            // World collision (both friendly and hostile dissipate on terrain).
             if (this.world.collides(p.x, p.y, 1, 1)) {
                 this._spawnParticles(p.x, p.y, {
                     count: 4,
@@ -4256,7 +4459,7 @@ export class Game {
                     maxSpeed: 60,
                     friction: 0.84,
                     life: 0.25,
-                    colors: ['#a18060', '#ffd773'],
+                    colors: p.friendly ? ['#a4ddff', '#ffffff'] : ['#a18060', '#ffd773'],
                     size: 1,
                 });
                 this.projectiles.splice(i, 1);
@@ -4283,16 +4486,31 @@ export class Game {
         for (const p of this.projectiles) {
             ctx.translate(Math.round(p.x), Math.round(p.y));
             ctx.rotate(p.angle);
-            // shaft
-            ctx.fillStyle = '#a07040';
-            ctx.fillRect(-5, -1, 10, 2);
-            // head
-            ctx.fillStyle = '#e8c870';
-            ctx.fillRect(4, -1, 3, 2);
-            // fletch
-            ctx.fillStyle = '#5a3a20';
-            ctx.fillRect(-6, -2, 2, 1);
-            ctx.fillRect(-6, 1, 2, 1);
+            if (p.friendly) {
+                // Aether bolt — cyan-white capsule with halo. Pulses with life
+                // remaining so the player can read its decay time.
+                const t = Math.max(0, p.life / Math.max(0.0001, p.maxLife));
+                const halo = 0.35 + 0.25 * Math.sin(this.gameTime * 18);
+                ctx.fillStyle = `rgba(140, 220, 255, ${0.18 * halo})`;
+                ctx.beginPath();
+                ctx.arc(0, 0, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#a4ddff';
+                ctx.fillRect(-4, -1, 8, 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-2, -1, 4, 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.6 * t})`;
+                ctx.fillRect(3, -1, 2, 2);
+            } else {
+                // Enemy arrow.
+                ctx.fillStyle = '#a07040';
+                ctx.fillRect(-5, -1, 10, 2);
+                ctx.fillStyle = '#e8c870';
+                ctx.fillRect(4, -1, 3, 2);
+                ctx.fillStyle = '#5a3a20';
+                ctx.fillRect(-6, -2, 2, 1);
+                ctx.fillRect(-6, 1, 2, 1);
+            }
             ctx.rotate(-p.angle);
             ctx.translate(-Math.round(p.x), -Math.round(p.y));
         }
@@ -4831,6 +5049,8 @@ export class Game {
             this._drawInteractPrompt(ctx, this.treasureChest?.prompt || 'E: OPEN TREASURE');
         }
 
+        // Round 5 — weapon chest prompt. Suppressed when the relic-chest
+        // prompt is showing so the two never stack.
         if (
             this.started &&
             !this.dialog &&
@@ -4840,7 +5060,23 @@ export class Game {
             !this._playerNearElara() &&
             !this._playerNearTombstone() &&
             !nearbyNpc &&
-            !this._playerNearTreasureChest()
+            !(this._playerNearTreasureChest() && !this.hasLevelUpAbility)
+        ) {
+            const wChest = this._nearbyWeaponChest();
+            if (wChest) this._drawInteractPrompt(ctx, wChest.prompt || 'E: TAKE WEAPON');
+        }
+
+        if (
+            this.started &&
+            !this.dialog &&
+            !this.rewardPopup &&
+            !this.worldMapOpen &&
+            !this.deathState &&
+            !this._playerNearElara() &&
+            !this._playerNearTombstone() &&
+            !nearbyNpc &&
+            !this._playerNearTreasureChest() &&
+            !this._nearbyWeaponChest()
         ) {
             const shrine = this._getNearbyShrine();
             const nearFont = this._getNearbyAetherFont();
@@ -5013,6 +5249,10 @@ export class Game {
                 sortY: this.treasureChest.sortY,
                 draw: () => this.treasureChest.draw(ctx),
             });
+        }
+
+        for (const chest of (this.weaponChests || [])) {
+            drawables.push({ sortY: chest.sortY, draw: () => chest.draw(ctx) });
         }
 
         for (const pillar of this.pillars) {
@@ -6399,13 +6639,17 @@ export class Game {
         const biomeInfo = this.world.getBiomeInfoAtWorld(this.player.cx, this.player.cy);
         const regionLabel = biomeInfo.hudLabel || this.world.realmLabel;
 
-        // Left panel: title + sword icon on right side, HP below, cooldown pips at bottom
-        const panelH = this.hasLevelUpAbility ? 54 : 44;
+        // Round 5 — HUD weapon strip is dynamic. Mana bar only appears once
+        // the Aether Staff has been unlocked. Panel height grows accordingly.
+        const weapon = this.player.currentWeapon ? this.player.currentWeapon() : { name: 'SHARDFANG', id: 'shardfang' };
+        const hasStaff = this.player.hasWeapon && this.player.hasWeapon('aetherStaff');
+        const panelH = (this.hasLevelUpAbility ? 54 : 44) + (hasStaff ? 6 : 0);
         ctx.fillStyle = 'rgba(7, 11, 19, 0.82)';
         ctx.fillRect(6, 6, 104, panelH);
         font.draw(ctx, regionLabel, 12, 10, { color: biomeInfo.accent || '#98ffe0' });
-        font.draw(ctx, 'SHARDFANG', 12, 20, { color: '#d6e9ff' });
-        ctx.drawImage(this.assets.swordIcon, 90, 10, 16, 16);
+        font.draw(ctx, weapon.name || 'SHARDFANG', 12, 20, { color: '#d6e9ff' });
+        const weaponIcon = (this.assets.weaponIcons && this.assets.weaponIcons[weapon.id]) || this.assets.swordIcon;
+        if (weaponIcon) ctx.drawImage(weaponIcon, 90, 10, 16, 16);
 
         const barX = 12;
         const barY = 31;
@@ -6416,7 +6660,20 @@ export class Game {
         ctx.fillRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * (this.player.health / this.player.maxHealth)), 3);
         font.draw(ctx, 'HP', 93, 29, { color: '#fff6d3' });
 
-        if (this.hasLevelUpAbility) this._drawExpBar(ctx, barX, barY + 8, barW);
+        // Mana bar — only when Aether Staff is unlocked, drawn directly below HP.
+        let nextBarY = barY + 8;
+        if (hasStaff) {
+            const mY = barY + 7;
+            ctx.fillStyle = '#10182a';
+            ctx.fillRect(barX, mY, barW, 5);
+            const manaPct = this.player.maxMana > 0 ? this.player.mana / this.player.maxMana : 0;
+            ctx.fillStyle = '#5dbcff';
+            ctx.fillRect(barX + 1, mY + 1, Math.max(0, (barW - 2) * Math.min(1, manaPct)), 3);
+            font.draw(ctx, 'MP', 93, mY - 2, { color: '#a4ddff' });
+            nextBarY = mY + 8;
+        }
+
+        if (this.hasLevelUpAbility) this._drawExpBar(ctx, barX, nextBarY, barW);
 
         // Combo meter is now drawn as a big centered widget — see _drawComboMeter.
 
@@ -7288,6 +7545,13 @@ export class Game {
         this._storeCurrentRealmState();
 
         return {
+            // Round 5 — explicit schema version. v2 adds: weapons (Codex's
+            // weapon registry state), weaponChestsOpened (per-chest pickup
+            // flags). v1 loads cleanly with sane defaults via the migration
+            // shim in _applySaveData. Bump to v3 when shape changes again;
+            // keep the localStorage key as zendoria-save-v1 unless the
+            // change is incompatible.
+            schemaVersion: 2,
             currentRealmId: this.currentRealmId,
             player: {
                 x: this.player.x,
@@ -7302,6 +7566,8 @@ export class Game {
                 skills: { ...this.player.skills },
                 skillPoints: this.player.skillPoints,
             },
+            weapons: this.player.serializeWeaponState ? this.player.serializeWeaponState() : null,
+            weaponChestsOpened: { ...(this.weaponChestsOpened || {}) },
             enemies: this._serializeEnemies(),
             realmStates: this.realmStates,
             hasReachedCanyons: this.hasReachedCanyons,
