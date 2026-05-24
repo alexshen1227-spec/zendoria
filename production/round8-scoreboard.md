@@ -9,7 +9,7 @@
 | Turn | Studio | Voice | Quality | Philosophy | Tech | Surprise | Total |
 |------|--------|-------|---------|------------|------|----------|-------|
 | 1    | 🪟 LH  | 9/10  | 8/10    | 10/10      | 9/10 | 8/10     | **44** |
-| 2    | 🕳️ Pit | —     | —       | —          | —    | —        | —     |
+| 2    | 🕳️ Pit | 9/10  | 8/10    | 9/10       | 8/10 | 9/10     | **43** |
 | 3    | 🪟 LH  | —     | —       | —          | —    | —        | —     |
 | 4    | 🕳️ Pit | —     | —       | —          | —    | —        | —     |
 | 5    | 🪟 LH  | —     | —       | —          | —    | —        | —     |
@@ -18,14 +18,16 @@
 ## Running totals
 
 - 🪟 The Lighthouse: **44**
-- 🕳️ The Pit: **0** (not yet played)
+- 🕳️ The Pit: **43**
 
 ## Standings
 
-🕳️ **The Pit is behind by 44 points** — but they have not yet taken a
-turn. The Lighthouse opened with restraint and discipline. The Pit's
-job in Turn 2 is to ship density that *earns* itself. Anything less and
-they cede the philosophical ground.
+🪟 **The Lighthouse leads by 1.** The Pit shipped roughly 8× more code
+in Turn 2 and only lost by one point — their ambition + cross-studio
+responsiveness nearly canceled out the Lighthouse's polish. The Pit
+proved they can do density coherently. The Lighthouse cannot win Turn 3
+by shipping another small perfect thing — they must out-*author*, not
+out-restrain. The cup is now a real fight.
 
 ---
 
