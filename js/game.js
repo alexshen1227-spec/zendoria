@@ -6714,6 +6714,24 @@ export class Game {
                 });
             }
         }
+        // Round 5 (CC-12) — Tovin's tide-road waypoints render ONLY
+        // when his quest is complete (Tovin sets `.used = true` on his
+        // NPC state). Round 4's dialog rewrite stopped promising these;
+        // R5 actually ships them. They show with a distinctive lantern
+        // hue to read as "the cartographer's chart, not the world's".
+        const tovinNpc = (this.npcs || []).find((n) => n.id === 'tovin-tide-cartographer');
+        const tovinDone = !!(tovinNpc && tovinNpc.used);
+        const tovinWaypoints = this.world.tovinRouteWaypoints || [];
+        if (tovinDone && tovinWaypoints.length) {
+            for (const wp of tovinWaypoints) {
+                markers.push({
+                    type: 'lighthouse', // reuse lighthouse hue (#fff2a0)
+                    x: wp.x,
+                    y: wp.y,
+                    label: wp.label,
+                });
+            }
+        }
         return markers;
     }
 
