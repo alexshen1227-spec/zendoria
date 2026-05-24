@@ -1451,6 +1451,13 @@ export class World {
               body: 'A CHOIR SANG HERE WHEN THE TIDE TOOK THE GATE. THEY DID NOT STOP. THE WATER LEARNED THEIR HYMN.' },
             { id: 'lore-submerged-15', x:  9 * TILE + 8, y: 60 * TILE + 14, title: 'HIDDEN CHAMBER WHISPER',
               body: 'EAST OF THIS WALL THE FIFTH MASTER WOULD HAVE BEEN. THE ROOM WAS BUILT. THE NAME WAS NEVER CALLED.' },
+            // Round 5 — Hidden Chamber (CC-41) interior lore. Two stones
+            // bracket the Void Greatsword chest with the unfinished-Fifth
+            // narrative. Earnest, mournful, no anime, no grim.
+            { id: 'lore-submerged-16', x: 31 * TILE + 8, y: 30 * TILE + 14, title: 'UNFINISHED PLINTH',
+              body: 'A PLACE WAS LEFT FOR A NAME. THE FOUR DID NOT AGREE ON IT. THE FOUR ARE DUST NOW. THE PLINTH STAYS BLANK.' },
+            { id: 'lore-submerged-17', x: 34 * TILE + 8, y: 32 * TILE + 14, title: 'GREATSWORD VOW STONE',
+              body: 'IF YOU LIFT IT, LIFT IT FOR SOMEONE. THE BLADE KNOWS THE DIFFERENCE BETWEEN HUNGER AND HONOR.' },
         ];
 
         // Sanctum gets one might + one ward shrine as a pre-fight tune-up.
@@ -1494,6 +1501,17 @@ export class World {
             y: 41 * TILE + 14,
             prompt: 'E: TAKE THE AETHER STAFF',
             payload: 'aetherStaff',
+        };
+        // Round 5 — Void Greatsword (CC-44). Hidden in the unfinished
+        // chamber east of Drowned Choir. Heavy weapon per Codex's
+        // CX-08..CX-09 brainstorm. Codex's weapon pickup hook should
+        // recognize 'voidGreatsword' alongside 'aetherStaff'.
+        this.voidGreatswordChestSpawn = {
+            id: 'void-greatsword-chest',
+            x: 32 * TILE + 8,
+            y: 31 * TILE + 14,
+            prompt: 'E: TAKE THE VOID GREATSWORD',
+            payload: 'voidGreatsword',
         };
 
         // No NPCs — the ruins feel solitary. Echoes only.
@@ -1883,6 +1901,12 @@ export class World {
         carve( 6, 26, 29, 36);          // Drowned Choir
         carve( 9, 39, 26, 47);          // Aether Vault
         carve( 4, 50, 31, 63);          // Warden Hall
+        // Round 5 — Hidden Chamber (CC-41). A small unfinished room
+        // east of Drowned Choir. Lore stone `lore-submerged-15` hints
+        // at the Fifth Master who was never born; the room was built
+        // but the name was never called. Houses the Void Greatsword.
+        carve(31, 29, 34, 33);          // Hidden Chamber
+        carve(29, 31, 31, 32);          // 2-tile passage from Choir east wall
 
         // Connecting corridors — 2-tile-wide centerline.
         carve(17, 12, 18, 16);          // entry → sanctum
@@ -1905,6 +1929,7 @@ export class World {
         speckle( 6, 26, 29, 36);
         speckle( 9, 39, 26, 47);
         speckle( 4, 50, 31, 63);
+        speckle(31, 29, 34, 33);        // Hidden Chamber texture
 
         // Aether circuit (lit-path tile 5).
         const paint = (c0, r0, c1, r1) => {
