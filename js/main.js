@@ -1,5 +1,5 @@
-import { loadGameAssets } from './assets.js?v=20260525-r6-hud-polish';
-import { Game } from './game.js?v=20260525-r6-hud-polish';
+import { loadGameAssets } from './assets.js?v=20260525-r6-cleanup';
+import { Game } from './game.js?v=20260525-r6-cleanup';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {

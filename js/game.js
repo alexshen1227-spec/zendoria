@@ -20,7 +20,6 @@ import {
     SKILL_COLUMNS,
     xpToNextLevel,
     PLAYER_WEAPONS,
-    PLAYER_WEAPON_ORDER,
 } from './player.js?v=20260525-r6-player-revert';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
@@ -404,10 +403,17 @@ export class Game {
                 for (const id of ids) this.player.grantWeapon(id, { select: false });
                 this.player.mana = this.player.maxMana;
                 if (!this.weaponChestsOpened) this.weaponChestsOpened = {};
+                // Round 6 — seed all weapon-chest IDs across realms so the
+                // chest stays opened on realm switch. Without this, granting
+                // weapons in driftmere left the frontier amberwake chest and
+                // submerged aether/void chests rendering closed. Hardcoded
+                // IDs match world.{amberwakeSpear,aetherStaff,voidGreatsword}
+                // ChestSpawn.id constants.
+                const allChestIds = ['amberwake-spear-chest', 'aether-staff-chest', 'void-greatsword-chest'];
+                for (const id of allChestIds) this.weaponChestsOpened[id] = true;
                 for (const chest of (this.weaponChests || [])) {
                     if (chest.payload && ids.includes(chest.payload)) {
                         chest.setOpened(true);
-                        this.weaponChestsOpened[chest.id] = true;
                     }
                 }
                 this.toast = 'ROUND 5 WEAPONS GRANTED · 1-4 TO SWITCH';
