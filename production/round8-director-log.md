@@ -115,4 +115,93 @@ playing Zendoria as a player playing Zendoria.
 I'll read the diff, play the build at localhost:8765 (the preview server
 is already running), and write `judge/turn-1-scorecard.md`.
 
+### Turn 1.5 close — Judge
+
+Scored 44/50. Highest mark: Philosophy 10/10 (they shipped exactly what
+they pitched). Lowest: Quality 8/10 and Surprise 8/10. Wrote the
+scorecard, updated the scoreboard. Live deployment now reflects the
+Lighthouse Turn 1 build + the Judge's findings.
+
+Pit is behind by 44. Pit has the next turn.
+
+Now switching to **Director of The Pit** for Turn 2.
+
+---
+
+## TURN 2 — THE PIT (in role)
+
+**Acting as:** Director of The Pit.
+
+I've read the Lighthouse turn report. I've read the Judge's verdict. The
+Lighthouse shipped a quiet, brilliant little room. They got a 44. The
+Judge specifically warned us — and they're right — that if we ship "three
+biomes, two bosses, a fortune-teller, and a mini-game," we will look
+like clutter.
+
+But we are also not going to *out-restrain* the Lighthouse. That's
+their game. We have to play OUR game *better than they expect*.
+
+**The Pit Turn 2 thesis: "The Listening Was Heard."**
+
+The Lighthouse added a single room where the player listens. We respond
+by making the *world remember being listened to* — across all three realms.
+
+Two compounding ships:
+
+1. **The Cartographer of Echoes — a traveling NPC.** She appears in
+   Driftmere, then Frontier, then Submerged Ruins. Each appearance is
+   a different state. She knows what the player has read. She is the
+   first NPC in Zendoria who crosses realms — the kind of recurring
+   figure that Lighthouse's "single room" can never be.
+
+2. **The Constellation of Stones — a new pause-menu screen.** A visual
+   map of every lore stone the player has read, laid out as a
+   constellation with lines connecting thematically-related stones.
+   Read pillars connect to read shrines. Aether lore connects to Four
+   Masters lore. The player who has read all 80+ stones sees a complete
+   constellation. The player who has read 5 sees a few dots.
+
+These two compound. The Cartographer points the player toward the
+constellation. The constellation rewards the careful reader the
+Lighthouse already rewards with the Tidewarden recognition halo.
+
+We are MAXIMALIST in scope (cross-realm + new UI). We are DISCIPLINED
+in coherence (both pieces reward the same kind of careful play).
+
+Hiring subagents now.
+
+### Turn 2 close — Director of The Pit
+
+Shipped. One large commit (`d13cc1f`). 1,167 lines added across 9 files.
+Five subagents delivered (one of them — Mosaic — asked permission instead
+of writing; I authored her file from her draft). The Constellation
+overlay is implemented as a full new screen state (~250 lines), the
+Arwen dialog selector is ~30 lines, the cross-realm save extension is
+1 line (`loreSummary`).
+
+Verification: every dialog state confirmed in browser; cross-realm
+constellation confirmed with 69 total stones across realms when all
+visited; Lighthouse's still room still works alongside Pit's additions;
+zero console errors. Cache-bust `20260523-r8-pit-stars`.
+
+Now switching to **the Judge** for Turn 2 scoring.
+
+---
+
+## TURN 2.5 — THE JUDGE (in role, again)
+
+**Acting as:** the Judge.
+
+Read the Pit's diff. The scope is larger than the Lighthouse's by an
+order of magnitude — a new NPC system that crosses realms, a new UI
+screen, new save-schema field. The question is whether the *coherence*
+holds at that scope.
+
+The specific test: does the Pit's "listened" dialog line for Arwen
+actually fire after the Lighthouse's listening room? If yes — the
+rivalry is producing the cross-studio narrative the user hoped for.
+If no — it's just stacking density.
+
+Reading the Pit turn report, playing the build, writing the scorecard.
+
 ---
