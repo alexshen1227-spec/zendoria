@@ -1593,7 +1593,73 @@ export class World {
         };
 
         // No NPCs — the ruins feel solitary. Echoes only.
+        // Round 5 — but a post-ending pool of NPCs exists. game.js can
+        // merge `postEndingNpcSpawns` into `npcSpawns` at realm-load
+        // time IFF the save indicates `bossDefeated.tidewarden === true`.
+        // The ruins-feel-solitary design intent holds during the boss
+        // arc; once the Warden has fallen, two quiet survivors return
+        // to the empty rooms.
         this.npcSpawns = [];
+        this.postEndingNpcSpawns = [
+            // Aether Acolyte — survived the drowning, returned after
+            // the Warden fell. Tucked into the Tidelight Sanctum near
+            // the mirror bar so her reflection appears in the pool.
+            // Tells the player Tidewarden was kind once.
+            {
+                id: 'mira-aether-acolyte',
+                name: 'Mira',
+                title: 'Aether Acolyte',
+                promptLabel: 'MIRA',
+                variant: 'lantern-keeper',
+                x: 14 * TILE,
+                y: 20 * TILE,
+                effect: {
+                    type: 'buff',
+                    buffId: 'ward',
+                    buffName: 'ACOLYTE WARD',
+                    duration: 90,
+                    cooldown: 120,
+                },
+                dialog: {
+                    ready: [
+                        'I survived the drowning by holding very still. The Tidewarden walked past me with her ribbons trailing.',
+                        'She was kind once. I think she remembered being kind even at the end. Take a ward shaped from that.',
+                    ],
+                    cooldown: [
+                        'The acolyte ward needs time to settle. {cooldown} seconds. Sit with the reflecting pool.',
+                    ],
+                },
+            },
+            // Soren — keeper of the unfinished plinth. Stands by the
+            // hidden chamber once the Warden is gone. He never
+            // explains what he saw. He gives the player a small XP
+            // reward and a single line that closes the Fifth Master
+            // thread without solving it.
+            {
+                id: 'soren-plinth-keeper',
+                name: 'Soren',
+                title: 'Plinth Keeper',
+                promptLabel: 'SOREN',
+                variant: 'dusk-guard',
+                x: 32 * TILE,
+                y: 32 * TILE,
+                effect: {
+                    type: 'xp',
+                    amount: 50,
+                    toast: 'PLINTH KEEPER NAMED YOU',
+                    cooldown: 150,
+                },
+                dialog: {
+                    ready: [
+                        'The room is finished now. You walked into it. The plinth is no longer empty.',
+                        'I will not write your name in stone. But I will remember it. That is enough.',
+                    ],
+                    cooldown: [
+                        'I am still remembering. Come back in {cooldown} seconds. The walls hold patience well.',
+                    ],
+                },
+            },
+        ];
 
         this.mapMarkers = [
             { type: 'portal',  x: this.landmarks.portal.x,  y: this.landmarks.portal.y,  label: this.landmarks.portal.label },
