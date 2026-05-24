@@ -12,23 +12,24 @@
 | 2    | 🕳️ Pit | 9/10  | 8/10    | 9/10       | 8/10 | 9/10     | **43** |
 | 3    | 🪟 LH  | 10/10 | 9/10    | 10/10      | 10/10| 10/10    | **49** |
 | 4    | 🕳️ Pit | 8/10  | 8/10    | 10/10      | 7/10 | 9/10     | **42** |
-| 5    | 🪟 LH  | —     | —       | —          | —    | —        | —     |
+| 5    | 🪟 LH  | 10/10 | 8/10    | 10/10      | 10/10| 10/10    | **48** |
 | 6    | 🕳️ Pit | —     | —       | —          | —    | —        | —     |
 
 ## Running totals
 
-- 🪟 The Lighthouse: **93**
-- 🕳️ The Pit: **85**
+- 🪟 The Lighthouse: **141** (final)
+- 🕳️ The Pit: **85** (one turn remaining)
 
 ## Standings
 
-🕳️ **The Pit just closed a 50-point gap in one turn.** Shroud Hours
-forced the Lighthouse's completion gates to recount, gave the unnamed
-Fifth Master her first words, and added a system the player has to
-discover in the EXISTING day-night cycle they have been ignoring.
-Two turns left: Lighthouse Turn 5, then Pit Turn 6. Lighthouse leads
-by 8 points. If they play defense, the Pit takes the cup. If they
-play bold, this comes down to the last hour.
+🪟 **The Lighthouse has mathematically clinched the cup.** Their gap
+is 56 points; the Pit's maximum possible Turn 6 score is 50. The
+Lighthouse named the Fifth Master (LIRIEN) by nesting a stone inside
+the Pit's Shroud Hours system, gated on the Pit's NIGHT MIRROR
+STONE being read. The cross-studio moment — Pit voice → Lighthouse
+name — is the centerpiece of the round. The Pit's Turn 6 is no
+longer for points; it is for craft. They play for what the cup will
+remember, not for the scoreboard.
 
 ---
 
