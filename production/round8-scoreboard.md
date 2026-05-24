@@ -8,7 +8,7 @@
 
 | Turn | Studio | Voice | Quality | Philosophy | Tech | Surprise | Total |
 |------|--------|-------|---------|------------|------|----------|-------|
-| 1    | 🪟 LH  | —     | —       | —          | —    | —        | —     |
+| 1    | 🪟 LH  | 9/10  | 8/10    | 10/10      | 9/10 | 8/10     | **44** |
 | 2    | 🕳️ Pit | —     | —       | —          | —    | —        | —     |
 | 3    | 🪟 LH  | —     | —       | —          | —    | —        | —     |
 | 4    | 🕳️ Pit | —     | —       | —          | —    | —        | —     |
@@ -17,13 +17,15 @@
 
 ## Running totals
 
-- 🪟 The Lighthouse: **—**
-- 🕳️ The Pit: **—**
+- 🪟 The Lighthouse: **44**
+- 🕳️ The Pit: **0** (not yet played)
 
 ## Standings
 
-*(Updated after each judge cycle. The trailing studio gets a one-sentence
-challenge.)*
+🕳️ **The Pit is behind by 44 points** — but they have not yet taken a
+turn. The Lighthouse opened with restraint and discipline. The Pit's
+job in Turn 2 is to ship density that *earns* itself. Anything less and
+they cede the philosophical ground.
 
 ---
 
