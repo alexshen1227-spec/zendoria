@@ -588,6 +588,20 @@ export class World {
             { type: 'camp', x: this.landmarks.northCove.x, y: this.landmarks.northCove.y, label: this.landmarks.northCove.label },
             { type: 'stones', x: this.landmarks.memorial.x, y: this.landmarks.memorial.y, label: this.landmarks.memorial.label },
         ];
+
+        // Round 5 (CC-12) — Tovin's tide-road waypoints. These render
+        // ONLY when the player has completed Tovin's quest. Tovin lives
+        // in the Frontier, but his ward chart is about the Driftmere
+        // → Frontier tide-road, so the waypoints are anchored on the
+        // Driftmere side near the Amberwake Gate. game.js can read
+        // `tovinRouteWaypoints` and conditionally render them on
+        // minimap/fullscreen map IFF `npcStates['tovin-tide-cartographer'].used`
+        // is true (Tovin marks `used` when his quest completes).
+        this.tovinRouteWaypoints = [
+            { id: 'tovin-wp-1', x: 30 * TILE + 8, y: 32 * TILE + 8, label: 'TIDE-ROAD ENTRY' },
+            { id: 'tovin-wp-2', x: 46 * TILE + 8, y: 32 * TILE + 8, label: 'TIDE-ROAD CROSSING' },
+            { id: 'tovin-wp-3', x: 60 * TILE + 8, y: 32 * TILE + 8, label: 'TIDE-ROAD GATE' },
+        ];
     }
 
     _setupFrontier() {
