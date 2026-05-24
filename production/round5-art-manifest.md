@@ -25,3 +25,10 @@ Format:
 - 2026-05-24T00:41Z | codex | `assets/sprites/weapons/aether_staff_item.png` | 32x56 | transparent item sprite for Aether Staff chest reward / pickup rendering | CX-01
 - 2026-05-24T00:41Z | codex | `assets/sprites/weapons/void_greatsword_icon.png` | 28x28 | transparent HUD icon for Void Greatsword | CX-08
 - 2026-05-24T00:41Z | codex | `assets/sprites/weapons/void_greatsword_item.png` | 32x56 | transparent item sprite for Void Greatsword chest reward / pickup rendering | CX-08
+- 2026-05-24T00:50Z | codex | `assets/reference/provided_pixel_art/codex_round5_ranged_enemy_source.png` | 1536x1024 | generated chroma-key source art for Aether Sentinel and Sundust Slinger ranged enemies | CX-17,CX-18
+- 2026-05-24T00:50Z | codex | `assets/reference/provided_pixel_art/codex_round5_aether_sentinel_trimmed.png` | 563x671 | transparent trimmed Aether Sentinel source sprite after chroma-key removal | CX-17
+- 2026-05-24T00:50Z | codex | `assets/sprites/enemies/aether_sentinel_sheet.png` | 64x160 | Aether Sentinel runtime sheet, 4 rows x 2 columns, 32x40 frames for idle/walk/attack/hurt/death | CX-17
+- 2026-05-24T00:50Z | codex | `assets/reference/provided_pixel_art/codex_round5_sundust_slinger_trimmed.png` | 614x663 | transparent trimmed Sundust Slinger source sprite after chroma-key removal | CX-18
+- 2026-05-24T00:50Z | codex | `assets/sprites/enemies/sundust_slinger_sheet.png` | 60x136 | Sundust Slinger runtime sheet, 4 rows x 2 columns, 30x34 frames for idle/walk/attack/hurt/death | CX-18
+- 2026-05-24T00:57Z | antigravity | `assets/sprites/player/driftwalker_walk_strip.png` | 160x160 | cleaned 4-directional player walk sheet, 4 rows x 5 columns, 32x40 frames | fix:known-bug-1
+- 2026-05-24T00:58Z | antigravity | `assets/sprites/environment/tombstone_idle_strip.png` | 68x44 | cleaned and aspect-ratio-corrected checkpoint tombstone, 2 frames, 34x44 frames | fix:known-bug-5

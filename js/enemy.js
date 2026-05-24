@@ -2134,7 +2134,7 @@ export class TidewardenBoss extends Enemy {
         // Sprite
         const frame = this._currentFrame();
         if (this.sheet && frame) {
-            this.sheet.drawFrame(ctx, frame.col, frame.row, Math.round(this.x), Math.round(this.y), this.facingLeft);
+            this.sheet.drawFrame(ctx, frame.col, frame.row, Math.round(this.x), Math.round(this.y), { flipX: this.facingLeft });
         } else {
             // Placeholder if the sheet is missing.
             ctx.fillStyle = this.phase === 2 ? '#264a78' : '#1d3a48';

@@ -12,13 +12,13 @@
 
 ## ACTIVE
 
-antigravity | js/game.js + css/style.css | NPC typewriter sound volume fix and trackpad/UI polish | 2026-05-24T00:10:00Z → 2026-05-24T01:10:00Z
-
-codex | production/round5-brainstorm.md + production/round5-reviews.md + production/round5-art-manifest.md + js/player.js + js/main.js + index.html + assets/reference/provided_pixel_art + assets/sprites/weapons + tmp/imagegen + production/session-logs/round5-codex-2026-05-24-00.md | Codex player-side weapon scaffolding plus weapon/projectile art generation while game.js is under Antigravity claim | 2026-05-24T00:37:15Z -> 2026-05-24T01:37:15Z
-claude_code | js/world.js + js/npc.js | new lore stones + Elara post-ending lines + quest data + Driftmere north cove + Tovin route waypoints data | 2026-05-24T00:24:00Z → 2026-05-24T01:24:00Z
+antigravity | js/enemy.js | Tidewarden boss horizontal flip drawFrame bug fix | 2026-05-24T00:57:00Z → 2026-05-24T01:57:00Z
+codex | production/round5-brainstorm.md + production/round5-reviews.md + production/round5-art-manifest.md + js/player.js + js/assets.js + js/main.js + index.html + assets/reference/provided_pixel_art + assets/sprites/weapons + tmp/imagegen + production/session-logs/round5-codex-2026-05-24-00.md | Codex player-side weapon scaffolding plus weapon/projectile art generation while game.js is under Antigravity claim | 2026-05-24T00:37:15Z -> 2026-05-24T01:37:15Z
+claude_code | js/game.js | wire postEndingNpcSpawns merge into _loadRealm + Tovin route waypoints data hook (small surgical edits) | 2026-05-24T01:18:00Z → 2026-05-24T01:48:00Z
 
 ## RECENTLY RELEASED
 
+antigravity | js/game.js + css/style.css | NPC typewriter sound volume fix and trackpad/UI polish | released 2026-05-24T00:56:00Z
 claude_code | production/round5-known-bugs.md | seeded 8 carryover bugs (Tovin/Tamas/Qira/Boatman/tropics/sprites/save-schema/dev-teleport) | released 2026-05-24T00:13:00Z
 claude_code | production/round5-reviews.md | seeded mutual review log + Round 4 carryover notes | released 2026-05-24T00:13:00Z
 claude_code | production/round5-brainstorm.md | wrote 58 ideas under claude_code section (lane: world / lore / quests / NPCs / fixes — some flagged for Codex / Antigravity / cross-lane) | released 2026-05-24T00:24:00Z
