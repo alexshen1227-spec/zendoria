@@ -223,6 +223,95 @@ function directionToAngle(direction) {
     }
 }
 
+function directionToVector(direction) {
+    switch (direction) {
+        case DIR.LEFT: return { x: -1, y: 0 };
+        case DIR.UP: return { x: 0, y: -1 };
+        case DIR.DOWN: return { x: 0, y: 1 };
+        default: return { x: 1, y: 0 };
+    }
+}
+
+export const PLAYER_WEAPONS = {
+    shardfang: {
+        id: 'shardfang',
+        name: 'SHARDFANG',
+        slot: 1,
+        type: 'melee',
+        damage: 1,
+        cooldown: 0.36,
+        attackDuration: 0.28,
+        critChance: 0,
+        damageType: 'physical',
+        drawSlash: true,
+        rects: {
+            [DIR.LEFT]: { x: -14, y: 12, w: 24, h: 18 },
+            [DIR.UP]: { x: 8, y: -12, w: 16, h: 24 },
+            [DIR.DOWN]: { x: 8, y: 18, w: 16, h: 22 },
+            [DIR.RIGHT]: { x: 18, y: 12, w: 24, h: 18 },
+        },
+    },
+    amberwakeSpear: {
+        id: 'amberwakeSpear',
+        name: 'AMBERWAKE SPEAR',
+        slot: 2,
+        type: 'melee',
+        damage: 2,
+        cooldown: 0.46,
+        attackDuration: 0.30,
+        critChance: 0.18,
+        damageType: 'physical',
+        drawSlash: true,
+        rects: {
+            [DIR.LEFT]: { x: -30, y: 15, w: 40, h: 12 },
+            [DIR.UP]: { x: 11, y: -28, w: 10, h: 40 },
+            [DIR.DOWN]: { x: 11, y: 22, w: 10, h: 40 },
+            [DIR.RIGHT]: { x: 22, y: 15, w: 40, h: 12 },
+        },
+    },
+    aetherStaff: {
+        id: 'aetherStaff',
+        name: 'AETHER STAFF',
+        slot: 3,
+        type: 'projectile',
+        damage: 2,
+        cooldown: 0.62,
+        attackDuration: 0.24,
+        critChance: 0.04,
+        damageType: 'magic',
+        drawSlash: false,
+        manaCost: 1,
+        projectileSpeed: 172,
+        projectileLife: 1.25,
+        projectileRadius: 5,
+        projectileKind: 'playerAetherBolt',
+    },
+    voidGreatsword: {
+        id: 'voidGreatsword',
+        name: 'VOID GREATSWORD',
+        slot: 4,
+        type: 'melee',
+        damage: 4,
+        cooldown: 0.92,
+        attackDuration: 0.42,
+        critChance: 0.06,
+        damageType: 'physical',
+        drawSlash: true,
+        rects: {
+            [DIR.LEFT]: { x: -24, y: 8, w: 34, h: 28 },
+            [DIR.UP]: { x: 3, y: -22, w: 26, h: 34 },
+            [DIR.DOWN]: { x: 2, y: 18, w: 28, h: 34 },
+            [DIR.RIGHT]: { x: 20, y: 8, w: 34, h: 28 },
+        },
+    },
+};
+
+export const PLAYER_WEAPON_ORDER = ['shardfang', 'amberwakeSpear', 'aetherStaff', 'voidGreatsword'];
+
+function normalizeWeaponId(id) {
+    return PLAYER_WEAPONS[id] ? id : 'shardfang';
+}
+
 export class Player {
     constructor(x, y, assets) {
         this.x = x;
@@ -241,6 +330,15 @@ export class Player {
         this.playerSheet = assets.playerSheet;
         this.slashSheet = assets.slashSheet;
 
+        this.unlockedWeapons = { shardfang: true };
+        this.currentWeaponId = 'shardfang';
+        this.maxMana = 5;
+        this.mana = 5;
+        this.manaRegen = 0.72;
+        this.pendingCast = null;
+        this._weaponJustChanged = null;
+        this._attackDenied = null;
+
         this.walkTimer = 0;
         this.walkFrame = 0;
         this.echoTrail = [];
@@ -252,9 +350,9 @@ export class Player {
         this.invulnTimer = 0;
         this.damagePush = { x: 0, y: 0, timer: 0 };
 
-        this.attackDuration = 0.28;
-        this.baseAttackCooldown = 0.36;
-        this.attackCooldown = 0.36;
+        this.attackDuration = PLAYER_WEAPONS.shardfang.attackDuration;
+        this.baseAttackCooldown = PLAYER_WEAPONS.shardfang.cooldown;
+        this.attackCooldown = PLAYER_WEAPONS.shardfang.cooldown;
         this.attackTimer = 0;
         this.attackCooldownTimer = 0;
         this.attackDirection = DIR.RIGHT;
@@ -328,8 +426,94 @@ export class Player {
         return false;
     }
 
+    currentWeapon() {
+        const id = normalizeWeaponId(this.currentWeaponId);
+        if (!this.hasWeapon(id)) this.currentWeaponId = 'shardfang';
+        return PLAYER_WEAPONS[normalizeWeaponId(this.currentWeaponId)];
+    }
+
+    hasWeapon(id) {
+        const resolved = normalizeWeaponId(id);
+        return resolved === 'shardfang' || !!this.unlockedWeapons?.[resolved];
+    }
+
+    grantWeapon(id, { select = true } = {}) {
+        const resolved = normalizeWeaponId(id);
+        if (!this.unlockedWeapons) this.unlockedWeapons = { shardfang: true };
+        const wasNew = !this.unlockedWeapons[resolved];
+        this.unlockedWeapons[resolved] = true;
+        if (resolved === 'aetherStaff') this.mana = Math.max(this.mana || 0, Math.min(this.maxMana, 2));
+        if (select) this.currentWeaponId = resolved;
+        this.applySkillEffects({ heal: false });
+        this._weaponJustChanged = PLAYER_WEAPONS[resolved]?.name || 'WEAPON';
+        return wasNew;
+    }
+
+    selectWeapon(id) {
+        const resolved = normalizeWeaponId(id);
+        if (!this.hasWeapon(resolved)) return false;
+        if (this.currentWeaponId === resolved) return true;
+        this.currentWeaponId = resolved;
+        this.applySkillEffects({ heal: false });
+        this._weaponJustChanged = this.currentWeapon().name;
+        return true;
+    }
+
+    cycleWeapon(step = 1) {
+        const unlocked = PLAYER_WEAPON_ORDER.filter((id) => this.hasWeapon(id));
+        if (unlocked.length <= 1) return false;
+        const currentIndex = Math.max(0, unlocked.indexOf(normalizeWeaponId(this.currentWeaponId)));
+        const nextIndex = (currentIndex + step + unlocked.length) % unlocked.length;
+        return this.selectWeapon(unlocked[nextIndex]);
+    }
+
+    serializeWeaponState() {
+        return {
+            currentWeaponId: normalizeWeaponId(this.currentWeaponId),
+            unlockedWeapons: { ...this.unlockedWeapons, shardfang: true },
+            mana: Math.max(0, Math.min(this.maxMana, this.mana)),
+            maxMana: this.maxMana,
+        };
+    }
+
+    restoreWeaponState(state = {}) {
+        this.unlockedWeapons = { shardfang: true };
+        const unlocked = state.unlockedWeapons && typeof state.unlockedWeapons === 'object'
+            ? state.unlockedWeapons
+            : {};
+        for (const id of PLAYER_WEAPON_ORDER) {
+            if (id === 'shardfang' || unlocked[id] === true) this.unlockedWeapons[id] = true;
+        }
+        const selected = normalizeWeaponId(state.currentWeaponId);
+        this.currentWeaponId = this.hasWeapon(selected) ? selected : 'shardfang';
+        if (typeof state.maxMana === 'number') this.maxMana = Math.max(1, Math.min(12, state.maxMana));
+        if (typeof state.mana === 'number') this.mana = Math.max(0, Math.min(this.maxMana, state.mana));
+        else this.mana = this.maxMana;
+        this.pendingCast = null;
+        this.applySkillEffects({ heal: false });
+    }
+
+    consumeCastRequest() {
+        const request = this.pendingCast;
+        this.pendingCast = null;
+        return request;
+    }
+
+    consumeWeaponChanged() {
+        const label = this._weaponJustChanged;
+        this._weaponJustChanged = null;
+        return label;
+    }
+
+    consumeAttackDenied() {
+        const reason = this._attackDenied;
+        this._attackDenied = null;
+        return reason;
+    }
+
     applySkillEffects({ heal = false } = {}) {
         const b = computeSkillBonuses(this.skills);
+        const weapon = this.currentWeapon();
         const prevMax = this.maxHealth;
         this.maxHealth = this.baseMaxHealth + b.maxHealthBonus;
         const maxDelta = this.maxHealth - prevMax;
@@ -339,13 +523,14 @@ export class Player {
 
         const mightBonus = this.buffMightTimer > 0 ? 1 : 0;
         const swiftMult = this.buffSwiftTimer > 0 ? 1.25 : 1;
-        this.attackDamage = Math.max(1, this.baseAttackDamage + b.attackDamageBonus + mightBonus);
+        this.attackDamage = Math.max(1, (weapon.damage || this.baseAttackDamage) + b.attackDamageBonus + mightBonus);
         this.speed = this.baseSpeed * b.speedMult * swiftMult;
-        this.attackCooldown = this.baseAttackCooldown * b.cooldownMult;
+        this.attackCooldown = (weapon.cooldown || this.baseAttackCooldown) * b.cooldownMult;
+        this.attackDuration = weapon.attackDuration || 0.28;
         this.xpMultiplier = b.xpMult;
         this.regenPerSec = b.regenPerSec;
 
-        this.critChance = b.critChance;
+        this.critChance = Math.min(0.75, b.critChance + (weapon.critChance || 0));
         this.lifestealChance = b.lifestealChance;
         this.wardAbsorb = b.wardAbsorb;
         this.pickupRadius = b.pickupRadius;
@@ -443,6 +628,12 @@ export class Player {
         this.invulnTimer = Math.max(0, this.invulnTimer - dt);
         this.attackCooldownTimer = Math.max(0, this.attackCooldownTimer - dt);
         this.dashCooldownTimer = Math.max(0, this.dashCooldownTimer - dt);
+        if (this.hasWeapon('aetherStaff')) {
+            this.mana = Math.min(this.maxMana, this.mana + this.manaRegen * dt);
+        } else {
+            this.mana = Math.min(this.maxMana, this.mana);
+        }
+        this._handleWeaponHotkeys(input);
 
         // Combo decay: any gap longer than 2.5s after a hit resets the streak.
         if (this.comboTimer > 0) {
@@ -683,7 +874,9 @@ export class Player {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
         ctx.fillRect(Math.round(this.x + 8), Math.round(this.y + 33), 16, 4);
 
-        if (this.attackTimer > 0 && this.attackDirection === DIR.UP) {
+        const weapon = this.currentWeapon();
+        const drawsSlash = weapon.drawSlash !== false;
+        if (drawsSlash && this.attackTimer > 0 && this.attackDirection === DIR.UP) {
             this._drawSlash(ctx);
         }
 
@@ -695,7 +888,7 @@ export class Player {
             });
         }
 
-        if (this.attackTimer > 0 && this.attackDirection !== DIR.UP) {
+        if (drawsSlash && this.attackTimer > 0 && this.attackDirection !== DIR.UP) {
             this._drawSlash(ctx);
         }
     }
@@ -738,20 +931,19 @@ export class Player {
 
     getAttackRect() {
         if (this.attackTimer <= 0) return null;
+        const weapon = this.currentWeapon();
+        if (weapon.type !== 'melee') return null;
 
         const progress = 1 - this.attackTimer / this.attackDuration;
         if (progress < 0.18 || progress > 0.72) return null;
 
-        switch (this.attackDirection) {
-            case DIR.LEFT:
-                return { x: this.x - 14, y: this.y + 12, w: 24, h: 18 };
-            case DIR.UP:
-                return { x: this.x + 8, y: this.y - 12, w: 16, h: 24 };
-            case DIR.DOWN:
-                return { x: this.x + 8, y: this.y + 18, w: 16, h: 22 };
-            default:
-                return { x: this.x + 18, y: this.y + 12, w: 24, h: 18 };
-        }
+        const rect = weapon.rects?.[this.attackDirection] || PLAYER_WEAPONS.shardfang.rects[DIR.RIGHT];
+        return {
+            x: this.x + rect.x,
+            y: this.y + rect.y,
+            w: rect.w,
+            h: rect.h,
+        };
     }
 
     canHitEnemy(enemyId) {
@@ -762,19 +954,58 @@ export class Player {
         this.attackVictims.add(enemyId);
     }
 
+    _handleWeaponHotkeys(input) {
+        if (input.wasPressed('Digit1')) this.selectWeapon('shardfang');
+        if (input.wasPressed('Digit2')) this.selectWeapon('amberwakeSpear');
+        if (input.wasPressed('Digit3')) this.selectWeapon('aetherStaff');
+        if (input.wasPressed('Digit4')) this.selectWeapon('voidGreatsword');
+        if (input.wasPressed('KeyQ')) this.cycleWeapon(1);
+    }
+
     _startAttack() {
         const haste = this.killHasteTimer > 0 ? 0.8 : 1;
+        const weapon = this.currentWeapon();
+        this.attackDirection = this.direction;
+        if (this.attackDirection === DIR.LEFT) this.facingLeft = true;
+        if (this.attackDirection === DIR.RIGHT) this.facingLeft = false;
+
+        const manaCost = weapon.manaCost || 0;
+        if (manaCost > 0 && this.mana < manaCost) {
+            this._attackDenied = 'mana';
+            this.attackCooldownTimer = Math.max(this.attackCooldownTimer, 0.12);
+            return false;
+        }
+        if (manaCost > 0) this.mana = Math.max(0, this.mana - manaCost);
+
         this.attackTimer = this.attackDuration * haste;
         this.attackCooldownTimer = this.attackCooldown * haste;
         this.attackVictims.clear();
         this._attackJustStarted = true;
 
         this.swingCount = (this.swingCount || 0) + 1;
-        this.pendingAmberwakeCleave = this.hasAmberwake && (this.swingCount % 5 === 0);
+        this.pendingAmberwakeCleave = weapon.type === 'melee' && this.hasAmberwake && (this.swingCount % 5 === 0);
 
-        this.attackDirection = this.direction;
-        if (this.attackDirection === DIR.LEFT) this.facingLeft = true;
-        if (this.attackDirection === DIR.RIGHT) this.facingLeft = false;
+        if (weapon.type === 'projectile') {
+            const dir = directionToVector(this.attackDirection);
+            this.pendingCast = {
+                weaponId: weapon.id,
+                kind: weapon.projectileKind || 'playerBolt',
+                damage: this.attackDamage,
+                damageType: weapon.damageType || 'magic',
+                critChance: this.critChance || 0,
+                originX: this.cx + dir.x * 10,
+                originY: this.cy - 6 + dir.y * 8,
+                dirX: dir.x,
+                dirY: dir.y,
+                speed: weapon.projectileSpeed || 150,
+                radius: weapon.projectileRadius || 5,
+                life: weapon.projectileLife || 1.2,
+                direction: this.attackDirection,
+            };
+        } else {
+            this.pendingCast = null;
+        }
+        return true;
     }
 
     // Called by game.js on every registered hit. Extends combo streak for 2.5s.
