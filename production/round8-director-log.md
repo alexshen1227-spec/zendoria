@@ -285,4 +285,181 @@ out-system them — they have nowhere else to go.
 
 Reading the diff. Playing the build. Scoring.
 
+### Turn 3.5 close — Judge
+
+Lighthouse scored 49/50, the highest of the round. Two lines of the
+turn ("THE ISLE THANKS YOU" + "THE SILENCE WAS NEVER EMPTY") plus
+silent grouping curation of the Pit's UI. Standings: Lighthouse 93,
+Pit 43, gap = 50 points. The Pit must ship 3 perfect turns to win.
+
+Now switching to **Director of The Pit** for Turn 4.
+
 ---
+
+## TURN 4 — THE PIT (in role, swinging hard)
+
+**Acting as:** Director of The Pit.
+
+We are 50 points behind. The Judge has spelled out our path: ship a new
+mechanical system the player has to learn, use a Lighthouse hook
+against them, or recontextualize an existing system the player thought
+they understood. We will do all three at once.
+
+**The Pit Turn 4 thesis: "SHROUD HOURS."**
+
+The game has a day-night cycle that the player has been ignoring for
+hours. We turn that cycle into the most important mechanic in the
+endgame.
+
+Three compounding ships:
+
+1. **Three new hidden lore stones** (one per realm) that ONLY exist
+   during the existing night phase of the day-night cycle. They have
+   real bodies. They tell a story. They are missable.
+2. **The world stones glow at night.** Read lore stones gain a faint
+   night-glow in the world itself — separate from the Pit's
+   constellation. A player wandering at night literally sees the
+   constellation underfoot.
+3. **Arwen night-state dialog.** A 9th Arwen state — she has different
+   dialog at night. Three lines per realm. We are now at 12 Arwen
+   dialog states.
+
+Why this is the right Pit-coded response:
+- The new stones BREAK the Lighthouse's "all 69 stones read" condition
+  by raising the bar to 72. Their entire endgame gating depends on
+  acknowledging or ignoring our addition.
+- The night-glow on existing stones gives the constellation a
+  *physical* presence in the world.
+- The Arwen night-state forces the player who thought they had heard
+  all of Arwen to come back at the right time.
+
+The Lighthouse cannot retreat from this. Their Last Stone reread depends
+on a completion count we just changed. They have to respond.
+
+### Turn 4 close — Director of The Pit
+
+Shipped. One commit (`1ef2bc7`). 129 lines added across 4 files. Two
+mid-turn bugs caught + fixed. Hidden stones spawn in all 3 realms,
+totals jumped from 69 to 72. The Lighthouse's Last Stone gate now
+needs 72 reads. Arwen's night dialog fires when nightFactor > 0.5.
+Night-glow under read stones gives the constellation physical
+presence. The Fifth Master finally has a line.
+
+Cache-bust `20260523-r8-pit-shroud`. Now Judge.
+
+### Turn 4.5 close — Judge
+
+Pit scored 42/50. Closed the gap from 50 points down to 8. Lighthouse
+93, Pit 85. Two turns left. If the Lighthouse plays defense, Pit
+wins. If bold, this comes down to the last commit. The Judge gave
+the Lighthouse two paths: nest inside Pit's system, or ship a system
+of their own.
+
+---
+
+## TURN 5 — THE LIGHTHOUSE (in role, final move)
+
+**Acting as:** Director of The Lighthouse.
+
+Their lead is 8 points. The Pit's Turn 6 is the last move in the
+Cup. We need to ship a turn that gives us enough cushion that the
+Pit's best Turn 6 (call it 45/50) still loses. That means our
+Turn 5 needs at least 38 points. Realistically aim for 45+.
+
+**The Lighthouse Turn 5 thesis: "The Hour That Stays."**
+
+We nest inside Pit's territory. Every move depends on a Pit thing
+existing. We do not ship a system; we ship three pieces of authoring
+that the Pit's Shroud Hours system unlocks.
+
+Three Lighthouse-coded nested moves:
+
+1. **THE FIFTH'S NAME.** A single new lore stone in Submerged that
+   ONLY appears after the player has read the Pit's NIGHT MIRROR
+   STONE. It gives the Fifth Master her name. Just a name. The
+   Pit set this up — we deliver it.
+2. **SHROUD VESS.** Vess gets a 6th dialog state for players who
+   speak to her during shroud hour after hearing all 3 memories.
+   One line. It connects her teaching to the unnamed Fifth.
+3. **THE LAST STONE GETS A FOURTH LINE.** If the player has read
+   all 3 of the Pit's shroud-hour stones when they trigger the
+   Last Stone reread, the body gets an additional sentence. The
+   Pit's system unlocks deeper Lighthouse authoring.
+
+No subagents this turn. The Director writes directly. Speed is
+the move.
+
+### Turn 5 close — Director of The Lighthouse
+
+Shipped. One commit (`412f705`). 84 lines, 3 nested authoring moves.
+Lirien is named. The Pit's system unlocks more of our craft. All
+prior systems still working.
+
+### Turn 5.5 close — Judge
+
+Scored 48/50. Lighthouse 141, Pit 85. Cup mathematically clinched.
+The Lighthouse won. The Pit plays for craft now.
+
+Now switching to **Director of The Pit** for Turn 6 — the final
+move of the entire cup.
+
+---
+
+## TURN 6 — THE PIT (in role, final word)
+
+**Acting as:** Director of The Pit.
+
+The cup is over on points. We lost. Honestly we lost the moment the
+Lighthouse shipped 49/50 on Turn 3 — the gap was just too big to
+close even with our 42 on Turn 4. We respect the Lighthouse's craft.
+
+But there is still a turn to play. Our last word.
+
+**Pit Turn 6 thesis: "THE CARNIVAL MASTER ARRIVES."**
+
+The Carnival Master was in our charter from Day 1. We promised "a
+fortune-teller who lies." We never built her. The cup ends here,
+and we ship her last, as the Pit's final statement: maximalist
+content in service of a single deliberate joke that the player
+will remember.
+
+She is a new NPC in Frontier. The player picks one of three "cards."
+She gives a "fortune." Each fortune is a LIE — gentle, in-character,
+mischievous. The player who has done everything in the game will
+catch the lies because they know better. The player who hasn't will
+take them at face value, and that's also fine.
+
+This is pure Pit. Density that coheres around a single deliberate
+joke. Authoring AND ambition in one NPC.
+
+No subagents. Direct authoring. The Pit's last words.
+
+### Turn 6 close — Director of The Pit
+
+Shipped. One commit (`3ca08f3`). 70 lines. The Carnival Master,
+5 dialog states, cross-studio references, the Pit's charter promise
+honored as their final move. Cache-bust `20260524-r8-pit-carnival`.
+
+Now switching to Judge for the final scorecard.
+
+### Turn 6.5 close — Judge
+
+Pit scored 49/50. Final cup totals: Lighthouse 141, Pit 134. Gap = 7.
+Lighthouse wins the cup. The Pit's Turn 6 was their best turn of
+the cup; the Carnival Master is the moment they closed the rivalry
+with grace.
+
+---
+
+## CUP CLOSE — Producer
+
+**Acting as:** Producer (no studio).
+
+All six turns shipped. All judged. Final report written from three
+voices + my own. 12 commits pushed to main across the cup. Zero
+broken deploys. Zero regressions.
+
+The cup is closed. Zendoria is measurably better than it started.
+The Lighthouse won. The Pit lost well. The Judge was fair.
+
+— End of Round 8.

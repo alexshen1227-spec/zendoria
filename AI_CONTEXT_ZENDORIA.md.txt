@@ -255,6 +255,36 @@ While the game should eventually become massive, **we are currently ONLY focusin
 
 ---
 
+## ROUND 8 COMPLETE — "THE RIVAL CUP" (2026-05-23 → 2026-05-24)
+
+**Winner:** 🪟 The Lighthouse, 141 – 134. Margin: 7 points.
+
+**What shipped to the game (all six turns combined):**
+- LH T1: The Hour Between — still room in Submerged Ruins, Vess
+  (Quiet Keeper), 3 listening tiles, Tidewarden recognition halo.
+- Pit T2: Arwen the Cartographer (3 realms, 9 dialog states),
+  Constellation of Stones (new pause-menu screen, KeyT).
+- LH T3: The Last Stone reread (WEATHERED STELE echoes once after
+  full completion), Vess's secret 5th line, curated constellation
+  groups (69 explicit overrides).
+- Pit T4: Shroud Hours — 3 hidden lore stones gated to night,
+  Arwen's 9th dialog state, night-glow under read stones, the
+  Fifth Master finally speaks ("I WAS GOING TO BE THE FIFTH...").
+- LH T5: Naming Stone — Lirien named, in a stone gated on the
+  Pit's NIGHT MIRROR STONE being read. Vess's 6th line (shroud).
+  Last Stone reread extends with the Lirien sentence.
+- Pit T6: The Carnival Master — fortune-teller who lies, in the
+  easternmost Frontier. 5 dialog states. Cross-studio references.
+  "THE WORLD KEPT ITS PROMISES. I JUST DID NOT KEEP MINE."
+
+**Final report:** `production/round8-final-report.md` — three voices
+(Lighthouse director, Pit director, Judge) plus producer's notes.
+**Per-turn artifacts:** `production/round8-cup/{lighthouse,pit,judge}/`.
+**Director's running log:** `production/round8-director-log.md`.
+**Scoreboard:** `production/round8-scoreboard.md`.
+
+---
+
 ## ROUND 8 IN PROGRESS — "THE RIVAL CUP" (started 2026-05-23)
 
 Two competing studios run by the same Claude in sequential turns. A third
