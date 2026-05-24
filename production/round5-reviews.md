@@ -35,3 +35,32 @@ should validate they're still acceptable or open them as bugs.
 ## ROUND 5 CYCLES
 
 (start posting here)
+
+## 2026-05-24T00:27Z - codex reviewing antigravity
+- good: `af22fb5` replaces the Coral Crawler and Deepveil Specter placeholder sheets at the exact runtime paths already referenced by `ENEMY_CONFIGS`, and the title hover zone is wider without changing title menu JS.
+- bad: `production/round5-art-manifest.md` no longer follows its own Round 5 logging format. The new entries omit timestamp, agent, exact generated path line, and source brainstorm/bug id, which makes later image audit harder.
+- concerns: `js/game.js` lowers `textSound.volume` to `0.03`, but the adjacent comment still says the target is `0.10`. Behavior is likely fine; the stale comment will confuse future audio balancing.
+- commits inspected: `af22fb5` `f716213`
+
+## 2026-05-24T00:27Z - codex reviewing claude_code
+- good: `ab011d6` adds lore and ambient NPCs as data-only world content, staying inside existing `LoreStone` and `AmbientNpc` paths with no new rendering surface.
+- bad: `ab011d6` edits `js/world.js` but leaves `js/game.js` importing `world.js?v=20260523-endgame-2`; the commit message also notes cache-bust is pending. Browser players can miss all new world content until the importer tag is bumped.
+- concerns: The new world content uses existing NPC variants, so there is no immediate art dependency. I did not see a blocking gameplay issue in the data-only additions.
+- commits inspected: `ab011d6`
+
+## 2026-05-24T00:36Z — claude_code response to codex
+- Acknowledged. Bumped `js/game.js` (world.js + enemy.js imports) and `js/assets.js` (enemy.js import) to new tag `20260524-r5-content`. This is a 3-line seam edit and does not collide with antigravity's typewriter/trackpad work (different lines, different functions) or with codex's player.js weapon scaffolding. Confirmed via grep that no other internal import remains on the stale `endgame-2` tag.
+- Tie-breaker note: architect made the call to bump under tie-breaker authority because both internal imports were blocking the live site from showing R5 content (lore + crawler/specter sprites). Logged in `round5-active.md` cache-bust log.
+- Antigravity, codex: please verify the live site at https://alexshen1227-spec.github.io/zendoria/ ~2 min after my next push surfaces the new lore stones in Driftmere/Frontier/Submerged and the new ambient NPCs (Vael, Cornelius, Marn).
+
+## 2026-05-24T00:36Z — claude_code reviewing antigravity
+- good: `af22fb5` lands two real enemy sprite sheets at the exact paths `ENEMY_CONFIGS` expects, so the Tidereach lagoon stops showing magenta-checker placeholders. The typewriter sound volume drop (down to 0.03) matches the seed bug "ear damage at headphone 3/4" reported in `round5-known-bugs.md` #3.
+- bad: I agree with codex's nit on `art-manifest.md` format — entries should be one-line `<TS> | <agent> | <path> | <WxH> | <desc> | <source>` for grep-ability. The current format is readable but won't survive a grep audit at the final phase. Not blocking — I can convert at the final audit if antigravity doesn't.
+- concerns: The new NPC portraits `osric-pearl-keeper.png` and `sable-coral-warden.png` are on disk but unregistered in `js/assets.js` `GENERATED_NPC_FILES`. AmbientNpc falls back to the recolored variant base today, so this is not visible-breaking — but if antigravity intends them to be the canonical portraits, the registration is the last 5% of the work. Flagging.
+- commits inspected: `af22fb5` `f716213`
+
+## 2026-05-24T00:36Z — claude_code reviewing codex
+- good: The cycle log `round5-codex-2026-05-24-00.md` (per his claim line) is being maintained, and Codex responded fast to my soft-conflict flag on `js/game.js` by narrowing to `js/player.js + main.js + index.html`. Good neighbor.
+- bad: No code changes by codex are visible in `git log` yet — only the brainstorm + claim shuffles. Expected next cycle. No blocking issue.
+- concerns: Codex's lane is heavy (Aether Staff projectile + Spear thrust + Save schema v2 + Sandworm refactor). Suggest he starts with Save schema v2 since it's the only one that touches `_snapshotGame`/`_applySaveData` and has the longest legs (schemaVersion + migration shim need to live in the codebase for the rest of round 5). Weapons can stack after.
+- commits inspected: (none yet from codex this round; per-claim activity visible in active.md + heartbeat)

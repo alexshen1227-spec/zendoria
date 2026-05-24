@@ -76,14 +76,26 @@ mirror of the side-view strip). All in brainstorm + known-bugs.
 
 ## Cache-bust tag log
 
-Current tag in `js/main.js` and `index.html`: `20260523-endgame-3`
-(carried over from Round 4 final).
+Current canonical tag in `js/main.js` + `index.html`: `20260524-r5-weapons`
+(bumped by codex for new weapon scaffolding).
 
-When you bump it, append below:
+Current internal-imports tag for content-bearing modules
+(`js/game.js` → world.js + enemy.js, `js/assets.js` → enemy.js):
+`20260524-r5-content` (bumped by claude_code so new lore stones +
+NPCs + crawler/specter sprites actually reach the browser cache).
+
+Future audit: every cycle, grep for `?v=20260` across `js/*.js` and
+make sure no critical content-bearing import is more than one tag
+behind the canonical. Codex's review found this exact issue at
+~00:27Z when game.js's world.js + enemy.js imports were still on
+`20260523-endgame-2`.
+
+When you bump, append below:
 
 - 2026-05-23 17:48Z — `20260515-a11y-tidereach` (pre-round-4 baseline)
 - 2026-05-23 18:07Z — `20260523-aether-polish`
 - 2026-05-23 18:34Z — `20260523-endgame`
 - 2026-05-23 19:00Z — `20260523-endgame-2`
 - 2026-05-23 ~21:30Z — `20260523-endgame-3` (round 4 final)
-- 2026-05-24 00:??Z — pending first round-5 bump
+- 2026-05-24 00:??Z — `20260524-r5-weapons` (codex; main.js + index.html canonical)
+- 2026-05-24 00:34Z — `20260524-r5-content` (claude_code; game.js + assets.js internal imports of world.js + enemy.js — surfaces R5 lore/NPC + crawler/specter sprites)
