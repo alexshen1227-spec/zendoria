@@ -2,7 +2,7 @@ import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260
 import { Input } from './input.js?v=20260418-polish-pass2';
 import { Player } from './player.js?v=20260525-r6-player-revert';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
-import { World } from './world.js?v=20260523-r8-lh-last';
+import { World } from './world.js?v=20260523-r8-pit-shroud';
 import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260523-r8-lh-hour';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260524-r5-weapons';
 import { Boat } from './boat.js?v=20260418-polish-pass2';
@@ -1252,6 +1252,11 @@ export class Game {
             enemies: this._serializeEnemies(),
             enemySpawnNodes: this._serializeSpawnNodes(),
             pillars: (this.pillars || []).map((p) => p.stage),
+            // Round 8 — Pit Turn 4. loreRead is indexed off the full
+            // loreStones array (visible + shroud-hidden, in spawn order).
+            // The constellation pulls read state by matching the same
+            // order in loreSummary. Older saves have only visible-stone
+            // entries; the new shroud-hidden stones default to false.
             loreRead: (this.loreStones || []).map((s) => s.read),
             // Round 8 — Pit Turn 2. Snapshot title + id per stone so the
             // Constellation screen can draw stones from realms the player
@@ -1418,6 +1423,22 @@ export class Game {
             if (Array.isArray(savedLoreRead) && savedLoreRead[index]) stone.setRead(true);
             return stone;
         });
+        // Round 8 — Pit Turn 4. SHROUD HOUR hidden stones. Spawned with
+        // the normal lore-stone constructor but flagged so the world
+        // skips drawing + interaction unless the day-night cycle is in
+        // shroud hour (nightFactor > SHROUD_THRESHOLD). They count
+        // toward the constellation total — raising the Lighthouse's
+        // all-read gate by one per realm. Read state lives in the same
+        // savedLoreRead array, offset past the visible stones.
+        const visibleCount = (this.world.loreStoneSpawns || []).length;
+        const hiddenSpawns = this.world.hiddenLoreStoneSpawns || [];
+        const hiddenStones = hiddenSpawns.map((def, index) => {
+            const stone = new LoreStone(def);
+            stone.shroudHidden = true;
+            if (Array.isArray(savedLoreRead) && savedLoreRead[visibleCount + index]) stone.setRead(true);
+            return stone;
+        });
+        for (const s of hiddenStones) this.loreStones.push(s);
         this.shrines = (this.world.shrineSpawns || []).map((def, index) => {
             const shrine = new BuffShrine(def);
             const saved = Array.isArray(savedShrineCooldowns) ? savedShrineCooldowns[index] : 0;
@@ -2911,7 +2932,15 @@ export class Game {
         if (typeof npc.id === 'string' && npc.id.startsWith('arwen-cartographer')) {
             const totals = this._computeArwenReadTotals();
             let chosen;
-            if (totals.totalRead >= totals.totalStones && totals.totalStones > 0) {
+            // Round 8 — Pit Turn 4. Night dialog beats everything except
+            // the deepest completion gates. The player who finds Arwen
+            // during shroud hour gets the most evocative line for that
+            // realm — short, atmospheric, points them at the hidden stone.
+            if (this._isShroudHour() && spec.night
+                && !(totals.totalRead >= totals.totalStones && totals.totalStones > 0)
+                && !this.bossDefeated?.tidewarden) {
+                chosen = spec.night;
+            } else if (totals.totalRead >= totals.totalStones && totals.totalStones > 0) {
                 chosen = spec.allRead || spec.realmLate || spec.realmEarly;
             } else if (this.bossDefeated?.tidewarden) {
                 chosen = spec.afterWarden || spec.realmLate || spec.realmEarly;
@@ -3313,7 +3342,22 @@ export class Game {
 
     _getNearbyLoreStone() {
         const hitbox = this.player.getHitbox();
-        return this.loreStones.find((s) => rectsOverlap(hitbox, s.getInteractRect())) || null;
+        // Round 8 — Pit Turn 4. Shroud-hidden stones can only be
+        // interacted with during shroud hour. Filter them out otherwise.
+        const isShroud = this._isShroudHour();
+        return this.loreStones.find((s) => {
+            if (s.shroudHidden && !isShroud) return false;
+            return rectsOverlap(hitbox, s.getInteractRect());
+        }) || null;
+    }
+
+    // Round 8 — Pit Turn 4. Shroud hour = night phase of the day-night
+    // cycle. nightFactor goes from 0 (full day) to 1 (deep night) over
+    // the 480s cycle. Threshold of 0.5 = roughly the latter half of
+    // each night phase.
+    _isShroudHour() {
+        const p = this._currentDayPalette();
+        return p && p.nightFactor > 0.5;
     }
 
     _activateShrine(shrine) {
@@ -3954,6 +3998,23 @@ export class Game {
             result.deepOneRealm = true;
         }
         return result;
+    }
+
+    // Round 8 — Pit Turn 4. Night glow under read lore stones — the
+    // constellation made physical. Scaled by nightFactor so it grows
+    // through dusk into full shroud.
+    _drawNightStoneGlow(ctx, stone, nightFactor) {
+        const t = this.gameTime || 0;
+        const pulse = Math.sin(t * 1.4 + (stone.glowTimer || 0)) * 0.5 + 0.5;
+        const alpha = (0.10 + pulse * 0.10) * Math.min(1, (nightFactor - 0.1) * 1.4);
+        if (alpha <= 0.01) return;
+        const cx = stone.cx;
+        const cy = stone.cy + 4;
+        const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, 22);
+        grad.addColorStop(0, `rgba(169, 240, 255, ${alpha.toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(169, 240, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(cx - 22, cy - 22, 44, 44);
     }
 
     _drawRecognitionTelegraph(ctx, tel) {
@@ -5961,8 +6022,22 @@ export class Game {
             });
         }
 
+        // Round 8 — Pit Turn 4. Shroud-hidden stones only render during
+        // shroud hour. Other read stones gain a faint night-glow drawn
+        // beneath the stone itself so the world reads as the constellation
+        // made physical.
+        const isShroud = this._isShroudHour();
+        const nightFactor = this._currentDayPalette().nightFactor;
         for (const stone of this.loreStones) {
-            drawables.push({ sortY: stone.sortY, draw: () => stone.draw(ctx) });
+            if (stone.shroudHidden && !isShroud) continue;
+            const wantsGlow = stone.read && nightFactor > 0.15;
+            drawables.push({
+                sortY: stone.sortY,
+                draw: () => {
+                    if (wantsGlow) this._drawNightStoneGlow(ctx, stone, nightFactor);
+                    stone.draw(ctx);
+                },
+            });
         }
         // Round 8 — Lighthouse listening tiles. Draw flat on the floor;
         // sort just above the floor so the player sprite still y-sorts
@@ -5996,7 +6071,6 @@ export class Game {
         for (const shard of (this.boneglassShards || [])) {
             drawables.push({ sortY: shard.y, draw: () => this._drawBoneglassShard(ctx, shard) });
         }
-        const nightFactor = this._currentDayPalette().nightFactor;
         for (const crystal of this.crystals) {
             drawables.push({ sortY: crystal.sortY, draw: () => crystal.draw(ctx, nightFactor) });
         }

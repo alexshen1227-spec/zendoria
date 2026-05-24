@@ -256,6 +256,16 @@ export class World {
             { id: 'crystal-drift-05', kind: 'tidestone', x: 58 * TILE + 8, y: 58 * TILE + 14 },
         ];
 
+        // Round 8 — Pit Turn 4. SHROUD HOUR HIDDEN STONE. Only interactable
+        // when the day-night cycle is in night phase (nightFactor > 0.5).
+        // game.js skips drawing + interaction when it's day. Constellation
+        // counts these in totalStones — raising the Lighthouse's "all read"
+        // gate from 69 to 72.
+        this.hiddenLoreStoneSpawns = [
+            { id: 'lore-drift-shroud-01', x: 48 * TILE + 8, y: 18 * TILE + 14, title: 'NIGHT-FACING STELE',
+              body: 'THE FIRST KEEPERS WAITED FOR DARK BEFORE SPEAKING. THEY SAID THE ISLE LISTENS LOUDER WHEN NO SUN IS WATCHING.' },
+        ];
+
         this.npcSpawns = [
             {
                 id: 'mira-tide-medic',
@@ -620,6 +630,13 @@ export class World {
                         'YOU WENT DEEP IN ONE PLACE. YOU DID NOT SPREAD YOURSELF THIN.',
                         'SOME WALK EVERY ROAD. SOME DIG TO BEDROCK. BOTH ARE LEARNING.',
                     ],
+                    // Round 8 — Pit Turn 4. Night dialog. Takes priority
+                    // over realmEarly/Mid/Late when the day-night cycle
+                    // is in shroud hour (nightFactor > 0.5).
+                    night: [
+                        'THE ISLE BREATHES DIFFERENT WHEN THE SUN IS GONE.',
+                        'LISTEN FOR THE STONES THAT WAITED FOR DARK.',
+                    ],
                 },
             },
         ];
@@ -936,6 +953,14 @@ export class World {
             { id: 'crystal-front-09', kind: 'salt', x: 28 * TILE + 8, y: 86 * TILE + 14 },
             { id: 'crystal-front-10', kind: 'rust', x: 118 * TILE + 8, y: 90 * TILE + 14 },
             { id: 'crystal-front-11', kind: 'amber', x: 82 * TILE + 8, y: 104 * TILE + 14 },
+        ];
+
+        // Round 8 — Pit Turn 4. SHROUD HOUR HIDDEN STONE for Frontier.
+        // Tucked into the burnt-plains east of the salt road; only
+        // discoverable during the night phase of the cycle.
+        this.hiddenLoreStoneSpawns = [
+            { id: 'lore-frontier-shroud-01', x: 100 * TILE + 8, y: 80 * TILE + 14, title: 'BURNT-PLAIN NIGHT STONE',
+              body: 'THE PILGRIMS WALKED THIS LINE WITH THEIR LANTERNS HOODED. THEY DID NOT WANT THE STARS TO SEE THEIR DEAD.' },
         ];
 
         this.npcSpawns = [
@@ -1488,6 +1513,12 @@ export class World {
                         'YOU WENT DEEP IN ONE PLACE. YOU DID NOT SPREAD YOURSELF THIN.',
                         'BOTH WAYS OF LEARNING ARE HONEST.',
                     ],
+                    // Round 8 — Pit Turn 4. Night dialog. Frontier in
+                    // shroud hour: the sandworm's grave breathes.
+                    night: [
+                        'THE DUNES WHISPER DIFFERENT THINGS WHEN THE SUN HAS GONE.',
+                        'EVEN THE WORM KEPT NIGHT-WATCH. SOMETHING ELSE DOES NOW.',
+                    ],
                 },
             },
         ];
@@ -1703,6 +1734,15 @@ export class World {
             { id: 'crystal-submerged-08', kind: 'tidestone', x: 22 * TILE + 8, y: 58 * TILE + 14 },
         ];
 
+        // Round 8 — Pit Turn 4. SHROUD HOUR HIDDEN STONE for Submerged.
+        // Tucked into the corner of the Tidelight Sanctum near the
+        // reflecting pool — visible only in night phase. The line is
+        // the Fifth Master speaking, briefly, finally.
+        this.hiddenLoreStoneSpawns = [
+            { id: 'lore-submerged-shroud-01', x: 9 * TILE + 8, y: 21 * TILE + 14, title: 'NIGHT MIRROR STONE',
+              body: 'I WAS GOING TO BE THE FIFTH. THEY DID NOT AGREE ON MY NAME. IN THIS HOUR, I HAVE ONE. IT IS QUIET.' },
+        ];
+
         // The Aether Staff lives in a special chest in the Vault. game.js
         // can detect this via `aetherStaffChestSpawn`. Codex's weapon
         // pickup hook should wire to this name once available.
@@ -1773,6 +1813,12 @@ export class World {
                     deepOneRealm: [
                         'YOU WENT DEEP IN ONE PLACE. THAT IS A CHOICE I RESPECT.',
                         'NOT EVERY CARTOGRAPHER WALKS EVERY ROAD.',
+                    ],
+                    // Round 8 — Pit Turn 4. Night dialog. The ruins at
+                    // shroud hour finally exhale.
+                    night: [
+                        'THE WATER IS LISTENING NOW. SHE TAUGHT IT TO.',
+                        'A STONE WOKE IN THE SANCTUM. GO READ IT BEFORE THE TIDE TURNS.',
                     ],
                 },
             },

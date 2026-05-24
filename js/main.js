@@ -1,5 +1,5 @@
-import { loadGameAssets } from './assets.js?v=20260523-r8-lh-last';
-import { Game } from './game.js?v=20260523-r8-lh-last';
+import { loadGameAssets } from './assets.js?v=20260523-r8-pit-shroud';
+import { Game } from './game.js?v=20260523-r8-pit-shroud';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {
