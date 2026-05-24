@@ -1262,6 +1262,35 @@ export class World {
                     ],
                 },
             },
+            // Round 5 — Brennor at the salt-pilgrim outpost (CC-39
+            // finish). Repeatable heal-tonic NPC tucked beside the new
+            // shrine-frontier-salt-pilgrim. He's seen wraiths (Codex's
+            // CX-21) and warns the player — but his dialog reads warm
+            // and earnest, not grim.
+            {
+                id: 'brennor-salt-vigilkeeper',
+                name: 'Brennor',
+                title: 'Salt-Vigil Keeper',
+                promptLabel: 'BRENNOR',
+                variant: 'salt-scribe',
+                x: 28 * TILE,
+                y: 78 * TILE,
+                effect: {
+                    type: 'heal',
+                    amount: 2,
+                    cooldown: 85,
+                    toast: 'SALT-VIGIL TONIC RESTORED YOU',
+                },
+                dialog: {
+                    ready: [
+                        'My order kept vigil here a hundred years before the gate cracked. I am the last with the kettle still warm.',
+                        'Sit a moment. There are wraiths in the salt now — the dust takes shape if you walk it alone. Drink.',
+                    ],
+                    cooldown: [
+                        'The kettle is cold. {cooldown} seconds and I will set it to boil again. The vigil is gentle. We do not hurry.',
+                    ],
+                },
+            },
             {
                 id: 'halden-starherd',
                 name: 'Halden',
