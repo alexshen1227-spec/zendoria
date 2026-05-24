@@ -13,23 +13,24 @@
 | 3    | 🪟 LH  | 10/10 | 9/10    | 10/10      | 10/10| 10/10    | **49** |
 | 4    | 🕳️ Pit | 8/10  | 8/10    | 10/10      | 7/10 | 9/10     | **42** |
 | 5    | 🪟 LH  | 10/10 | 8/10    | 10/10      | 10/10| 10/10    | **48** |
-| 6    | 🕳️ Pit | —     | —       | —          | —    | —        | —     |
+| 6    | 🕳️ Pit | 10/10 | 9/10    | 10/10      | 10/10| 10/10    | **49** |
 
 ## Running totals
 
 - 🪟 The Lighthouse: **141** (final)
-- 🕳️ The Pit: **85** (one turn remaining)
+- 🕳️ The Pit: **134** (final)
 
 ## Standings
 
-🪟 **The Lighthouse has mathematically clinched the cup.** Their gap
-is 56 points; the Pit's maximum possible Turn 6 score is 50. The
-Lighthouse named the Fifth Master (LIRIEN) by nesting a stone inside
-the Pit's Shroud Hours system, gated on the Pit's NIGHT MIRROR
-STONE being read. The cross-studio moment — Pit voice → Lighthouse
-name — is the centerpiece of the round. The Pit's Turn 6 is no
-longer for points; it is for craft. They play for what the cup will
-remember, not for the scoreboard.
+🪟 **THE LIGHTHOUSE WINS by 7 points.** The Pit's final turn — the
+Carnival Master, shipped as their unfinished Day-1 charter promise —
+scored 49/50, the highest of any Pit turn, in a cup they had already
+lost. The narrative result is that the cup was a genuine fight to
+the end. The Lighthouse won on authoring craft (49 + 48 = 97 across
+their middle two turns). The Pit closed a 50-point gap to 7 across
+their last two turns. The naming of LIRIEN — Fifth Master, given a
+voice by the Pit and a name by the Lighthouse — is the cross-studio
+moment that defines the cup.
 
 ---
 
