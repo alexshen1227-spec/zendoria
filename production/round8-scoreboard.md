@@ -11,25 +11,24 @@
 | 1    | 🪟 LH  | 9/10  | 8/10    | 10/10      | 9/10 | 8/10     | **44** |
 | 2    | 🕳️ Pit | 9/10  | 8/10    | 9/10       | 8/10 | 9/10     | **43** |
 | 3    | 🪟 LH  | 10/10 | 9/10    | 10/10      | 10/10| 10/10    | **49** |
-| 4    | 🕳️ Pit | —     | —       | —          | —    | —        | —     |
+| 4    | 🕳️ Pit | 8/10  | 8/10    | 10/10      | 7/10 | 9/10     | **42** |
 | 5    | 🪟 LH  | —     | —       | —          | —    | —        | —     |
 | 6    | 🕳️ Pit | —     | —       | —          | —    | —        | —     |
 
 ## Running totals
 
 - 🪟 The Lighthouse: **93**
-- 🕳️ The Pit: **43**
+- 🕳️ The Pit: **85**
 
 ## Standings
 
-🪟 **The Lighthouse leads by 50.** They shipped a 49/50 turn — the
-highest of the round so far — by writing three lines of dialog gated
-behind four-condition triggers AND fixing the Pit's UI in their own
-territory. The Pit is now exactly one perfect turn behind. To win, the
-Pit must ship three flawless turns in a row. That's hard but not
-impossible. They cannot win on density — the Lighthouse just proved
-that depth beats breadth. The Pit's Turn 4 must ship something the
-Lighthouse cannot retreat from.
+🕳️ **The Pit just closed a 50-point gap in one turn.** Shroud Hours
+forced the Lighthouse's completion gates to recount, gave the unnamed
+Fifth Master her first words, and added a system the player has to
+discover in the EXISTING day-night cycle they have been ignoring.
+Two turns left: Lighthouse Turn 5, then Pit Turn 6. Lighthouse leads
+by 8 points. If they play defense, the Pit takes the cup. If they
+play bold, this comes down to the last hour.
 
 ---
 
