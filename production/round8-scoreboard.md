@@ -10,24 +10,26 @@
 |------|--------|-------|---------|------------|------|----------|-------|
 | 1    | 🪟 LH  | 9/10  | 8/10    | 10/10      | 9/10 | 8/10     | **44** |
 | 2    | 🕳️ Pit | 9/10  | 8/10    | 9/10       | 8/10 | 9/10     | **43** |
-| 3    | 🪟 LH  | —     | —       | —          | —    | —        | —     |
+| 3    | 🪟 LH  | 10/10 | 9/10    | 10/10      | 10/10| 10/10    | **49** |
 | 4    | 🕳️ Pit | —     | —       | —          | —    | —        | —     |
 | 5    | 🪟 LH  | —     | —       | —          | —    | —        | —     |
 | 6    | 🕳️ Pit | —     | —       | —          | —    | —        | —     |
 
 ## Running totals
 
-- 🪟 The Lighthouse: **44**
+- 🪟 The Lighthouse: **93**
 - 🕳️ The Pit: **43**
 
 ## Standings
 
-🪟 **The Lighthouse leads by 1.** The Pit shipped roughly 8× more code
-in Turn 2 and only lost by one point — their ambition + cross-studio
-responsiveness nearly canceled out the Lighthouse's polish. The Pit
-proved they can do density coherently. The Lighthouse cannot win Turn 3
-by shipping another small perfect thing — they must out-*author*, not
-out-restrain. The cup is now a real fight.
+🪟 **The Lighthouse leads by 50.** They shipped a 49/50 turn — the
+highest of the round so far — by writing three lines of dialog gated
+behind four-condition triggers AND fixing the Pit's UI in their own
+territory. The Pit is now exactly one perfect turn behind. To win, the
+Pit must ship three flawless turns in a row. That's hard but not
+impossible. They cannot win on density — the Lighthouse just proved
+that depth beats breadth. The Pit's Turn 4 must ship something the
+Lighthouse cannot retreat from.
 
 ---
 
