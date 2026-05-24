@@ -2,7 +2,7 @@ import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260
 import { Input } from './input.js?v=20260418-polish-pass2';
 import { Player } from './player.js?v=20260525-r6-player-revert';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
-import { World } from './world.js?v=20260524-r8-lh-fifth';
+import { World } from './world.js?v=20260524-r8-pit-carnival';
 import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260523-r8-lh-hour';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260524-r5-weapons';
 import { Boat } from './boat.js?v=20260418-polish-pass2';
@@ -2956,6 +2956,28 @@ export class Game {
             } else {
                 chosen = spec.realmEarly || ['I AM ARWEN. I MAP THE PATHS BETWEEN VOICES.'];
             }
+            return this._formatNpcDialogLines(chosen, npc).flatMap((body) => (
+                this._paginateNpcDialogBody(body).map((pageBody) => ({
+                    speaker: npc.name,
+                    title: npc.title,
+                    body: pageBody,
+                    accent: npc.accent,
+                    portrait: npc.portraitFrame,
+                }))
+            ));
+        }
+
+        // Round 8 — Pit Turn 6 (final word). THE CARNIVAL MASTER.
+        // She cycles through three "card" fortunes on repeated visits,
+        // then a farewell. Each card has its own dialog entry that
+        // contains the fortune AND the immediate retraction (since
+        // she's a fortune-teller who lies). The selector picks by
+        // visit count modulo 4.
+        if (npc.id === 'carnival-master-fortune') {
+            const cardOrder = ['card_tide', 'card_stone', 'card_echo', 'farewell'];
+            const visits = npc.visits || 0;
+            const key = visits === 0 ? 'greeting' : cardOrder[(visits - 1) % cardOrder.length];
+            const chosen = spec[key] || spec.greeting || lines;
             return this._formatNpcDialogLines(chosen, npc).flatMap((body) => (
                 this._paginateNpcDialogBody(body).map((pageBody) => ({
                     speaker: npc.name,

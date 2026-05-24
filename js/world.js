@@ -1521,6 +1521,49 @@ export class World {
                     ],
                 },
             },
+            // Round 8 — Pit Turn 6 (final word). THE CARNIVAL MASTER.
+            // A fortune-teller who LIES. Lives at an unlikely spot in
+            // Frontier — the easternmost wastes. The player picks one
+            // of three "cards" by visiting her multiple times; each
+            // fortune is in-character mischief. The player who has
+            // done everything in the game can detect the lies. The
+            // player who hasn't will take them at face value. Both
+            // outcomes are correct. The line "THIS IS NOT ADVICE"
+            // is her contract — she warns you, and you keep going.
+            {
+                id: 'carnival-master-fortune',
+                name: 'The Carnival Master',
+                title: 'Fortune-Teller (Lies for Free)',
+                promptLabel: 'CARNIVAL MASTER',
+                variant: 'lantern-keeper',
+                x: 162 * TILE,
+                y: 92 * TILE,
+                effect: null,
+                dialog: {
+                    // Custom card system — game.js _buildNpcDialogPages
+                    // cycles through these on repeated interaction.
+                    greeting: [
+                        'STEP CLOSER. PICK A CARD. ANY CARD. THE PILE IS LYING TO YOU AND SO AM I.',
+                        'THIS IS NOT ADVICE. THIS IS A FORTUNE. PICK AGAIN IF YOU WANT ANOTHER.',
+                    ],
+                    card_tide: [
+                        'THE TIDE CARD. THE FOURTH MASTER IS WAKING UP. SHE LIKES YOU. YOU SHOULD GO BACK.',
+                        'I LIED. SHE IS DEAD AND YOU KILLED HER. THE TIDE IS QUIET. THE FORTUNE WAS WRONG. THANK YOU FOR PLAYING.',
+                    ],
+                    card_stone: [
+                        'THE STONE CARD. LIRIEN IS WAITING IN THE EAST. PALE HAIR. CARRYING A LANTERN.',
+                        'I LIED AGAIN. SHE WAS NEVER BORN. THE EAST IS EMPTY. I HOPE THE LIE WAS PRETTY.',
+                    ],
+                    card_echo: [
+                        'THE ECHO CARD. A FIFTH BOSS WAITS UNDER THE DESERT. IT IS BIGGER THAN THE WORM.',
+                        'I LIED. THERE IS NO FIFTH BOSS. THERE WAS ONLY EVER FOUR. THE WORLD IS NOT BIGGER. THIS IS WHAT IT IS.',
+                    ],
+                    farewell: [
+                        'YOU CAUGHT ME EACH TIME. GOOD. SOME PLAYERS DO NOT.',
+                        'KEEP WALKING. THE WORLD KEPT ITS PROMISES. I JUST DID NOT KEEP MINE.',
+                    ],
+                },
+            },
         ];
 
         this.mapMarkers = [
