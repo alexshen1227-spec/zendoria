@@ -292,7 +292,17 @@ export class Game {
             });
         }
 
-        this.titleMenuIndex = 0;
+        // Round 5 (CC-57) — if a save exists, default the title cursor
+        // to LOAD GAME instead of NEW GAME so returning players don't
+        // have to navigate. New players still see NEW GAME highlighted.
+        // The titleMenuItems order is [new-game, load, options, exit],
+        // so index 1 is LOAD. Reads localStorage directly to avoid
+        // calling _readSaveData() before saveKey property fully wires.
+        let initialTitleIndex = 0;
+        try {
+            if (localStorage.getItem(this.saveKey)) initialTitleIndex = 1;
+        } catch (_) { /* no-op */ }
+        this.titleMenuIndex = initialTitleIndex;
         this.titleDialog = null;
         this.titleOptionIndex = 0;
         this.pauseMenuIndex = 0;
