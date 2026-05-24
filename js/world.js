@@ -160,6 +160,12 @@ export class World {
             lighthouse: { x: 78 * TILE + 8, y: 46 * TILE + 8, label: 'DRIFT LANTERN' },
             southCamp: { x: 48 * TILE + 8, y: 60 * TILE + 8, label: 'TIDEBREAK CAMP' },
             wreck: { x: 86 * TILE + 8, y: 36 * TILE + 8, label: 'NORTHWIND WRECK' },
+            // Round 5 — North Cove (CC-38) + Memorial Alcove (CC-42).
+            // These read as small named destinations on the fullscreen
+            // map without requiring new terrain — they sit on existing
+            // procedural tiles and act as story anchors.
+            northCove: { x: 18 * TILE + 8, y: 14 * TILE + 8, label: 'NORTH COVE' },
+            memorial: { x: 26 * TILE + 8, y: 40 * TILE + 8, label: 'KEEPERS ALCOVE' },
         };
 
         this.fixedEnemySpawns = [
@@ -573,6 +579,8 @@ export class World {
             { type: 'lighthouse', x: this.landmarks.lighthouse.x, y: this.landmarks.lighthouse.y, label: this.landmarks.lighthouse.label },
             { type: 'camp', x: this.landmarks.southCamp.x, y: this.landmarks.southCamp.y, label: this.landmarks.southCamp.label },
             { type: 'wreck', x: this.landmarks.wreck.x, y: this.landmarks.wreck.y, label: this.landmarks.wreck.label },
+            { type: 'camp', x: this.landmarks.northCove.x, y: this.landmarks.northCove.y, label: this.landmarks.northCove.label },
+            { type: 'stones', x: this.landmarks.memorial.x, y: this.landmarks.memorial.y, label: this.landmarks.memorial.label },
         ];
     }
 
@@ -689,6 +697,11 @@ export class World {
             brokenArch: { x: 135 * TILE + 8, y: 95 * TILE + 8, label: 'BROKEN ARCH' },
             tidereach: { x: 120 * TILE + 8, y: 108 * TILE + 8, label: 'TIDEREACH LAGOON' },
             tideGate: { x: 63 * TILE + 8, y: 76 * TILE + 8, label: 'TIDE GATE' },
+            // Round 5 — Salt-pilgrim outpost site (CC-39) and pearl bed
+            // mark for Tidereach (CC-40). Both already have shrines
+            // shipped above; landmarks give them names on the map.
+            saltPilgrim: { x: 26 * TILE + 8, y: 80 * TILE + 8, label: 'PILGRIM OUTPOST' },
+            pearlBed: { x: 122 * TILE + 8, y: 116 * TILE + 8, label: 'PEARL BED' },
         };
 
         this.fixedEnemySpawns = [
@@ -1307,6 +1320,8 @@ export class World {
             { type: 'ruins', x: this.landmarks.brokenArch.x, y: this.landmarks.brokenArch.y, label: this.landmarks.brokenArch.label },
             { type: 'tropics', x: this.landmarks.tidereach.x, y: this.landmarks.tidereach.y, label: this.landmarks.tidereach.label },
             { type: 'portal', x: this.landmarks.tideGate.x, y: this.landmarks.tideGate.y, label: this.landmarks.tideGate.label },
+            { type: 'stones', x: this.landmarks.saltPilgrim.x, y: this.landmarks.saltPilgrim.y, label: this.landmarks.saltPilgrim.label },
+            { type: 'tropics', x: this.landmarks.pearlBed.x, y: this.landmarks.pearlBed.y, label: this.landmarks.pearlBed.label },
         ];
     }
 
