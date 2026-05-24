@@ -2,7 +2,7 @@ import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260
 import { Input } from './input.js?v=20260418-polish-pass2';
 import { Player } from './player.js?v=20260525-r6-player-revert';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
-import { World } from './world.js?v=20260523-r8-pit-stars';
+import { World } from './world.js?v=20260523-r8-lh-last';
 import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260523-r8-lh-hour';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260524-r5-weapons';
 import { Boat } from './boat.js?v=20260418-polish-pass2';
@@ -742,6 +742,13 @@ export class Game {
         this.constellationOpen = false;
         this.constellationFocus = 0;
         this.constellationOpenedOnce = false;
+        // Round 8 — Lighthouse Turn 3. "The Last Stone." When the player
+        // has done everything (all stones read + Tidewarden defeated +
+        // constellation opened), rereading the WEATHERED STELE (the first
+        // lore stone in Driftmere) one more time shows a NEW body — a
+        // one-time acknowledgement by the Isle. After it's seen, this
+        // flag flips and subsequent reads revert to the original.
+        this.lastStoneEchoed = false;
         this.sandwormBoss = null;
         this.bossState = 'none';
         this.bossTriggerTimer = 0;
@@ -2120,6 +2127,8 @@ export class Game {
         // Round 8 — Tidewarden recognition flag. Older saves treat this as
         // false (the still room didn't exist when they saved).
         this.tidewardenEcho = !!save.tidewardenEcho;
+        this.constellationOpenedOnce = !!save.constellationOpenedOnce;
+        this.lastStoneEchoed = !!save.lastStoneEchoed;
         this.goliathsUnlocked = this.hasLevelUpAbility;
         this.goliathUnlockTimer = 0;
         this.realmStates = {};
@@ -2932,10 +2941,27 @@ export class Game {
         // player's listening progress and is final after the Tidewarden
         // falls. Her schema doesn't use the standard ready/repeat shape
         // so we resolve it explicitly before the generic effect branches.
+        // Lighthouse Turn 3 adds a SECRET 5th state behind 4 simultaneous
+        // conditions — the hardest dialog gate in the game.
         if (npc.id === 'vess-quiet-keeper') {
             const heard = (this.listeningTiles || []).filter((t) => t.read).length;
             const total = (this.listeningTiles || []).length || 3;
-            if (this.bossDefeated?.tidewarden) {
+            // Secret 5th line — all of: echo + constellation opened + all
+            // stones read + Tidewarden defeated. Takes priority over
+            // after_warden so a player who hits the full sequence sees
+            // Vess's deepest line.
+            const arwenTotals = this._computeArwenReadTotals();
+            const allRead = arwenTotals.totalStones > 0
+                && arwenTotals.totalRead >= arwenTotals.totalStones;
+            if (
+                spec.secret &&
+                this.tidewardenEcho &&
+                this.constellationOpenedOnce &&
+                allRead &&
+                this.bossDefeated?.tidewarden
+            ) {
+                lines = spec.secret;
+            } else if (this.bossDefeated?.tidewarden) {
                 lines = spec.after_warden || spec.all_heard || spec.greeting || lines;
             } else if (heard >= total) {
                 lines = spec.all_heard || spec.midway || spec.greeting || lines;
@@ -3795,25 +3821,55 @@ export class Game {
 
     _activateLoreStone(stone) {
         const wasNew = !stone.read;
+        // Round 8 — Lighthouse Turn 3. THE LAST STONE. When the player
+        // has done everything in the game, rereading the WEATHERED STELE
+        // shows a new line once. Set before the readout so the new body
+        // ships in this same activation. Saves immediately so the moment
+        // can't be replayed by reloading.
+        let usedReread = false;
+        if (
+            !this.lastStoneEchoed &&
+            stone.id === 'lore-driftmere-01' &&
+            this.bossDefeated?.tidewarden &&
+            this.constellationOpenedOnce
+        ) {
+            const totals = this._computeArwenReadTotals();
+            if (totals.totalStones > 0 && totals.totalRead >= totals.totalStones) {
+                usedReread = true;
+                this.lastStoneEchoed = true;
+                this.activeLoreReadout = {
+                    title: 'WEATHERED STELE  (ECHOED)',
+                    body: 'YOU HAVE WALKED WHERE THE KEEPERS WALKED. YOU HAVE READ WHAT THEY NEEDED REMEMBERED. THE ISLE THANKS YOU.',
+                    timer: 9.0,
+                };
+                // Soft, warm chime — slightly longer than a regular lore beep
+                this._playBeep(440, 0.22, 'sine', 0.06);
+                this._playBeep(660, 0.30, 'sine', 0.05);
+                this._playBeep(880, 0.42, 'sine', 0.04);
+                this._saveGame();
+            }
+        }
+
         if (wasNew) {
             stone.setRead(true);
             if (this.hasLevelUpAbility) this._awardXp(15, stone.cx, stone.cy - 10);
             this._playBeep(680, 0.1, 'triangle', 0.12);
             this._playBeep(980, 0.16, 'sine', 0.09);
-        } else {
+        } else if (!usedReread) {
             this._playBeep(520, 0.06, 'square', 0.08);
         }
-        this.activeLoreReadout = {
-            title: stone.title,
-            body: stone.body,
-            timer: 5.0,
-        };
+        if (!usedReread) {
+            this.activeLoreReadout = {
+                title: stone.title,
+                body: stone.body,
+                timer: 5.0,
+            };
+        }
         // Round 8 — Pit Turn 2. The very first stone the player reads
         // surfaces the existence of the Constellation screen. One-time
         // hint, gated on never-opened-before. Quiet — does not interrupt
         // the lore readout, just trails it.
         if (wasNew && !this.constellationOpenedOnce && this._computeArwenReadTotals().totalRead === 1) {
-            // Set after the lore readout fades — small delay via objectiveTimer slot
             this.toast = 'T  VIEW THE CONSTELLATION';
             this.toastTimer = 3.2;
         }
@@ -4082,7 +4138,9 @@ export class Game {
         // Place focus on the first read stone (or first stone if none read).
         const firstRead = this._constellationStones.findIndex(s => s.read);
         this.constellationFocus = firstRead >= 0 ? firstRead : 0;
+        const wasFirstOpen = !this.constellationOpenedOnce;
         this.constellationOpenedOnce = true;
+        if (wasFirstOpen) this._saveGame();
         this._playBeep(720, 0.10, 'triangle', 0.12);
         this._playBeep(900, 0.14, 'sine', 0.08);
     }
@@ -4124,7 +4182,7 @@ export class Game {
         const seenIds = new Set();
         // Current realm — live data (has body, group inference).
         for (const s of (this.loreStones || [])) {
-            const group = this._loreGroup(s.title, s.body);
+            const group = this._loreGroup(s.title, s.body, s.id);
             stones.push({
                 id: s.id, title: s.title, body: s.body,
                 realmId: cur, read: !!s.read, group,
@@ -4141,7 +4199,7 @@ export class Game {
             for (let i = 0; i < summary.length; i++) {
                 const def = summary[i];
                 if (!def || seenIds.has(def.id)) continue;
-                const group = this._loreGroup(def.title, '');
+                const group = this._loreGroup(def.title, '', def.id);
                 stones.push({
                     id: def.id, title: def.title, body: '',
                     realmId, read: !!(reads && reads[i]), group,
@@ -4152,10 +4210,61 @@ export class Game {
         return stones;
     }
 
+    // Round 8 — Lighthouse Turn 3. Cadran Quill's curated lore-stone
+    // group assignments. Replaces the loose keyword heuristic for stones
+    // whose title alone doesn't reveal their thematic home. Stones not
+    // in this map fall back to the keyword matcher below.
+    static get LORE_GROUP_OVERRIDES() {
+        return {
+            // Driftmere
+            'lore-driftmere-01': 'keepers', 'lore-driftmere-02': 'memory',
+            'lore-driftmere-03': 'memory',  'lore-driftmere-04': 'memory',
+            'lore-driftmere-05': 'memory',  'lore-driftmere-06': 'keepers',
+            'lore-driftmere-07': 'keepers', 'lore-driftmere-08': 'memory',
+            'lore-driftmere-09': 'aether',  'lore-driftmere-10': 'keepers',
+            'lore-driftmere-11': 'masters', 'lore-driftmere-12': 'aether',
+            'lore-driftmere-13': 'memory',  'lore-driftmere-14': 'aether',
+            'lore-driftmere-15': 'keepers', 'lore-driftmere-16': 'memory',
+            'lore-driftmere-17': 'memory',  'lore-driftmere-18': 'keepers',
+            'lore-driftmere-19': 'memory',  'lore-driftmere-20': 'memory',
+            // Frontier
+            'lore-frontier-01': 'memory',   'lore-frontier-02': 'memory',
+            'lore-frontier-03': 'memory',   'lore-frontier-04': 'memory',
+            'lore-frontier-05': 'memory',   'lore-frontier-06': 'memory',
+            'lore-frontier-07': 'memory',   'lore-frontier-08': 'memory',
+            'lore-frontier-09': 'memory',   'lore-frontier-10': 'memory',
+            'lore-frontier-11': 'memory',   'lore-frontier-12': 'memory',
+            'lore-frontier-13': 'wardens',  'lore-frontier-14': 'memory',
+            'lore-frontier-15': 'wardens',  'lore-frontier-16': 'memory',
+            'lore-frontier-17': 'wardens',  'lore-frontier-18': 'wardens',
+            'lore-frontier-19': 'masters',  'lore-frontier-20': 'wardens',
+            'lore-frontier-21': 'memory',   'lore-frontier-22': 'wardens',
+            'lore-frontier-23': 'memory',   'lore-frontier-24': 'masters',
+            'lore-frontier-25': 'memory',   'lore-frontier-26': 'masters',
+            'lore-frontier-27': 'aether',   'lore-frontier-28': 'masters',
+            'lore-frontier-29': 'memory',   'lore-frontier-30': 'aether',
+            'lore-frontier-31': 'memory',
+            // Submerged
+            'lore-submerged-01': 'masters', 'lore-submerged-02': 'wardens',
+            'lore-submerged-03': 'aether',  'lore-submerged-04': 'aether',
+            'lore-submerged-05': 'keepers', 'lore-submerged-06': 'masters',
+            'lore-submerged-07': 'masters', 'lore-submerged-08': 'aether',
+            'lore-submerged-09': 'masters', 'lore-submerged-10': 'memory',
+            'lore-submerged-11': 'masters', 'lore-submerged-12': 'masters',
+            'lore-submerged-13': 'masters', 'lore-submerged-14': 'keepers',
+            'lore-submerged-15': 'memory',  'lore-submerged-16': 'memory',
+            'lore-submerged-17': 'memory',  'lore-submerged-18': 'keepers',
+        };
+    }
+
     // Keyword-based thematic grouping. 5 groups: aether, masters, wardens,
     // keepers, memory. Each stone lands in exactly one group via a priority
-    // search of its title (then body, for stones that have it).
-    _loreGroup(title, body = '') {
+    // search of its title (then body, for stones that have it). When the
+    // stone id is known and present in LORE_GROUP_OVERRIDES, the explicit
+    // assignment from Cadran's curation takes priority over the heuristic.
+    _loreGroup(title, body = '', stoneId = '') {
+        const overrides = Game.LORE_GROUP_OVERRIDES;
+        if (stoneId && overrides[stoneId]) return overrides[stoneId];
         const text = `${title || ''} ${body || ''}`.toUpperCase();
         if (text.includes('AETHER') || text.includes('STAR') || text.includes('CIRCUIT')) return 'aether';
         if (text.includes('MASTER') || text.includes('SHARDWING') || text.includes('STAFFBEARER')) return 'masters';
@@ -8207,6 +8316,14 @@ export class Game {
             // Modifies Phase-2 volley telegraph subtly. Per-tile read
             // state lives in realmStates[submerged].listenedMemoryIds.
             tidewardenEcho: !!this.tidewardenEcho,
+            // Round 8 — Pit Turn 2. Constellation discovery flag (one-time
+            // hint suppression after the screen has been opened once).
+            // Lighthouse Turn 3 also gates The Last Stone reread on this.
+            constellationOpenedOnce: !!this.constellationOpenedOnce,
+            // Round 8 — Lighthouse Turn 3. The Last Stone reread has been
+            // shown once; subsequent reads of WEATHERED STELE revert to
+            // the original body.
+            lastStoneEchoed: !!this.lastStoneEchoed,
             enemyKillCounts: this._normalizeEnemyKillCounts(this.enemyKillCounts),
             gameTime: this.gameTime,
             dayCycleTime: this.dayCycleTime,

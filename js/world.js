@@ -1801,6 +1801,14 @@ export class World {
                     after_warden: [
                         'THE WATER IS QUIET NOW. SHE SANG SO WE COULD HEAR AGAIN.',
                     ],
+                    // Round 8 — Lighthouse Turn 3. Vess's secret 5th
+                    // state: fires only when tidewardenEcho &&
+                    // constellationOpenedOnce && all-lore-stones-read &&
+                    // bossDefeated.tidewarden. Hardest condition in the
+                    // game. The line is Marin Hollow's.
+                    secret: [
+                        'YOU HAVE HEARD WHAT SHE HEARD. THE SILENCE WAS NEVER EMPTY.',
+                    ],
                 },
             },
         ];
