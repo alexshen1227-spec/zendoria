@@ -3611,6 +3611,40 @@ export class Game {
     }
 
     _openElaraDialog() {
+        // Round 5 (CC-11) — post-ending branch. Once the Tidewarden has
+        // fallen, Elara has 3 new lines acknowledging the player has
+        // changed. Rendered through the text-page path (no new art
+        // required); the pre-rendered elaraDialog2 image is reused for
+        // the portrait. Triggers ONLY when bossDefeated.tidewarden.
+        if (this.bossDefeated && this.bossDefeated.tidewarden && this.hasTalkedToElara) {
+            const portrait = this.assets.elaraDialog2 || this.assets.elaraDialog1 || null;
+            const accent = '#8effec';
+            const lines = [
+                'YOU CAME BACK. I COUNTED THE TIDES UNTIL YOU DID.',
+                'I CAN SEE THE WARDEN ON YOU. NOT THE WOUND. THE WAY YOU CARRY THE WEIGHT OF HER. WE WILL SIT WITH IT TOGETHER, ONE DAY.',
+                'STARFALL CAMP IS STILL HERE. THE FIRE IS STILL WARM. WALK SOFTER NOW. THE WORLD HAS YOU AND IT KNOWS.',
+            ];
+            const pages = lines.flatMap((body) => (
+                this._paginateNpcDialogBody(body).map((pageBody) => ({
+                    speaker: 'ELARA',
+                    title: 'KEEPER OF STARFALL',
+                    body: pageBody,
+                    accent,
+                    portrait,
+                }))
+            ));
+            this.dialog = {
+                kind: 'elara-post-ending',
+                pages,
+                index: 0,
+                soundTimer: DIALOG_SOUND_DURATION,
+                grantMapAfter: -1,
+            };
+            if (this.input) this.input.pressed = {};
+            this._playBeep(620, 0.08, 'triangle', 0.12);
+            this._startTextSound();
+            return;
+        }
         // First talk: show dialog 1, grant map, show dialog 2. Later: show only dialog 2.
         const images = this.hasTalkedToElara
             ? [this.assets.elaraDialog2]
