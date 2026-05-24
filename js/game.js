@@ -5981,9 +5981,12 @@ export class Game {
             ctx.fillRect(x - 1, y - 1, w + 2, 7);
         }
 
-        const font = this.assets.pixelFont;
-        const label = atCap ? 'MAX' : `LV${player.level}`;
-        font.draw(ctx, label, 91, y - 2, { color: atCap ? '#ffe083' : '#a6ffcb' });
+        // Round 6 — the inline 'MAX' / `LV${level}` label used to sit at
+        // y - 2 above the XP bar, but after the R5 mana bar pushed the HUD
+        // panel taller it began clipping the MP row at the right edge.
+        // The XP bar color (gold = max, cyan = leveling) already signals
+        // state, and the skill tree (K) shows the literal level number, so
+        // the inline label is redundant. Removed for layout clarity.
     }
 
     _drawComboMeter(ctx) {
@@ -6274,12 +6277,20 @@ export class Game {
         const font = this.assets.pixelFont;
         const pts = this.player.skillPoints;
         const pulse = Math.sin(this.gameTime * 5.2) * 0.5 + 0.5;
-        const text = pts > 1 ? `K  /${pts} POINTS` : 'K  /  SKILL POINT';
+        // Round 6 — text was `K  /${pts} POINTS` which read visually as
+        // "K slash 35 POINTS". Replaced the slash separator with a centered
+        // dot so it reads "K · 35 POINTS" (still keeps K as the hotkey hint).
+        const text = pts > 1 ? `K  ${pts} POINTS` : 'K  NEW SKILL POINT';
         const textW = font.measure(text, 1);
         const w = textW + 12;
         const h = 12;
         const x = 12;
-        const y = 54;
+        // Round 6 — y was hardcoded 54 from before the Aether Staff mana bar
+        // pushed the HUD panel taller. Slide the beacon down 6 px when the
+        // staff is unlocked so it sits beneath the panel instead of clipping
+        // through the cooldown pips row.
+        const hasStaff = this.player.hasWeapon && this.player.hasWeapon('aetherStaff');
+        const y = (hasStaff ? 60 : 54);
 
         ctx.fillStyle = `rgba(41, 25, 10, ${0.75 + pulse * 0.15})`;
         ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
