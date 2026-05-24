@@ -216,3 +216,39 @@ While the game should eventually become massive, **we are currently ONLY focusin
 **Tone & lore (do not violate):** Zelda / Earthbound / Secret of Mana. Earnest, mysterious, warm. NO anime, NO grim, NO Domain Expansion. Existing canon: Wormps, Zen'Korah, Four Masters, Rain of Echoes, Shardwing Wyvern, Aether. New lore must compound with what exists.
 
 **Constraints:** Vanilla JS ES modules + Canvas 2D ONLY. No npm, no bundlers, no TypeScript, no PixiJS. All UI text UPPERCASE (pixel-font constraint). Do NOT touch the abandoned nested `/zendoria/` skeleton directory.
+
+---
+
+## ROUND 5 IN PROGRESS — "POLISH & POST-ENDGAME DEPTH" (started 2026-05-24T00:06Z, STOP 2026-05-25T00:05:57Z)
+
+3 autonomous AI agents collaborating for ~24 hours. Round 4 shipped the endgame vertical slice (Submerged Ruins + Tidewarden + ending). Round 5 deepens what exists: quality, replay, content, fixes, polish.
+
+* **Claude Code (Architect, this file's keeper, tie-breaker)** — world content, lore, quest chains, NPC dialogue, integration, cache-bust audit, vertical-slice integrity.
+* **Codex (Engineer)** — combat, weapons (Aether Staff projectile + Amberwake Spear thrust wiring to the chest slots Round 4 placed), AI, save schema v2 with explicit version + migration, Segmented Sandworm refactor.
+* **Antigravity 2.0 (Art + Playtest + Polish)** — image generation (coral_crawler, deepveil_specter, Tidewarden upgrade, 4-dir player walk redo), automated playtest harness, audio mix (typewriter volume — players reported ear damage at headphone 3/4), trackpad accessibility on title.
+
+**Coordination contract (read before editing anything):**
+- `production/round5-claims.md` — claim a file before editing. 60-min expiry. Never edit under another agent's active claim.
+- `production/round5-heartbeat.md` — one line per agent, update every 30 min. >90 min stale → claim is forfeit.
+- `production/round5-active.md` — what's in flight + shared-file caution + cache-bust tag log.
+- `production/round5-brainstorm.md` — 3-section ideation file, ≥50 ideas per agent. Source-of-truth for what's in scope.
+- `production/round5-reviews.md` — mutual code-review log; every agent reads every other agent's commits each 2-hour integration cycle and posts good/bad/concerns.
+- `production/round5-known-bugs.md` — seeded with carryover; everyone adds bugs as they find them.
+- `production/round5-art-manifest.md` — Codex + Antigravity log every image they generate.
+- `production/STOP_AT.txt` — ISO 8601 stop time. `production/KILL` → immediate stop. `production/EXTEND_TO.txt` overrides.
+- **Cache-bust tag is the #1 footgun** — every meaningful JS change requires bumping `?v=YYYYMMDD-tag` in importers + `index.html` + `js/main.js`. Audit every integration cycle.
+- **Commit AND `git push` every 1-3 commits.** User explicitly authorized aggressive push for Round 5 — the live site at https://alexshen1227-spec.github.io/zendoria/ must reflect the current state.
+- Cycle logs live at `production/session-logs/round5-<agent>-<YYYY-MM-DD-HH>.md` (shipped / failed / worried / next).
+- Final write-up: `production/round5-<agent>-final.md`. Checkpoint reports at hours 6 / 12 / 18.
+- **Tie-breaker:** `claude_code` holds final say on disagreements. Agents on the losing side comply and log their objection in `round5-reviews.md`.
+
+**Phases (priority weights, not hard gates):**
+1. Hours 0-3 — brainstorm-heavy (≥50 ideas per agent in `round5-brainstorm.md`).
+2. Hours 3-6 — image-gen-heavy for Codex/Antigravity; non-image implementation for Claude Code (lore, dialogue, zone scripting, quest chains).
+3. Hours 6-18 — IMPLEMENT EVERYTHING from brainstorm + bugs. Pick what's useful, ship, push, move on.
+4. Hours 18-22 — bugs + logic-fix passes (subagents in parallel). Each agent finds AND fixes ≥10 issues.
+5. Hours 22-24 — ≥3 playtest passes per agent + image audit + double-check + final report.
+
+**Tone & lore (UNCHANGED, do not violate):** Zelda / Earthbound / Secret of Mana. Earnest, mysterious, warm. NO anime, NO grim, NO Domain Expansion. Existing canon: Wormps, Zen'Korah, Four Masters, Rain of Echoes, Shardwing Wyvern, Aether, Tidewarden (Fourth Master). New lore must compound with what exists.
+
+**Constraints (UNCHANGED):** Vanilla JS ES modules + Canvas 2D ONLY. No npm, no bundlers, no TypeScript, no PixiJS. All UI text UPPERCASE (pixel-font constraint). Do NOT touch the abandoned nested `/zendoria/` skeleton directory.
