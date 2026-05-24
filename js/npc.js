@@ -49,11 +49,19 @@ class BaseNpcActor {
     }
 
     getCollider() {
+        // Round 5 — known-bug #8 (Qira collider). The default 6 px tall
+        // foot-stub let the player walk through the NPC's torso/head, which
+        // broke the feeling that the NPC actually occupies space — most
+        // noticeable on the taller salt-scribe variants. Bumping the
+        // collider to ~38% of the sprite height (clamped >= 12) keeps a
+        // forgiving step-around at the corners while making contact feel
+        // physical. Foot anchor still aligned to the sprite bottom.
+        const bodyH = Math.max(12, Math.min(this.h - 4, Math.round(this.h * 0.38)));
         return {
             x: Math.round(this.x + this.colliderInsetX),
-            y: Math.round(this.y + this.h - this.colliderH - 2),
+            y: Math.round(this.y + this.h - bodyH - 2),
             w: Math.max(6, this.w - this.colliderInsetX * 2),
-            h: this.colliderH,
+            h: bodyH,
         };
     }
 

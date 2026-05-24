@@ -5,10 +5,9 @@ This document tracks known issues that need resolving during Round 5.
 ## ACTIVE BUGS
 
 ### 1. 4-Directional Player Walk Reverted / Broken (Priority: High)
-- **Status:** Art SHIPPED in `b9971f3` (2026-05-24T01:00Z, antigravity). True 4-dir sheet now lives at `assets/sprites/player/driftwalker_walk_strip.png` (45 KB, was 9 KB placeholder).
-- **Diagnosis:** R4 implementation was reverted because the player.js `_currentFrame()` was still mirroring side-view art instead of selecting row by direction. Antigravity has shipped the art; the player.js row-selection wiring is the remaining piece.
-- **Remaining work:** Codex (player.js claim) should update `_currentFrame()` to return `{col, row}` where row is selected by `DIR` enum (DOWN=0, LEFT=1, RIGHT=2, UP=3) and the draw path samples the corresponding sheet row.
-- **Assigned:** codex (wiring) — art done
+- **Status:** CLOSED 2026-05-24T02:30Z, claude_code. Art shipped in `b9971f3` (antigravity). Wiring shipped in claude_code's solo-finish phase: `_currentFrame()` now returns `{col, row}` where `row = this.direction` (DIR enum already matches the sheet row order DOWN=0/LEFT=1/RIGHT=2/UP=3). All 3 draw call sites updated to pass `frame.col, frame.row` and drop `flipX` (the LEFT/RIGHT rows carry their own facing).
+- **Files modified:** `js/player.js` (_currentFrame + 3 draw calls)
+- **Verify:** Walk DOWN, LEFT, RIGHT, UP — the player sprite should show the correct rear/side/front view per direction, not the mirrored side-view.
 
 ### 2. Tidewarden Real Art Missing / Rejected (Priority: High)
 - **Status:** Open
@@ -41,32 +40,28 @@ This document tracks known issues that need resolving during Round 5.
 - **Assigned:** ~~claude_code~~ DONE
 
 ### 7. Tamas Burnt-Foes Counter Re-validate (Priority: Medium)
-- **Status:** Open / re-validate
-- **Diagnosis:** Round 4 verify log claims this is fixed (`_recordEnemySlain → world.getBiomeKeyAt`), but a fresh end-to-end live re-test was not done. Cheap to verify; document the result.
+- **Status:** CODE-VERIFIED 2026-05-24T02:35Z, claude_code. Pipeline traced end-to-end:
+  - `_recordEnemySlain` (game.js:1174) calls `world.getBiomeKeyAt(Math.floor(enemy.cx/TILE), Math.floor(enemy.cy/TILE))` and increments `enemyKillCounts.biomes[biome]`.
+  - `world.getBiomeKeyAt` (world.js:1718) returns `'burnt'` for burnt-plains tiles via `_isInBurntPlains`.
+  - Tamas's dialog (world.js:1132) reads `enemyKills.biome === 'burnt', count: 3`.
+- **Conclusion:** Code path is correct. Re-validate in browser playtest next cycle.
 - **Files:** `js/game.js` (`_recordEnemySlain`), `js/npc.js` (Tamas dialog), `js/world.js` (`getBiomeKeyAt`)
-- **Reproduce:** Talk to Tamas in burnt plains. Kill a Sunscarab over the burnt biome. Re-talk. Count should advance from N to N+1.
-- **Assigned:** claude_code (validate); if broken hand to gameplay-programmer
 
 ### 8. Qira Collider (Priority: Medium)
-- **Status:** Open
-- **Diagnosis:** Tidereach NPC Qira appears to have a missing or undersized collider — player walks through her body, breaking NPC presence.
-- **Files:** `js/npc.js` (AmbientNpc.getCollider), `js/game.js` (`_refreshEntityColliders` claim), `js/world.js` (ambientNpcSpawns for tidereach)
-- **Reproduce:** Travel south through Frontier to Tidereach lagoon. Walk into Qira from any side; if no resistance, the bug reproduces.
-- **Assigned:** claude_code (data) or gameplay-programmer (collision plumbing)
+- **Status:** CLOSED 2026-05-24T02:32Z, claude_code. The default 6-px foot-stub collider on `BaseNpcActor.getCollider()` let players walk through every ambient NPC's body, most noticeable on the taller `salt-scribe` variant Qira uses. Fix: bump collider height to `~38% of sprite height (clamped >= 12)`, keep foot anchor, keep horizontal inset. Player still rounds the corners but the torso feels solid.
+- **Files modified:** `js/npc.js` (BaseNpcActor.getCollider)
+- **Side benefit:** Every other ambient NPC (Vael, Marn, Cornelius, Roen, Brennor, Iri, Mira, Soren, etc.) also gets the upgrade.
+- **Verify:** Walk into Qira (salt flats `24*TILE, 63*TILE` in Frontier). Should now stop the player.
 
 ### 9. Boatman Pages-Mode Dialog (Priority: Medium)
-- **Status:** Open
-- **Diagnosis:** Long Boatman dialog overflows or shows only the first page; the paging path is broken or never wired for that NPC.
-- **Files:** `js/npc.js` (Boatman class), `js/game.js` (dialog renderer + paging)
-- **Reproduce:** Talk to Boatman in Driftmere south camp. Press Enter to advance. Lines vanish or never appear.
-- **Assigned:** ui-programmer / gameplay-programmer
+- **Status:** CLOSED 2026-05-24T02:38Z, claude_code. Root cause: `_paginateNpcDialogBody` re-joined the 5-line slice with spaces and let the renderer re-wrap; a single boundary word slipping past the 202-px wrap line caused page 1 to silently drop its 5th line (renderer hard-clips to 5). Fix: paginate now emits page strings with `\n` separators between source-wrapped lines, and `_renderRuntimeDialogPage` splits on `\n` BEFORE re-wrapping each segment — guaranteeing the per-page output is always exactly the 5 lines paginate measured.
+- **Files modified:** `js/game.js` (_paginateNpcDialogBody + _renderRuntimeDialogPage)
+- **Verify:** Talk to Boatman in Driftmere south camp before sandworm defeat (he refuses) or after sandworm + return-to-driftmere (full 3-line dialog). All 3 lines should render fully across however many pages they need.
 
 ### 10. Tropics Matte Edge (Priority: Medium)
-- **Status:** Open
-- **Diagnosis:** Sunken Tropics biome shows a visible dark/light rim around some palm/lily props (matte not flood-filled by `removeEdgeMatte`).
-- **Files:** `js/assets.js` (removeEdgeMatte), `assets/sprites/biomes/tropics_*.png`
-- **Reproduce:** Cross from Frontier south into Tidereach lagoon. Palm sprites show a visible halo at the edges.
-- **Assigned:** antigravity (art) or technical-artist
+- **Status:** CLOSED 2026-05-24T02:40Z, claude_code. Root cause: source PNGs for tropics props had anti-aliased rim pixels (alpha 24..200) — readable as a halo against the lagoon water. `removeEdgeMatte` only flood-fills opaque-matte regions; it doesn't clean partial-alpha edges. Fix: new `gateAlphaEdges(img, 96)` helper that snaps any alpha < threshold to 0 and >= threshold to 255. Applied ONLY to keys starting with `tropics` so player/NPC shadows (which legitimately use partial alpha) stay intact.
+- **Files modified:** `js/assets.js` (new gateAlphaEdges helper + tropics-only application in environmentProps loop)
+- **Verify:** Cross Frontier → Tidereach. Palm/lily/ruin props should show clean pixel edges, no halo against the water.
 
 ### 11. coral_crawler + deepveil_specter Sprites Placeholder (Priority: High)
 - **Status:** Open
@@ -76,15 +71,12 @@ This document tracks known issues that need resolving during Round 5.
 - **Assigned:** antigravity (art generation)
 
 ### 12. Save Schema Has No Explicit Version Field (Priority: High)
-- **Status:** Open
-- **Diagnosis:** Round 4 added endgame state (`bossDefeated.tidewarden`, `endingState`) but did not add a `schemaVersion` field. Old saves silently get undefined for new keys; the next incompatible change will break load.
-- **Files:** `js/game.js` (`_snapshotGame`, `_applySaveData`, localStorage key `zendoria-save-v1`)
-- **Reproduce:** Open a Round 3 save in a Round 4+ build — keys are undefined, not migrated.
-- **Assigned:** codex (save schema is in his lane per Round 4 spec)
-- **Notes:** Add `schemaVersion: 2` on write; migration shim on read fills missing fields. Keep localStorage key as `zendoria-save-v1` unless we change incompatible shapes.
+- **Status:** CLOSED 2026-05-24T02:15Z, claude_code (continuing Codex's prep). `_snapshotGame` now writes `schemaVersion: 2` + `weapons` (player.serializeWeaponState) + `weaponChestsOpened`. `_applySaveData` reads `Number(save.schemaVersion) || 1` and runs a migration shim: missing `weapons`/`weaponChestsOpened` get sensible defaults (shardfang only, no chests opened, full mana). A dev toast `SAVE MIGRATED v1 → v2` surfaces when a legacy save is upgraded. localStorage key stayed at `zendoria-save-v1`.
+- **Files modified:** `js/game.js` (_snapshotGame + _applySaveData migration shim)
+- **Verify:** Load a v1 save (no schemaVersion field) — player keeps existing progress, equips shardfang, mana fills, dev toast briefly shows.
 
 ### 13. Cross-Realm Dev Teleport (Priority: Low — needs playtest verification)
-- **Status:** Investigated (2026-05-24T00:42Z, claude_code) → CODE READS CORRECTLY
+- **Status:** CODE-VERIFIED 2026-05-24T00:42Z, claude_code — read trace below stands. Needs live playtest to confirm; re-classifying as low priority because the read traces clean.
 - **Diagnosis:** Round 4 added `_runAdminAction('teleportRealm')`. I traced the path:
   - `teleportRealm` → `_switchRealm(next, 'start')` → `_loadRealm(next, 'start')`
   - `_loadRealm` at line 1218-1220: IF `this.world && this.currentRealmId` then `_storeCurrentRealmState()` IS called. So the OLD realm's state IS preserved into `realmStates[oldId]` before the new realm constructs.

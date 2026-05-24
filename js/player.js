@@ -839,9 +839,10 @@ export class Player {
 
     draw(ctx, nightFactor = 0) {
         for (const echo of this.echoTrail) {
-            this.playerSheet.drawFrame(ctx, echo.frame, 0, echo.x, echo.y, {
+            // 4-dir sheet: echo.frame is {col, row}. flipX is intentionally
+            // dropped — the LEFT/RIGHT rows carry their own facing.
+            this.playerSheet.drawFrame(ctx, echo.frame.col, echo.frame.row, echo.x, echo.y, {
                 alpha: echo.alpha,
-                flipX: echo.facingLeft,
                 originX: this.w / 2,
                 originY: this.h / 2,
             });
@@ -881,8 +882,8 @@ export class Player {
         }
 
         if (!blinkOff) {
-            this.playerSheet.drawFrame(ctx, bodyFrame, 0, this.x, this.y, {
-                flipX: this.facingLeft,
+            // 4-dir sheet: bodyFrame is {col, row}.
+            this.playerSheet.drawFrame(ctx, bodyFrame.col, bodyFrame.row, this.x, this.y, {
                 originX: this.w / 2,
                 originY: this.h / 2,
             });
@@ -1085,8 +1086,14 @@ export class Player {
     }
 
     _currentFrame() {
-        if (this.attackTimer > 0) return 4;
-        return this.moving ? this.walkFrame : 0;
+        // Round 5 — known-bug #1. New driftwalker_walk_strip.png is 4 rows
+        // (DOWN=0, LEFT=1, RIGHT=2, UP=3 — matches the DIR enum exactly)
+        // x 5 columns (idle + 4 walk frames; attack uses col 4 = walk frame
+        // 4). Row pick by direction means the player faces correctly without
+        // any flipX trickery.
+        const col = this.attackTimer > 0 ? 4 : (this.moving ? this.walkFrame : 0);
+        const row = this.direction; // DIR enum already matches row order
+        return { col, row };
     }
 
     _move(dx, dy, world) {

@@ -123,6 +123,28 @@ const GENERATED_NPC_FILES = {
     'halden-starherd': 'assets/sprites/npcs/generated/halden-starherd.png',
 };
 
+// Round 5 — snap partial-alpha edge pixels to either 0 or 255 alpha.
+// Pixel-art props should not have anti-aliased halos; the soft rim is a
+// rendering hack from upscaling or chroma-key passes that leaves
+// transition pixels at alpha 24..200. Without this, the rim reads as a
+// visible matte against contrasty biomes (lagoon water vs. palm).
+function gateAlphaEdges(image, threshold = 96) {
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0);
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const pixels = data.data;
+    for (let i = 3; i < pixels.length; i += 4) {
+        const a = pixels[i];
+        if (a === 0 || a === 255) continue;
+        pixels[i] = a < threshold ? 0 : 255;
+    }
+    ctx.putImageData(data, 0, 0);
+    return canvas;
+}
+
 function removeEdgeMatte(image, options = {}) {
     const {
         mode = 'auto',
@@ -812,7 +834,19 @@ export async function loadGameAssets() {
         generatedNpcEntries.map(([id], index) => [id, prepareGeneratedNpcSprite(generatedNpcImages[index])]),
     );
     const environmentProps = Object.fromEntries(
-        environmentEntries.map(([key], index) => [key, environmentImages[index]]),
+        environmentEntries.map(([key], index) => {
+            const img = environmentImages[index];
+            // Round 5 — known-bug #10 (Tropics matte edge). Tropics props
+            // (palms/lilies/ruins) shipped with a soft anti-aliased rim
+            // that read as a halo against the lagoon. Pixel art shouldn't
+            // have AA edges, so snap any alpha < ALPHA_GATE_THRESHOLD to 0
+            // for the tropics sprites only — leaves other props (which may
+            // genuinely use partial alpha for shadows) untouched.
+            if (key.startsWith('tropics')) {
+                return [key, gateAlphaEdges(img, 96)];
+            }
+            return [key, img];
+        }),
     );
     const trimmedPortalImage = trimTransparentBounds(portalImage, 6);
 

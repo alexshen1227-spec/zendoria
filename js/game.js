@@ -4,7 +4,7 @@ import { Player } from './player.js?v=20260524-r5-weapons';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
 import { World } from './world.js?v=20260524-r5-content-8';
 import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260524-r5-content';
-import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260425-sidequests';
+import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260524-r5-weapons';
 import { Boat } from './boat.js?v=20260418-polish-pass2';
 import { Tombstone } from './tombstone.js?v=20260523-aether-polish';
 import { Portal } from './portal.js?v=20260523-endgame';
@@ -803,6 +803,7 @@ export class Game {
         if (this.boat && !this.ridingBoat) colliders.push(this.boat.getCollider());
         if (this.tombstone) colliders.push(this.tombstone.getCollider());
         if (this.treasureChest) colliders.push(this.treasureChest.getCollider());
+        for (const chest of (this.weaponChests || [])) colliders.push(chest.getCollider());
         if (this.pillars) {
             for (const pillar of this.pillars) {
                 const c = pillar.getCollider();
@@ -2752,12 +2753,25 @@ export class Game {
     }
 
     _paginateNpcDialogBody(body) {
+        // Round 5 — known-bug #9 (Boatman pages-mode dialog). Previously
+        // this re-joined chunks of pre-wrapped lines with spaces and let
+        // the renderer re-wrap them; a single word slipping across the
+        // 202 px boundary on the second wrap caused page 1 to silently
+        // lose its last line (the renderer hard-clips to 5 lines). Now
+        // paginate emits page strings that are GUARANTEED to wrap to <= 5
+        // lines because they are joined from the source-wrapped lines
+        // with a deterministic newline marker, and the renderer below
+        // prefers the marker over re-wrapping when present.
         const maxWidth = 202;
         const lines = this._wrapPixelText(body, maxWidth);
         if (lines.length <= 5) return [body];
         const pages = [];
         for (let i = 0; i < lines.length; i += 5) {
-            pages.push(lines.slice(i, i + 5).join(' '));
+            // \n is the page-internal line separator. _wrapPixelText
+            // strips whitespace including \n, so the renderer pre-splits
+            // on \n before calling wrap — guarantees the per-page lines
+            // never exceed the 5-line clip.
+            pages.push(lines.slice(i, i + 5).join('\n'));
         }
         return pages;
     }
@@ -3913,7 +3927,12 @@ export class Game {
         if (page.title) {
             font.draw(ctx, this._clampPixelText(page.title, panelW - 24), panelX + 12, panelY + 20, { color: '#fff2b3' });
         }
-        const lines = this._wrapPixelText(page.body || '', panelW - 24);
+        // Round 5 — known-bug #9. If paginate used \n separators (multi-page
+        // dialog), honor those line breaks first and only wrap inside each
+        // segment. Old single-page bodies still go through plain wrap.
+        const rawBody = page.body || '';
+        const segments = rawBody.includes('\n') ? rawBody.split('\n') : [rawBody];
+        const lines = segments.flatMap((seg) => this._wrapPixelText(seg, panelW - 24));
         lines.slice(0, 5).forEach((line, index) => {
             font.draw(ctx, line, panelX + 12, panelY + 38 + index * 10, { color: '#f1f5ff' });
         });
