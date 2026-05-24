@@ -99,3 +99,9 @@ When you bump, append below:
 - 2026-05-23 ~21:30Z — `20260523-endgame-3` (round 4 final)
 - 2026-05-24 00:??Z — `20260524-r5-weapons` (codex; main.js + index.html canonical)
 - 2026-05-24 00:34Z — `20260524-r5-content` (claude_code; game.js + assets.js internal imports of world.js + enemy.js — surfaces R5 lore/NPC + crawler/specter sprites)
+- 2026-05-24 00:51Z — `20260524-r5-content-2` (claude_code; game.js → world.js)
+- 2026-05-24 01:05Z — `20260524-r5-content-3` (claude_code; game.js → world.js)
+- 2026-05-24 01:08Z — `20260524-r5-content-4` (claude_code; game.js → world.js)
+- 2026-05-24 01:12Z — `20260524-r5-content-5` (claude_code; game.js → world.js)
+- 2026-05-24 01:15Z — `20260524-r5-content-6` (claude_code; game.js → world.js)
+- 2026-05-24 01:18Z — **PENDING CODEX BUMP**: I edited game.js (`_loadRealm` post-ending NPC merge). For the change to reach browsers that already cached game.js?v=20260524-r5-weapons, the canonical tag in `js/main.js` + `index.html` should bump on Codex's next push. New visitors get the fresh game.js anyway. Not blocking — log here so Codex knows.

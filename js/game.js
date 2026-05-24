@@ -1338,7 +1338,19 @@ export class Game {
             if (portal.getCollider) stagingColliders.push(portal.getCollider());
         }
         this.world.setEntityColliders(stagingColliders);
-        this.npcs = (this.world.npcSpawns || []).map((definition, index) => {
+        // Round 5 — post-ending NPCs join the realm's regular npcSpawns
+        // pool IFF the save indicates the Tidewarden has fallen. Used
+        // by Submerged Ruins to surface Mira (Aether Acolyte) and Soren
+        // (Plinth Keeper) only after the boss arc is closed. Keeps the
+        // "ruins feel solitary" intent intact during the boss arc.
+        const baseNpcSpawns = this.world.npcSpawns || [];
+        const postEndingNpcs = (this.world.postEndingNpcSpawns || []);
+        const showPostEndingNpcs = postEndingNpcs.length > 0
+            && !!(this.bossDefeated && this.bossDefeated.tidewarden);
+        const npcSpawnsForRealm = showPostEndingNpcs
+            ? baseNpcSpawns.concat(postEndingNpcs)
+            : baseNpcSpawns;
+        this.npcs = npcSpawnsForRealm.map((definition, index) => {
             const saved = this._savedNpcStateFor(savedNpcStates, definition, index);
             const npc = this._spawnAmbientNpc(definition, saved);
             stagingColliders.push(npc.getCollider());
