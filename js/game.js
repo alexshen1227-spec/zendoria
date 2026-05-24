@@ -1,9 +1,9 @@
 import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260414-no-bridge-pass2';
 import { Input } from './input.js?v=20260418-polish-pass2';
-import { Player } from './player.js?v=20260525-r6-player-revert';
+import { Player } from './player.js?v=20260524-r9-tier2-art';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
 import { World } from './world.js?v=20260524-r8-pit-carnival';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260523-r8-lh-hour';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260524-r9-tier2-art';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260524-r5-weapons';
 import { Boat } from './boat.js?v=20260418-polish-pass2';
 import { Tombstone } from './tombstone.js?v=20260523-aether-polish';
@@ -21,7 +21,7 @@ import {
     SKILL_COLUMNS,
     xpToNextLevel,
     PLAYER_WEAPONS,
-} from './player.js?v=20260525-r6-player-revert';
+} from './player.js?v=20260524-r9-tier2-art';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';

@@ -92,3 +92,44 @@ Entries below are appended as assets ship.
   - Runtime variants for `vess-quiet-keeper`, all three Arwen spawn ids, and `carnival-master-fortune`, each `32x40`.
   - World spawns for Vess, Arwen in Driftmere/Frontier/Submerged, Carnival Master in Frontier, and Tidewarden in Submerged.
 - Verification screenshot written to `tmp/round9/tier1-verify.png` for local review; not staged.
+
+### T2.1 Driftwalker 4-Directional Walk Sheet
+
+- **Idea id:** Tier 2.1
+- **Archived R6 mirror sheet:** `assets/reference/provided_pixel_art/driftwalker_walk_r6_mirror.png`
+- **Source:** `assets/reference/provided_pixel_art/codex_round9_driftwalker_4dir_source.png`
+- **Processed alpha:** `tmp/round9/driftwalker_4dir_alpha.png`
+- **Drop path:** `assets/sprites/player/driftwalker_walk_strip.png`
+- **Dimensions:** 160x160, 5 columns x 4 rows, 32x40 frames
+- **Corner alphas:** `[0, 0, 0, 0]`
+- **Depicts:** Driftwalker identity preserved as reddish-haired explorer in green cloak, brown travel gear, backpack, and cyan crystal dagger. Rows are true full-body DOWN, LEFT, RIGHT, UP facings, not vertical slices.
+- **Code edit:** `js/player.js` `_currentFrame()` now returns `{ col, row }`; draw sites use `drawFrame(ctx, col, row, ...)` without mirror flipping. Echo trail handles both new `{col,row}` and legacy scalar snapshots defensively.
+
+### T2.2 Sandworm Segment Art Wiring
+
+- **Idea id:** Tier 2.2
+- **Source art:** Existing `assets/sprites/boss/sandworm_segment_row.png` and the identical 192x48 segment row already appended to `assets/sprites/boss/sandworm_sheet.png` at y=96.
+- **Drop path:** No regenerated art; `assets/sprites/boss/sandworm_segment_row.png` remains 192x48 and `assets/sprites/boss/sandworm_sheet.png` remains 728x144.
+- **Corner alphas:** `sandworm_segment_row.png` `[0, 0, 0, 0]`; `sandworm_sheet.png` `[0, 0, 0, 0]`.
+- **Code edit:** `js/enemy.js` `SandwormBoss._drawBodySegments` now blits the three 64x48 segment frames from the bottom row of the loaded sandworm sheet. The old ellipse renderer remains as fallback if the segment row is missing.
+
+### Tier 2 Cache Bust
+
+- Bumped `js/assets.js` internal import tags to `20260524-r9-tier2-art`.
+- Bumped `js/game.js` imports for `player.js` and `enemy.js` to `20260524-r9-tier2-art`.
+- Bumped `js/main.js` asset/game imports to `20260524-r9-tier2-art`.
+- Bumped `index.html` stylesheet and module script tags to `20260524-r9-tier2-art`.
+
+### Tier 2 Verification
+
+- `node --check` passed for `js/player.js`, `js/enemy.js`, `js/game.js`, `js/assets.js`, and `js/main.js`.
+- Python alpha/dimension check passed:
+  - `assets/sprites/player/driftwalker_walk_strip.png` -> 160x160, corners `[0, 0, 0, 0]`.
+  - `assets/sprites/boss/sandworm_segment_row.png` -> 192x48, corners `[0, 0, 0, 0]`.
+  - `assets/sprites/boss/sandworm_sheet.png` -> 728x144, corners `[0, 0, 0, 0]`.
+- Temporary module verification page `tmp/round9/verify-tier2.html` imported the real tier-2 modules and reported PASS for:
+  - Player sheet grid `5x4`.
+  - Direction row mapping: DOWN row 0, LEFT row 1, RIGHT row 2, UP row 3.
+  - Sandworm sheet segment row present at 728x144.
+  - Sandworm boss spawned successfully.
+- Verification screenshot written to `tmp/round9/tier2-verify.png` for local review; not staged.

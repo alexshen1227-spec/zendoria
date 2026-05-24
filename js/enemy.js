@@ -1601,6 +1601,15 @@ export class SandwormBoss extends Enemy {
     }
 
     _drawBodySegments(ctx) {
+        const segmentImage = this.sheet?.image || null;
+        const segmentFrameW = 64;
+        const segmentFrameH = 48;
+        const segmentSrcY = this.config.frameH || 96;
+        const canDrawSegmentSprites =
+            segmentImage &&
+            segmentImage.width >= segmentFrameW * 3 &&
+            segmentImage.height >= segmentSrcY + segmentFrameH;
+
         for (let i = this.segments.length - 1; i >= 1; i--) {
             const segment = this.segments[i];
             const hitbox = this._segmentHitbox(segment, i);
@@ -1616,6 +1625,43 @@ export class SandwormBoss extends Enemy {
             ctx.beginPath();
             ctx.ellipse(cx, cy + ry - 2, rx, 3, 0, 0, Math.PI * 2);
             ctx.fill();
+
+            if (canDrawSegmentSprites) {
+                const isTail = i === this.segments.length - 1;
+                const frame = isTail ? 2 : ((i - 1) % 2);
+                const dw = Math.max(28, Math.round(hitbox.w * 1.35));
+                const dh = Math.max(18, Math.round(hitbox.h * 1.35));
+                ctx.save();
+                ctx.globalAlpha *= wounded ? 0.55 : 1;
+                ctx.drawImage(
+                    segmentImage,
+                    frame * segmentFrameW,
+                    segmentSrcY,
+                    segmentFrameW,
+                    segmentFrameH,
+                    Math.round(cx - dw / 2),
+                    Math.round(cy - dh / 2 - 1),
+                    dw,
+                    dh,
+                );
+                if (wounded) {
+                    ctx.globalCompositeOperation = 'multiply';
+                    ctx.globalAlpha *= 0.5;
+                    ctx.fillStyle = '#5b3429';
+                    ctx.fillRect(Math.round(cx - dw / 2), Math.round(cy - dh / 2 - 1), dw, dh);
+                }
+                ctx.restore();
+
+                if (segment.flashTimer > 0) {
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.globalAlpha = 0.45 * (segment.flashTimer / 0.2);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(Math.round(cx - dw / 2), Math.round(cy - dh / 2 - 1), dw, dh);
+                    ctx.restore();
+                }
+                continue;
+            }
 
             ctx.fillStyle = wounded ? '#6b4a3e' : '#b9854e';
             ctx.beginPath();

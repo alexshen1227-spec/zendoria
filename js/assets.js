@@ -1,6 +1,6 @@
-import { PixelFont } from './pixelText.js?v=20260524-r9-tier1-art';
-import { loadImage, SpriteSheet } from './sprite.js?v=20260524-r9-tier1-art';
-import { ENEMY_CONFIGS } from './enemy.js?v=20260524-r9-tier1-art';
+import { PixelFont } from './pixelText.js?v=20260524-r9-tier2-art';
+import { loadImage, SpriteSheet } from './sprite.js?v=20260524-r9-tier2-art';
+import { ENEMY_CONFIGS } from './enemy.js?v=20260524-r9-tier2-art';
 
 const ENVIRONMENT_PROP_FILES = {
     pineTall: 'assets/sprites/environment/foliage_prop_00.png',

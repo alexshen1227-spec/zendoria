@@ -845,12 +845,11 @@ export class Player {
 
     draw(ctx, nightFactor = 0) {
         for (const echo of this.echoTrail) {
-            // Single-direction sheet (Round 6 revert). LEFT facing is a
-            // horizontal flip — echo.facingLeft carries the snapshot of
-            // the player's facing at the moment the echo was recorded.
-            this.playerSheet.drawFrame(ctx, echo.frame, 0, echo.x, echo.y, {
+            const frame = typeof echo.frame === 'object'
+                ? echo.frame
+                : { col: echo.frame || 0, row: 0 };
+            this.playerSheet.drawFrame(ctx, frame.col, frame.row, echo.x, echo.y, {
                 alpha: echo.alpha,
-                flipX: echo.facingLeft,
                 originX: this.w / 2,
                 originY: this.h / 2,
             });
@@ -890,9 +889,7 @@ export class Player {
         }
 
         if (!blinkOff) {
-            // Single-direction sheet (Round 6 revert) — mirror via flipX.
-            this.playerSheet.drawFrame(ctx, bodyFrame, 0, this.x, this.y, {
-                flipX: this.facingLeft,
+            this.playerSheet.drawFrame(ctx, bodyFrame.col, bodyFrame.row, this.x, this.y, {
                 originX: this.w / 2,
                 originY: this.h / 2,
             });
@@ -1103,18 +1100,9 @@ export class Player {
     }
 
     _currentFrame() {
-        // Round 6 — reverted to single-direction strip + mirror logic. The
-        // R5 attempt at a 4-row directional sheet was reverted because the
-        // 160x160 art shipped as a 4-band slice of a single front-facing
-        // character (head/torso/hips/feet across the 4 rows), not 4 real
-        // facings — every direction rendered a different vertical slice of
-        // the same character, making the player look like a fragment.
-        // The current sheet is the original 5-frame single-direction strip
-        // (~160x40). LEFT-facing is achieved by `flipX: this.facingLeft`
-        // at the draw site. A real 4-directional sheet should be a future
-        // art task (logged in round6-future-ideas.md as P0-future).
-        if (this.attackTimer > 0) return 4;
-        return this.moving ? this.walkFrame : 0;
+        const row = this.attackTimer > 0 ? this.attackDirection : this.direction;
+        const col = this.attackTimer > 0 ? 4 : (this.moving ? this.walkFrame : 0);
+        return { col, row };
     }
 
     _move(dx, dy, world) {
