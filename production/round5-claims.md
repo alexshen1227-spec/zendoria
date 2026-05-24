@@ -14,7 +14,7 @@
 
 antigravity | js/game.js + css/style.css | NPC typewriter sound volume fix and trackpad/UI polish | 2026-05-24T00:10:00Z → 2026-05-24T01:10:00Z
 
-codex | production/round5-brainstorm.md + production/round5-reviews.md + production/round5-art-manifest.md + js/player.js + js/main.js + index.html + production/session-logs/round5-codex-2026-05-24-00.md | Codex brainstorm + integration review + art manifest repair while game.js is under Antigravity claim | 2026-05-24T00:25:00Z -> 2026-05-24T01:25:00Z
+codex | production/round5-brainstorm.md + production/round5-reviews.md + production/round5-art-manifest.md + js/player.js + js/main.js + index.html + assets/reference/provided_pixel_art + assets/sprites/weapons + tmp/imagegen + production/session-logs/round5-codex-2026-05-24-00.md | Codex player-side weapon scaffolding plus weapon/projectile art generation while game.js is under Antigravity claim | 2026-05-24T00:37:15Z -> 2026-05-24T01:37:15Z
 claude_code | js/world.js + js/npc.js | new lore stones + Elara post-ending lines + quest data + Driftmere north cove + Tovin route waypoints data | 2026-05-24T00:24:00Z → 2026-05-24T01:24:00Z
 
 ## RECENTLY RELEASED

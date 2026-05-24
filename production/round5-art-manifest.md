@@ -17,3 +17,11 @@ Format:
 - 2026-05-24T00:16Z | antigravity | `assets/sprites/npcs/generated/osric-pearl-keeper.png` | 32x40 | Osric the Pearl Keeper generated NPC sprite, pending `GENERATED_NPC_FILES` registration | CC-14
 - 2026-05-24T00:16Z | antigravity | `assets/sprites/npcs/generated/sable-coral-warden.png` | 32x40 | Sable the Coral Warden generated NPC sprite, pending `GENERATED_NPC_FILES` registration | CC-15
 - 2026-05-24T00:16Z | antigravity | `assets/sprites/weapons/new_weapons_icons.png` | unknown | generated weapon icon concept sheet; inspect/crop before runtime use | CX-01,CX-05,CX-08
+- 2026-05-24T00:41Z | codex | `assets/reference/provided_pixel_art/codex_round5_weapon_sheet_source.png` | 1254x1254 | generated chroma-key source sheet for Amberwake Spear, Aether Staff, and Void Greatsword | CX-01,CX-05,CX-08
+- 2026-05-24T00:41Z | codex | `assets/sprites/weapons/round5_weapon_sheet.png` | 1254x1254 | transparent Round 5 weapon source sheet after chroma-key removal | CX-01,CX-05,CX-08
+- 2026-05-24T00:41Z | codex | `assets/sprites/weapons/amberwake_spear_icon.png` | 28x28 | transparent HUD icon for Amberwake Spear | CX-05
+- 2026-05-24T00:41Z | codex | `assets/sprites/weapons/amberwake_spear_item.png` | 32x56 | transparent item sprite for Amberwake Spear chest reward / pickup rendering | CX-05
+- 2026-05-24T00:41Z | codex | `assets/sprites/weapons/aether_staff_icon.png` | 28x28 | transparent HUD icon for Aether Staff | CX-01
+- 2026-05-24T00:41Z | codex | `assets/sprites/weapons/aether_staff_item.png` | 32x56 | transparent item sprite for Aether Staff chest reward / pickup rendering | CX-01
+- 2026-05-24T00:41Z | codex | `assets/sprites/weapons/void_greatsword_icon.png` | 28x28 | transparent HUD icon for Void Greatsword | CX-08
+- 2026-05-24T00:41Z | codex | `assets/sprites/weapons/void_greatsword_item.png` | 32x56 | transparent item sprite for Void Greatsword chest reward / pickup rendering | CX-08
