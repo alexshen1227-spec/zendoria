@@ -283,7 +283,11 @@ export const PLAYER_WEAPONS = {
         manaCost: 1,
         projectileSpeed: 172,
         projectileLife: 1.25,
-        projectileRadius: 5,
+        // Generous radius (10 px) so the bolt forgives small vertical
+        // alignment differences between the player muzzle and varied
+        // enemy hitbox Y offsets. Without this the bolt slipped over
+        // shorter enemies' hitboxes when fired straight along an axis.
+        projectileRadius: 10,
         projectileKind: 'playerAetherBolt',
     },
     voidGreatsword: {
@@ -443,9 +447,11 @@ export class Player {
         const wasNew = !this.unlockedWeapons[resolved];
         this.unlockedWeapons[resolved] = true;
         if (resolved === 'aetherStaff') this.mana = Math.max(this.mana || 0, Math.min(this.maxMana, 2));
-        if (select) this.currentWeaponId = resolved;
+        if (select) {
+            this.currentWeaponId = resolved;
+            this._weaponJustChanged = PLAYER_WEAPONS[resolved]?.name || 'WEAPON';
+        }
         this.applySkillEffects({ heal: false });
-        this._weaponJustChanged = PLAYER_WEAPONS[resolved]?.name || 'WEAPON';
         return wasNew;
     }
 
@@ -988,6 +994,14 @@ export class Player {
 
         if (weapon.type === 'projectile') {
             const dir = directionToVector(this.attackDirection);
+            // Aether bolt spawns at the player's hitbox center so its
+            // ground-plane height matches enemy hitbox heights as closely
+            // as possible. The earlier chest-height origin missed even
+            // point-blank targets because the bolt flew over their
+            // footprint. Combined with the generous projectile radius
+            // (10 px), this gives reliable hits on all enemy types.
+            const playerHb = this.getHitbox();
+            const muzzleY = playerHb.y + playerHb.h / 2 + 6;
             this.pendingCast = {
                 weaponId: weapon.id,
                 kind: weapon.projectileKind || 'playerBolt',
@@ -995,7 +1009,7 @@ export class Player {
                 damageType: weapon.damageType || 'magic',
                 critChance: this.critChance || 0,
                 originX: this.cx + dir.x * 10,
-                originY: this.cy - 6 + dir.y * 8,
+                originY: muzzleY + dir.y * 8,
                 dirX: dir.x,
                 dirY: dir.y,
                 speed: weapon.projectileSpeed || 150,
