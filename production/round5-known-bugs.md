@@ -31,11 +31,14 @@ This document tracks known issues that need resolving during Round 5.
 - **Assigned:** antigravity
 
 ### 6. Tovin Map Markers Never Render (Priority: High)
-- **Status:** Open
-- **Diagnosis:** Round 4 rewrote Tovin's dialog to stop *promising* the tide-road marker (commit `c6690ed`), but the underlying feature was never built. Player still cannot see Tovin-revealed waypoints on the minimap or fullscreen map.
-- **Files:** `js/npc.js` (Tovin variant dialog branch), `js/world.js` (landmarks dict), `js/game.js` (minimap renderer ~ `_drawMinimap`, fullscreen map `_drawWorldMap`)
-- **Reproduce:** Travel to Frontier, talk to Tovin, accept his quest. Open map (`M`). No new marker appears.
-- **Assigned:** claude_code (lore/world lane; tag in with ui-programmer if it needs new minimap drawing)
+- **Status:** FIXED (2026-05-24T01:50Z, claude_code) — commits `5ae659e` (data slot) + `6bdae91` (render hook)
+- **Diagnosis:** Round 4 rewrote Tovin's dialog to stop *promising* the tide-road marker, but the underlying feature was never built. R5 ships both halves:
+  - `world.tovinRouteWaypoints` defines 3 waypoint coords on the Driftmere → Frontier tide-road
+  - `_getMapMarkers` in game.js conditionally pushes the waypoints when `tovinNpc.used === true` (Tovin's quest complete)
+  - Markers use the lighthouse hue (#fff2a0) to read as cartographer's chart, not world geography
+- **Files modified:** `js/world.js` (Driftmere setup, +tovinRouteWaypoints field), `js/game.js` (_getMapMarkers append branch)
+- **Verify:** Travel to Frontier, complete Tovin's quest, return to Driftmere, open map (`M`). 3 lantern-colored "TIDE-ROAD" pins should appear along the Driftmere → Frontier tide-road.
+- **Assigned:** ~~claude_code~~ DONE
 
 ### 7. Tamas Burnt-Foes Counter Re-validate (Priority: Medium)
 - **Status:** Open / re-validate
