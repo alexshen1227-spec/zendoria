@@ -4919,6 +4919,21 @@ export class Game {
         // settings panel overlay covering most of the page.
         font.draw(ctx, label, x + 1, y + 1, { color: 'rgba(0, 0, 0, 0.7)', scale });
         font.draw(ctx, label, x, y, { color: '#ffe78a', scale });
+
+        // Round 5 (CC-54) — soft completion indicator under PAUSED:
+        // "STONES READ N/M [REALM]" gives the lore-collector a feel
+        // for progress without surfacing it in the HUD all the time.
+        const stoneTotal = (this.loreStones || []).length;
+        if (stoneTotal > 0) {
+            const stoneRead = this._getLoreReadCount();
+            const realmTag = (this.world?.realmLabel || '').toUpperCase();
+            const sub = `STONES READ ${stoneRead}/${stoneTotal}` + (realmTag ? ` [${realmTag}]` : '');
+            const sw = font.measure(sub, 1);
+            const sx = Math.round((NATIVE_WIDTH - sw) / 2);
+            const sy = y + 22;
+            font.draw(ctx, sub, sx + 1, sy + 1, { color: 'rgba(0, 0, 0, 0.7)', scale: 1 });
+            font.draw(ctx, sub, sx, sy, { color: '#cfe9d8', scale: 1 });
+        }
     }
 
     _drawEntitiesSorted(ctx) {
