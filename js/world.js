@@ -501,13 +501,13 @@ export class World {
                 },
             },
             {
-                id: 'halden-gate-watcher',
-                name: 'Halden',
+                id: 'marn-gate-watcher',
+                name: 'Marn',
                 title: 'Gate Watcher',
-                promptLabel: 'HALDEN',
+                promptLabel: 'MARN',
                 variant: 'drift-scout',
                 x: 63 * TILE,
-                y: 34 * TILE,
+                y: 36 * TILE,
                 effect: {
                     type: 'buff',
                     buffId: 'ward',
@@ -969,6 +969,36 @@ export class World {
                     ],
                     cooldown: [
                         'My ward is still on you. Hold the line and return in {cooldown} seconds.',
+                    ],
+                },
+            },
+            // Round 5 — Kael's brother arrives. Earnest moral nuance:
+            // the player can believe him (small buff) or be uncertain
+            // (small XP). The dialog deliberately does not resolve
+            // whether Roen is who he says. The buff/XP read fires
+            // regardless — the *narrative* ambiguity is the point.
+            {
+                id: 'roen-claims-kael-brother',
+                name: 'Roen',
+                title: 'Drifter',
+                promptLabel: 'ROEN',
+                variant: 'drift-scout',
+                x: 144 * TILE,
+                y: 46 * TILE,
+                effect: {
+                    type: 'buff',
+                    buffId: 'might',
+                    buffName: 'KIN-VOW MIGHT',
+                    duration: 35,
+                    cooldown: 100,
+                },
+                dialog: {
+                    ready: [
+                        'My brother walks the burnt road. Kael. You may have met him. I have not seen him in eleven years.',
+                        'I think he forgot me. I think I forgot how he laughs. Take this. He used to make it. I make it now.',
+                    ],
+                    cooldown: [
+                        'The brew is bitter when it is new. {cooldown} seconds and it will be ready again.',
                     ],
                 },
             },

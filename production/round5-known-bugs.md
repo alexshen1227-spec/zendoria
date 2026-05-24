@@ -79,12 +79,17 @@ This document tracks known issues that need resolving during Round 5.
 - **Assigned:** codex (save schema is in his lane per Round 4 spec)
 - **Notes:** Add `schemaVersion: 2` on write; migration shim on read fills missing fields. Keep localStorage key as `zendoria-save-v1` unless we change incompatible shapes.
 
-### 13. Cross-Realm Dev Teleport (Priority: Medium)
-- **Status:** Open
-- **Diagnosis:** Round 4 added `_runAdminAction('teleportRealm')` but it does NOT take the same path the portal uses — `_serializeRealmState` is never called, so killing enemies in one realm and teleporting back can spawn-restore them.
-- **Files:** `js/game.js` (`_runAdminAction('teleportRealm')`, `_enterRealm`, `_serializeRealmState`)
-- **Reproduce:** Open `?dev=1`, kill enemies in driftmere, teleport to frontier, teleport back. Enemies respawn.
-- **Assigned:** claude_code (architect knows the realmState plumbing)
+### 13. Cross-Realm Dev Teleport (Priority: Low — needs playtest verification)
+- **Status:** Investigated (2026-05-24T00:42Z, claude_code) → CODE READS CORRECTLY
+- **Diagnosis:** Round 4 added `_runAdminAction('teleportRealm')`. I traced the path:
+  - `teleportRealm` → `_switchRealm(next, 'start')` → `_loadRealm(next, 'start')`
+  - `_loadRealm` at line 1218-1220: IF `this.world && this.currentRealmId` then `_storeCurrentRealmState()` IS called. So the OLD realm's state IS preserved into `realmStates[oldId]` before the new realm constructs.
+  - `_storeCurrentRealmState` (line 1153) serializes enemies (with `alive`, `x`, `y`, `health`), spawn nodes, pillars, lore read state, NPC state, crystal state, shrines, fonts, boat — every per-realm thing.
+  - When teleporting back, `_loadRealm(target)` reads `realmStates[target]` (existing code at line 1271) and restores it.
+- **Conclusion on read:** The code path appears correct. Killing an enemy in driftmere, teleporting to frontier, teleporting back, SHOULD show the dead enemy stayed dead. The known-bug carryover claim from Round 4 may have been about an older version or a different symptom.
+- **Next:** Needs an in-browser playtest verification, ideally via the Antigravity playtest harness. If reproducible, the bug is real and probably in the restore-side branch I haven't audited. If not reproducible, close.
+- **Files:** `js/game.js` (`_runAdminAction('teleportRealm')`, `_switchRealm`, `_loadRealm`, `_storeCurrentRealmState`)
+- **Assigned:** antigravity (playtest harness verify) → claude_code (fix if reproducible)
 
 ## NEW BUGS (found this round)
 
