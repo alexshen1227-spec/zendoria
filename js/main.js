@@ -1,5 +1,5 @@
-import { loadGameAssets } from './assets.js?v=20260524-r5-weapons';
-import { Game } from './game.js?v=20260524-r5-weapons';
+import { loadGameAssets } from './assets.js?v=20260525-r6-player-revert';
+import { Game } from './game.js?v=20260525-r6-player-revert';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {

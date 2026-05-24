@@ -1,6 +1,6 @@
 import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260414-no-bridge-pass2';
 import { Input } from './input.js?v=20260418-polish-pass2';
-import { Player } from './player.js?v=20260524-r5-weapons-3';
+import { Player } from './player.js?v=20260525-r6-player-revert';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
 import { World } from './world.js?v=20260524-r5-content-8';
 import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260524-r5-content';
@@ -21,7 +21,7 @@ import {
     xpToNextLevel,
     PLAYER_WEAPONS,
     PLAYER_WEAPON_ORDER,
-} from './player.js?v=20260524-r5-weapons-3';
+} from './player.js?v=20260525-r6-player-revert';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';

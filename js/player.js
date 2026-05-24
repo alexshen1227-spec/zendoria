@@ -845,10 +845,12 @@ export class Player {
 
     draw(ctx, nightFactor = 0) {
         for (const echo of this.echoTrail) {
-            // 4-dir sheet: echo.frame is {col, row}. flipX is intentionally
-            // dropped — the LEFT/RIGHT rows carry their own facing.
-            this.playerSheet.drawFrame(ctx, echo.frame.col, echo.frame.row, echo.x, echo.y, {
+            // Single-direction sheet (Round 6 revert). LEFT facing is a
+            // horizontal flip — echo.facingLeft carries the snapshot of
+            // the player's facing at the moment the echo was recorded.
+            this.playerSheet.drawFrame(ctx, echo.frame, 0, echo.x, echo.y, {
                 alpha: echo.alpha,
+                flipX: echo.facingLeft,
                 originX: this.w / 2,
                 originY: this.h / 2,
             });
@@ -888,8 +890,9 @@ export class Player {
         }
 
         if (!blinkOff) {
-            // 4-dir sheet: bodyFrame is {col, row}.
-            this.playerSheet.drawFrame(ctx, bodyFrame.col, bodyFrame.row, this.x, this.y, {
+            // Single-direction sheet (Round 6 revert) — mirror via flipX.
+            this.playerSheet.drawFrame(ctx, bodyFrame, 0, this.x, this.y, {
+                flipX: this.facingLeft,
                 originX: this.w / 2,
                 originY: this.h / 2,
             });
@@ -1100,14 +1103,18 @@ export class Player {
     }
 
     _currentFrame() {
-        // Round 5 — known-bug #1. New driftwalker_walk_strip.png is 4 rows
-        // (DOWN=0, LEFT=1, RIGHT=2, UP=3 — matches the DIR enum exactly)
-        // x 5 columns (idle + 4 walk frames; attack uses col 4 = walk frame
-        // 4). Row pick by direction means the player faces correctly without
-        // any flipX trickery.
-        const col = this.attackTimer > 0 ? 4 : (this.moving ? this.walkFrame : 0);
-        const row = this.direction; // DIR enum already matches row order
-        return { col, row };
+        // Round 6 — reverted to single-direction strip + mirror logic. The
+        // R5 attempt at a 4-row directional sheet was reverted because the
+        // 160x160 art shipped as a 4-band slice of a single front-facing
+        // character (head/torso/hips/feet across the 4 rows), not 4 real
+        // facings — every direction rendered a different vertical slice of
+        // the same character, making the player look like a fragment.
+        // The current sheet is the original 5-frame single-direction strip
+        // (~160x40). LEFT-facing is achieved by `flipX: this.facingLeft`
+        // at the draw site. A real 4-directional sheet should be a future
+        // art task (logged in round6-future-ideas.md as P0-future).
+        if (this.attackTimer > 0) return 4;
+        return this.moving ? this.walkFrame : 0;
     }
 
     _move(dx, dy, world) {
