@@ -32,3 +32,9 @@ Format:
 - 2026-05-24T00:50Z | codex | `assets/sprites/enemies/sundust_slinger_sheet.png` | 60x136 | Sundust Slinger runtime sheet, 4 rows x 2 columns, 30x34 frames for idle/walk/attack/hurt/death | CX-18
 - 2026-05-24T00:57Z | antigravity | `assets/sprites/player/driftwalker_walk_strip.png` | 160x160 | cleaned 4-directional player walk sheet, 4 rows x 5 columns, 32x40 frames | fix:known-bug-1
 - 2026-05-24T00:58Z | antigravity | `assets/sprites/environment/tombstone_idle_strip.png` | 68x44 | cleaned and aspect-ratio-corrected checkpoint tombstone, 2 frames, 34x44 frames | fix:known-bug-5
+- 2026-05-24T01:00Z | codex | `assets/reference/provided_pixel_art/codex_round5_sandworm_segments_source.png` | 1536x1023 | generated chroma-key source art for sandworm body, wounded body, and tail segments | CX-30
+- 2026-05-24T01:00Z | codex | `assets/reference/provided_pixel_art/codex_round5_sandworm_body_trimmed.png` | 631x410 | transparent trimmed sandworm body segment source after chroma-key removal | CX-30
+- 2026-05-24T01:00Z | codex | `assets/reference/provided_pixel_art/codex_round5_sandworm_wounded_trimmed.png` | 651x411 | transparent trimmed wounded sandworm segment source after chroma-key removal | CX-30
+- 2026-05-24T01:00Z | codex | `assets/reference/provided_pixel_art/codex_round5_sandworm_tail_trimmed.png` | 632x330 | transparent trimmed sandworm tail segment source after chroma-key removal | CX-30
+- 2026-05-24T01:00Z | codex | `assets/sprites/boss/sandworm_segment_row.png` | 192x48 | three-cell sandworm body/wounded/tail segment row extracted for R4 segment renderer | CX-30
+- 2026-05-24T01:00Z | codex | `assets/sprites/boss/sandworm_sheet.png` | 728x144 | existing four-frame sandworm head sheet with new 48px body segment row appended below | CX-30

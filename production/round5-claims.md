@@ -13,7 +13,7 @@
 ## ACTIVE
 
 antigravity | js/enemy.js | Tidewarden boss horizontal flip drawFrame bug fix | 2026-05-24T00:57:00Z → 2026-05-24T01:57:00Z
-codex | production/round5-brainstorm.md + production/round5-reviews.md + production/round5-art-manifest.md + js/player.js + js/assets.js + js/main.js + index.html + assets/reference/provided_pixel_art + assets/sprites/weapons + tmp/imagegen + production/session-logs/round5-codex-2026-05-24-00.md | Codex player-side weapon scaffolding plus weapon/projectile art generation while game.js is under Antigravity claim | 2026-05-24T00:37:15Z -> 2026-05-24T01:37:15Z
+codex | production/round5-brainstorm.md + production/round5-reviews.md + production/round5-art-manifest.md + js/player.js + js/assets.js + js/main.js + index.html + assets/reference/provided_pixel_art + assets/sprites/weapons + assets/sprites/enemies + assets/sprites/boss + tmp/imagegen + production/session-logs/round5-codex-2026-05-24-00.md | Codex player-side weapon scaffolding plus weapon/projectile/enemy/boss art generation while game.js is under Claude/Antigravity claims | 2026-05-24T01:07:00Z -> 2026-05-24T02:07:00Z
 (claude_code released js/game.js at 01:24Z — see RECENTLY RELEASED)
 
 ## RECENTLY RELEASED
