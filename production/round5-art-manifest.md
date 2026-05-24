@@ -1,31 +1,19 @@
-# Round 5 — Art Manifest
+# Round 5 Art Manifest
 
-This file documents the art assets generated, cleaned, and integrated during Round 5.
+**Protocol:** Codex and Antigravity log every image they generate, clean, or integrate during Round 5.
 
-## Cleaned Runtime Sprites
+Format:
 
-### 1. `assets/sprites/enemies/coral_crawler_sheet.png`
-- **Description:** Coral Crawler enemy sprite sheet.
-- **Source:** `assets/reference/provided_pixel_art/coral_crawler_source.png` (1024x1024 raw AI sheet).
-- **Target Size:** 64 × 84 px (frame size: 32 × 28 px).
-- **Grid Layout:** 3 rows × 2 columns.
-  - Row 0: `walk` animation (2 frames).
-  - Row 1: `hurt` animation (2 frames).
-  - Row 2: `death` animation (2 frames).
-- **Status:** Background removed, downscaled, packed, and fully integrated.
+`- <YYYY-MM-DDTHH:MMZ> | <agent> | <path> | <WxH px> | <what it depicts> | <source brainstorm idea-id or fix:id>`
 
-### 2. `assets/sprites/enemies/deepveil_specter_sheet.png`
-- **Description:** Deepveil Specter enemy sprite sheet.
-- **Source:** `assets/reference/provided_pixel_art/deepveil_specter_source.png` (1024x1024 raw AI sheet).
-- **Target Size:** 56 × 108 px (frame size: 28 × 36 px).
-- **Grid Layout:** 3 rows × 2 columns.
-  - Row 0: `drift` animation (2 frames).
-  - Row 1: `hurt` animation (2 frames).
-  - Row 2: `death` animation (2 frames).
-- **Status:** Background removed, uniformly downscaled (preserving vertical bobbing relative offsets), packed, and fully integrated.
+---
 
-## NPC Portraits Pending Registration
+## Entries
 
-The following portraits exist on disk but need to be registered in `js/assets.js` `GENERATED_NPC_FILES` map:
-- `assets/sprites/npcs/generated/osric-pearl-keeper.png` (32x40)
-- `assets/sprites/npcs/generated/sable-coral-warden.png` (32x40)
+- 2026-05-24T00:16Z | antigravity | `assets/reference/provided_pixel_art/coral_crawler_source.png` | 1024x1024 | raw Coral Crawler source sheet before cleanup | fix:known-bug-11
+- 2026-05-24T00:16Z | antigravity | `assets/sprites/enemies/coral_crawler_sheet.png` | 64x84 | Coral Crawler runtime sheet, 3 rows x 2 columns, 32x28 frames for walk/hurt/death | fix:known-bug-11
+- 2026-05-24T00:16Z | antigravity | `assets/reference/provided_pixel_art/deepveil_specter_source.png` | 1024x1024 | raw Deepveil Specter source sheet before cleanup | fix:known-bug-11
+- 2026-05-24T00:16Z | antigravity | `assets/sprites/enemies/deepveil_specter_sheet.png` | 56x108 | Deepveil Specter runtime sheet, 3 rows x 2 columns, 28x36 frames for drift/hurt/death | fix:known-bug-11
+- 2026-05-24T00:16Z | antigravity | `assets/sprites/npcs/generated/osric-pearl-keeper.png` | 32x40 | Osric the Pearl Keeper generated NPC sprite, pending `GENERATED_NPC_FILES` registration | CC-14
+- 2026-05-24T00:16Z | antigravity | `assets/sprites/npcs/generated/sable-coral-warden.png` | 32x40 | Sable the Coral Warden generated NPC sprite, pending `GENERATED_NPC_FILES` registration | CC-15
+- 2026-05-24T00:16Z | antigravity | `assets/sprites/weapons/new_weapons_icons.png` | unknown | generated weapon icon concept sheet; inspect/crop before runtime use | CX-01,CX-05,CX-08

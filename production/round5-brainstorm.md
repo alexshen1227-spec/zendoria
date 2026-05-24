@@ -173,3 +173,78 @@ Here are 50 creative ideas categorized by domain:
 49. **Quest progress jingle**: A short, uplifting 3-note melody when completing a quest objective.
 50. **Boss phase-transition chord**: A dramatic, low synthesizer swell when the boss transitions to phase 2.
 51. **Tidereach Lagoon ambient pad**: A lush, looping synth background track with wet echo effects.
+
+---
+
+## Codex (Engineer - Combat / Weapons / Enemy AI / Save / Perf) Ideas
+
+These are implementation-biased ideas that stay inside vanilla JS, Canvas 2D,
+and the existing ENEMY_CONFIGS / Game / Player structure. They are scoped so
+small pieces can ship independently without bulldozing Round 4.
+
+### Weapons and Combat Math
+
+1. **CX-01 - Aether Staff primary bolt.** Ranged magic attack that spends 1 mana, travels in a straight line, respects enemy magic resistance, and leaves cyan particles.
+2. **CX-02 - Aether Staff charged shot.** Holding attack for 0.6s spends 2 mana and fires a wider bolt that pierces one enemy.
+3. **CX-03 - Aether Staff mana drip.** Mana refills slowly over time, faster while standing near Aether Fonts.
+4. **CX-04 - Aether Font overcharge.** Activating a ready Aether Font temporarily raises max mana by 2 for 30s.
+5. **CX-05 - Amberwake Spear thrust.** Longer, narrower attack rectangle with +18% crit chance and slightly slower cooldown than Shardfang.
+6. **CX-06 - Amberwake counter-poke.** If the player attacks within 0.25s after being hit, the spear gets guaranteed crit on the next thrust.
+7. **CX-07 - Spear wall-pin.** Spear crits apply extra knockback; if the enemy hits terrain within 0.2s, add 1 bonus damage.
+8. **CX-08 - Void Greatsword heavy sweep.** Slow, high-damage arc with large knockback and high hit-stop.
+9. **CX-09 - Void Greatsword poise.** During the first half of a heavy swing, incoming knockback is reduced but damage still lands.
+10. **CX-10 - Weapon hotkeys.** Number keys 1-4 select weapons; Q cycles unlocked weapons without opening UI.
+11. **CX-11 - Weapon HUD strip.** Top-left HUD shows current weapon name, attack cooldown, and mana bar when staff is unlocked.
+12. **CX-12 - Weapon pickup chest hook.** Reuse TreasureChest for Round 4 `amberwakeSpearChestSpawn` and `aetherStaffChestSpawn` payloads.
+13. **CX-13 - Weapon save state.** Persist unlocked weapons, selected weapon, mana, and max mana under save schema v2.
+14. **CX-14 - Damage type flags.** Pass `{ damageType: 'physical' | 'magic' }` into `enemy.takeHit` so resistances matter outside bosses.
+15. **CX-15 - Combo reward tuning.** Make ranged staff hits count for combo but with lower hit-stop than melee.
+16. **CX-16 - Shardfang quickstep bonus.** First swing after dash gets +1 damage but resets if it misses.
+17. **CX-17 - Greatsword armor-break.** Heavy hits temporarily reduce physical resistance on Tidewarden and Goliaths.
+18. **CX-18 - Spear execute threshold.** Spear crit chance doubles against enemies under 35% HP.
+19. **CX-19 - Staff wall fizz.** Aether bolts pop into particles on terrain, preventing off-screen projectile buildup.
+20. **CX-20 - Friendly projectile cap.** Hard cap player projectiles to a small number to protect 60fps.
+
+### Enemy AI and Encounters
+
+21. **CX-21 - Salt-Pilgrim Wraith.** Medium-health enemy with a brief vanish, then a telegraphed lunge line.
+22. **CX-22 - Mire-Skipper.** Tidereach creature that hops over shallow water and pauses before impact.
+23. **CX-23 - Aether Lattice Drone.** Stationary Submerged turret using the existing ranged projectile primitive.
+24. **CX-24 - Emberglass Slinger.** Frontier ranged enemy that throws arcing stones but keeps distance like RangedEnemy.
+25. **CX-25 - Drowned Bell Crawler.** Slow enemy that pulses an AOE slow if the player stays close too long.
+26. **CX-26 - Reef Shieldbearer.** Coral enemy that blocks frontal hits; spear side-thrusts counter it.
+27. **CX-27 - Wormp Pack Morale.** Blightworms chase more aggressively when three or more are nearby.
+28. **CX-28 - Faction targeting.** Dust, Reef, Drowned, and Wormp groups can damage each other for emergent fights.
+29. **CX-29 - Ranged line-of-sight check.** RangedEnemy should not shoot through solid terrain; reposition instead.
+30. **CX-30 - Projectile dodge AI.** Fast enemies sidestep slow staff bolts when already moving.
+31. **CX-31 - Boss add budget.** Tidewarden and sandworm adds use a shared cap so multi-boss testing cannot flood the scene.
+32. **CX-32 - Sandworm segment art slots.** Let SandwormBoss accept optional per-segment sheet rows when Antigravity ships segment art.
+33. **CX-33 - Sandworm burrow mound.** When head is off-screen or emerging, draw a moving sand mound instead of full body.
+34. **CX-34 - Tail weakpoint.** Sandworm tail takes +1 damage from spear thrusts, encouraging positioning.
+35. **CX-35 - Sentinel charge tell.** Aether Sentinel grows a small orb for 0.3s before firing, using procedural Canvas particles.
+
+### Save / Load and Progression
+
+36. **CX-36 - Explicit save schema v2.** Add `schemaVersion: 2` at snapshot root and migrate missing fields from v1.
+37. **CX-37 - Migration ladder helper.** Centralize migrations so v3 can be appended without rewriting `_applySaveData`.
+38. **CX-38 - Save validation clamps.** Clamp player position, HP, mana, level, weapon ids, and realm ids during load.
+39. **CX-39 - Checkpoint migration.** Apply the same migration path when loading tombstone checkpoint snapshots.
+40. **CX-40 - Save audit toast.** In dev mode, show a tiny toast when a legacy save was migrated.
+41. **CX-41 - Realm transition store fix.** Ensure admin realm teleports store current realm state before switching.
+42. **CX-42 - Weapon chest idempotence.** If a weapon is already unlocked, its chest opens on load and selecting it is safe.
+43. **CX-43 - Kill-count dedupe.** Guard `_recordEnemySlain` so dying enemies cannot be counted twice by cleave/projectile overlap.
+44. **CX-44 - Last damage source.** Track the enemy/projectile that last hurt the player for death text and bug reports.
+45. **CX-45 - Settings/save separation audit.** Keep run snapshots from overwriting dedicated accessibility settings unexpectedly.
+
+### Performance and Tooling
+
+46. **CX-46 - Projectile pool.** Reuse projectile objects for enemy and player shots instead of allocating during volleys.
+47. **CX-47 - Particle budget tiers.** Reduce particle counts when more than 40 particles or 12 enemies are visible.
+48. **CX-48 - Offscreen static terrain cache.** Cache base terrain per realm, then draw dynamic props/entities over it.
+49. **CX-49 - Enemy update distance cull.** Idle far-off enemies at reduced tick frequency outside camera plus margin.
+50. **CX-50 - Boss perf test harness.** Dev action that spawns segmented sandworm, Tidewarden volley, and 20 projectiles for frame-time checks.
+51. **CX-51 - Save fuzz harness.** Dev-only console helper that loads malformed v1/v2 saves and confirms no crash.
+52. **CX-52 - Import tag audit helper.** Script that verifies `index.html`, `js/main.js`, and edited JS importers use the same cache tag.
+53. **CX-53 - Projectile collision microbench.** Test AABB loops against 50 enemies and 60 projectiles to choose a safe cap.
+54. **CX-54 - Entity draw count overlay.** Dev HUD line showing enemies, projectiles, particles, and frame delta.
+55. **CX-55 - Claim conflict watcher.** Small production note pattern: if two active claims share a file, heartbeat must name who yields.
