@@ -1738,9 +1738,15 @@ export class World {
         // Tucked into the corner of the Tidelight Sanctum near the
         // reflecting pool — visible only in night phase. The line is
         // the Fifth Master speaking, briefly, finally.
+        // Round 8 — Lighthouse Turn 5. THE FIFTH'S NAME. A second
+        // shroud-only stone, gated additionally on the Pit's NIGHT
+        // MIRROR STONE being read. Names the Fifth Master with one
+        // word. The Pit gave her a voice; we give her a name.
         this.hiddenLoreStoneSpawns = [
             { id: 'lore-submerged-shroud-01', x: 9 * TILE + 8, y: 21 * TILE + 14, title: 'NIGHT MIRROR STONE',
               body: 'I WAS GOING TO BE THE FIFTH. THEY DID NOT AGREE ON MY NAME. IN THIS HOUR, I HAVE ONE. IT IS QUIET.' },
+            { id: 'lore-submerged-shroud-02', x: 27 * TILE + 8, y: 21 * TILE + 14, title: 'NAMING STONE',
+              body: 'A KEEPER WROTE IT IN HERE LATER. SHE WAS CALLED LIRIEN. THE FOURTH SAID IT WAS THE NAME THE WATER GAVE.', requiresStoneRead: 'lore-submerged-shroud-01' },
         ];
 
         // The Aether Staff lives in a special chest in the Vault. game.js
@@ -1854,6 +1860,14 @@ export class World {
                     // game. The line is Marin Hollow's.
                     secret: [
                         'YOU HAVE HEARD WHAT SHE HEARD. THE SILENCE WAS NEVER EMPTY.',
+                    ],
+                    // Round 8 — Lighthouse Turn 5. Vess's 6th state.
+                    // Fires when the player visits her during shroud
+                    // hour AFTER hearing all 3 memories AND BEFORE
+                    // defeating the Tidewarden. One line. Names the
+                    // Fifth Master's role in Vess's story.
+                    shroud: [
+                        'IN THIS HOUR SHE TAUGHT THE OTHERS WHAT TO LISTEN FOR. NOT THE WAVE. THE QUIET BEFORE.',
                     ],
                 },
             },

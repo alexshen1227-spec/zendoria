@@ -2,7 +2,7 @@ import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260
 import { Input } from './input.js?v=20260418-polish-pass2';
 import { Player } from './player.js?v=20260525-r6-player-revert';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
-import { World } from './world.js?v=20260523-r8-pit-shroud';
+import { World } from './world.js?v=20260524-r8-lh-fifth';
 import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260523-r8-lh-hour';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260524-r5-weapons';
 import { Boat } from './boat.js?v=20260418-polish-pass2';
@@ -1435,6 +1435,7 @@ export class Game {
         const hiddenStones = hiddenSpawns.map((def, index) => {
             const stone = new LoreStone(def);
             stone.shroudHidden = true;
+            if (def.requiresStoneRead) stone.requiresStoneRead = def.requiresStoneRead;
             if (Array.isArray(savedLoreRead) && savedLoreRead[visibleCount + index]) stone.setRead(true);
             return stone;
         });
@@ -2990,6 +2991,17 @@ export class Game {
                 this.bossDefeated?.tidewarden
             ) {
                 lines = spec.secret;
+            } else if (
+                // Round 8 — Lighthouse Turn 5. Shroud-hour Vess for
+                // players who listened but haven't fought yet AND show
+                // up during night. One line, very specific window.
+                spec.shroud &&
+                this._isShroudHour() &&
+                this.tidewardenEcho &&
+                !this.bossDefeated?.tidewarden &&
+                heard >= total
+            ) {
+                lines = spec.shroud;
             } else if (this.bossDefeated?.tidewarden) {
                 lines = spec.after_warden || spec.all_heard || spec.greeting || lines;
             } else if (heard >= total) {
@@ -3344,9 +3356,16 @@ export class Game {
         const hitbox = this.player.getHitbox();
         // Round 8 — Pit Turn 4. Shroud-hidden stones can only be
         // interacted with during shroud hour. Filter them out otherwise.
+        // Round 8 — Lighthouse Turn 5. Some shroud-hidden stones gate
+        // additionally on a prerequisite stone being read (Naming Stone
+        // requires Night Mirror Stone).
         const isShroud = this._isShroudHour();
         return this.loreStones.find((s) => {
             if (s.shroudHidden && !isShroud) return false;
+            if (s.requiresStoneRead) {
+                const prereq = this.loreStones.find((p) => p.id === s.requiresStoneRead);
+                if (!prereq || !prereq.read) return false;
+            }
             return rectsOverlap(hitbox, s.getInteractRect());
         }) || null;
     }
@@ -3358,6 +3377,25 @@ export class Game {
     _isShroudHour() {
         const p = this._currentDayPalette();
         return p && p.nightFactor > 0.5;
+    }
+
+    // Round 8 — Lighthouse Turn 5. Find a stone by id across realms:
+    // current loreStones + saved loreSummary slots (using realmStates'
+    // saved loreRead to determine read state). Returns a lightweight
+    // {read} stub if found in saved state, or the full live stone if
+    // it's in the current realm.
+    _findLoreStoneById(id) {
+        const live = (this.loreStones || []).find((s) => s.id === id);
+        if (live) return live;
+        for (const realmId of ['driftmere', 'frontier', 'submerged']) {
+            const state = this.realmStates?.[realmId];
+            const summary = Array.isArray(state?.loreSummary) ? state.loreSummary : null;
+            const reads = Array.isArray(state?.loreRead) ? state.loreRead : null;
+            if (!summary) continue;
+            const idx = summary.findIndex((d) => d && d.id === id);
+            if (idx >= 0) return { id, read: !!(reads && reads[idx]) };
+        }
+        return null;
     }
 
     _activateShrine(shrine) {
@@ -3881,10 +3919,29 @@ export class Game {
             if (totals.totalStones > 0 && totals.totalRead >= totals.totalStones) {
                 usedReread = true;
                 this.lastStoneEchoed = true;
+                // Round 8 — Lighthouse Turn 5. If the player has read
+                // all 3 of the Pit's shroud-hour stones (including the
+                // gated Naming Stone), the reread body gets an extra
+                // fourth line. The Pit's system unlocks more of our
+                // authoring. Lirien is the Fifth Master's name, given
+                // to her by the Naming Stone (the Lighthouse's gated
+                // shroud stone). If the Pit's system has been fully
+                // walked, the Isle says her name too.
+                const shroudIds = ['lore-drift-shroud-01', 'lore-frontier-shroud-01', 'lore-submerged-shroud-01'];
+                const namingId = 'lore-submerged-shroud-02';
+                const allShroudRead = shroudIds.every((id) => {
+                    const s = this._findLoreStoneById(id);
+                    return s && s.read;
+                });
+                const namingRead = this._findLoreStoneById(namingId)?.read;
+                const baseBody = 'YOU HAVE WALKED WHERE THE KEEPERS WALKED. YOU HAVE READ WHAT THEY NEEDED REMEMBERED. THE ISLE THANKS YOU.';
+                const shroudExtension = (allShroudRead && namingRead)
+                    ? ' AND LIRIEN THANKS YOU TOO. SHE WOULD HAVE BEEN A KEEPER. SHE FINALLY IS ONE.'
+                    : '';
                 this.activeLoreReadout = {
                     title: 'WEATHERED STELE  (ECHOED)',
-                    body: 'YOU HAVE WALKED WHERE THE KEEPERS WALKED. YOU HAVE READ WHAT THEY NEEDED REMEMBERED. THE ISLE THANKS YOU.',
-                    timer: 9.0,
+                    body: baseBody + shroudExtension,
+                    timer: 11.0,
                 };
                 // Soft, warm chime — slightly longer than a regular lore beep
                 this._playBeep(440, 0.22, 'sine', 0.06);
@@ -6030,6 +6087,12 @@ export class Game {
         const nightFactor = this._currentDayPalette().nightFactor;
         for (const stone of this.loreStones) {
             if (stone.shroudHidden && !isShroud) continue;
+            // Round 8 — Lighthouse Turn 5. Don't draw gated stones until
+            // their prerequisite is read.
+            if (stone.requiresStoneRead) {
+                const prereq = this.loreStones.find((p) => p.id === stone.requiresStoneRead);
+                if (!prereq || !prereq.read) continue;
+            }
             const wantsGlow = stone.read && nightFactor > 0.15;
             drawables.push({
                 sortY: stone.sortY,
