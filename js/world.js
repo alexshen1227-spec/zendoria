@@ -828,6 +828,13 @@ export class World {
             { id: 'shrine-frontier-might-east', kind: 'might', x: 148 * TILE + 8, y: 44 * TILE + 14 },
             { id: 'shrine-frontier-swift-south', kind: 'swift', x: 98 * TILE + 8, y: 102 * TILE + 14 },
             { id: 'shrine-frontier-ward-east', kind: 'ward', x: 162 * TILE + 8, y: 66 * TILE + 14 },
+            // Round 5 — Salt-Pilgrim outpost shrine (CC-39). Tucked into
+            // the deep salt flats where lore-frontier-20 stands, so the
+            // pilgrim's epitaph and the shrine read as one site.
+            { id: 'shrine-frontier-salt-pilgrim', kind: 'ward', x: 26 * TILE + 8, y: 80 * TILE + 14 },
+            // Round 5 — Tidereach pearl-bed ward shrine (CC-40 partial).
+            // Marks the southern bed Osric's quest references.
+            { id: 'shrine-frontier-pearl-bed', kind: 'might', x: 122 * TILE + 8, y: 116 * TILE + 14 },
         ];
 
         // Frontier has no Aether Font yet — reserved for future expansion.
@@ -1454,6 +1461,13 @@ export class World {
             { id: 'crystal-submerged-02', kind: 'tidestone', x: 25 * TILE + 8, y: 20 * TILE + 14 },
             { id: 'crystal-submerged-03', kind: 'tidestone', x: 11 * TILE + 8, y: 35 * TILE + 14 },
             { id: 'crystal-submerged-04', kind: 'tidestone', x: 25 * TILE + 8, y: 35 * TILE + 14 },
+            // Round 5 — Vault + Sanctum + Warden Hall extras. Gives
+            // post-ending revisits more XP economy without changing
+            // boss pacing.
+            { id: 'crystal-submerged-05', kind: 'tidestone', x: 14 * TILE + 8, y: 47 * TILE + 14 },
+            { id: 'crystal-submerged-06', kind: 'tidestone', x: 22 * TILE + 8, y: 47 * TILE + 14 },
+            { id: 'crystal-submerged-07', kind: 'tidestone', x: 14 * TILE + 8, y: 58 * TILE + 14 },
+            { id: 'crystal-submerged-08', kind: 'tidestone', x: 22 * TILE + 8, y: 58 * TILE + 14 },
         ];
 
         // The Aether Staff lives in a special chest in the Vault. game.js
