@@ -199,6 +199,21 @@ export class World {
               body: 'THE FOUR MASTERS WALKED HERE ONCE. ONE LEFT A BLADE. ONE LEFT A SONG. TWO LEFT WARNINGS.' },
             { id: 'lore-driftmere-12', x: 78 * TILE + 8, y: 51 * TILE + 14, title: 'ISLE-BORN STELE',
               body: 'DRIFTMERE WAS A SPLINTER OF ZEN-KORAH WHEN SHE BROKE. WHAT GROWS HERE STILL CARRIES HER WEATHER.' },
+            // Round 5 — earnest, character-anchored additions. Compound
+            // existing canon: Wormps + Four Masters + Rain of Echoes
+            // + Northwind wreck. Tone Zelda / Earthbound / Mana.
+            { id: 'lore-driftmere-13', x: 84 * TILE + 8, y: 38 * TILE + 14, title: 'NORTHWIND WIDOW STONE',
+              body: 'ELARA WAS SEVEN WHEN THE NORTHWIND DID NOT COME BACK. HER MOTHER STEERED IT. THE LANTERN STILL BURNS BECAUSE OF HER.' },
+            { id: 'lore-driftmere-14', x: 56 * TILE + 8, y: 26 * TILE + 14, title: 'WORMP-LINEAGE STONE',
+              body: 'WORMPS AND THE FOUR MASTERS BOTH WOKE FROM THE RAIN OF ECHOES. ONE LEARNED TO SHAPE. ONE LEARNED TO REMEMBER.' },
+            { id: 'lore-driftmere-15', x: 78 * TILE + 8, y: 44 * TILE + 14, title: 'DRIFT LANTERN VOW',
+              body: 'EIGHTY YEARS THE LANTERN HAS NOT GONE OUT. KEEPERS COME AND GO. THE FLAME ASKS NOTHING BUT COMPANY.' },
+            { id: 'lore-driftmere-16', x: 26 * TILE + 8, y: 40 * TILE + 14, title: 'MEMORIAL ALCOVE STONE',
+              body: 'KEEPERS WHO FELL: TAREN. ROISIN. KAEL THE ELDER. MARENA OF THE NORTHWIND. ELARAS MOTHER. AND THOSE BEFORE WHO LEFT NO NAME.' },
+            { id: 'lore-driftmere-17', x: 18 * TILE + 8, y: 14 * TILE + 14, title: 'NORTH COVE MARKER',
+              body: 'WHERE THE TIDE TURNS GENTLE A FISHERS PATH USED TO RUN. FOLLOW THE FOAM. IT KNOWS THE WAY HOME.' },
+            { id: 'lore-driftmere-18', x: 50 * TILE + 8, y: 36 * TILE + 14, title: 'KEEPERS RHYME',
+              body: 'LIGHT THE LANTERN. CLOSE THE GATE. SING UNTIL THE TIDE FORGETS YOUR HURRY.' },
         ];
 
         this.shrineSpawns = [
@@ -430,6 +445,83 @@ export class World {
                     ],
                     used: [
                         'Route is open and the shells are pleased. Try not to outrun your own boots.',
+                    ],
+                },
+            },
+            // Round 5 additions — earnest companions on the periphery
+            // of Driftmere. Vael forages on the south peninsula; the
+            // Wandering Wizard quietly answers if you've already heard
+            // the title intro voice; Halden watches the gate.
+            {
+                id: 'vael-drift-forager',
+                name: 'Vael',
+                title: 'Drift-Forager',
+                promptLabel: 'VAEL',
+                variant: 'moss-fisher',
+                x: 34 * TILE,
+                y: 60 * TILE,
+                effect: {
+                    type: 'heal',
+                    amount: 1,
+                    cooldown: 70,
+                    toast: 'TONIC: A LITTLE LIGHT RETURNS',
+                },
+                dialog: {
+                    ready: [
+                        'Sea-thistle steeped slow, mushroom shaved fine. It will not save you. But it remembers how.',
+                        'Drink. The isle gives more than it takes if you know where to look.',
+                    ],
+                    cooldown: [
+                        'No tonic ready. Walk the cove a while. The water teaches patience. {cooldown} seconds.',
+                    ],
+                },
+            },
+            {
+                id: 'cornelius-wanderer',
+                name: 'Cornelius',
+                title: 'Wandering Lorekeeper',
+                promptLabel: 'CORNELIUS',
+                variant: 'lantern-keeper',
+                x: 21 * TILE,
+                y: 26 * TILE,
+                effect: {
+                    type: 'xp',
+                    amount: 25,
+                    toast: 'LOREKEEPER SHARED A STORY',
+                    cooldown: 90,
+                },
+                dialog: {
+                    ready: [
+                        'You heard my voice once, at the beginning. I do not always remember which beginning.',
+                        'Sit a moment. I have a small story. Most of the world is small stories. They add up.',
+                    ],
+                    cooldown: [
+                        'Words spent. I will think of another in {cooldown} seconds. Walk the lantern road.',
+                    ],
+                },
+            },
+            {
+                id: 'halden-gate-watcher',
+                name: 'Halden',
+                title: 'Gate Watcher',
+                promptLabel: 'HALDEN',
+                variant: 'drift-scout',
+                x: 63 * TILE,
+                y: 34 * TILE,
+                effect: {
+                    type: 'buff',
+                    buffId: 'ward',
+                    buffName: 'WATCHERS WARD',
+                    duration: 40,
+                    cooldown: 80,
+                },
+                dialog: {
+                    ready: [
+                        'I count the ones who go through and the ones who come back. The numbers do not match.',
+                        'Take a watchers ward. It will not stop the worst. It will let you see the worst coming.',
+                    ],
+                    cooldown: [
+                        'My eyes are tired. Walk back in {cooldown} seconds and I will look again.',
                     ],
                 },
             },
@@ -716,6 +808,17 @@ export class World {
               body: 'SHE LEFT THE SPEAR AT THE CIRCLE AND WALKED INTO THE DUNES. THE STONES KEPT IT WARM FOR YOU.' },
             { id: 'lore-frontier-24', x: 151 * TILE + 8, y: 21 * TILE + 14, title: 'AMBERWAKE FORGE EPITAPH',
               body: 'TWO MASTERS FORGED THIS SPEAR. ONE FOR THE THRUST. ONE FOR THE LITTLE STAR INSIDE THE STRIKE.' },
+            // Round 5 — character-anchored compoundings.
+            { id: 'lore-frontier-25', x: 32 * TILE + 8, y: 62 * TILE + 14, title: 'BURIED EGG WARNING',
+              body: 'DO NOT DIG HERE. SOMETHING IS STILL DREAMING. WORMPS NEVER FORGOT HOW TO BE BORN.' },
+            { id: 'lore-frontier-26', x: 116 * TILE + 8, y: 100 * TILE + 14, title: 'WYVERN ARIA STONE',
+              body: 'THE SHARDWING WYVERN SANG ONCE OVER THIS LAGOON. THE TIDEWARDEN STOPPED MOVING TO LISTEN. SHE WAS NEVER STILL AGAIN.' },
+            { id: 'lore-frontier-27', x: 70 * TILE + 8, y: 50 * TILE + 14, title: 'SANDWORM ORIGIN STONE',
+              body: 'THE WORM WAS PROMISED A NAME BY ZEN-KORAH. THE NAME WAS NEVER GIVEN. IT EATS THE LIGHT WHERE NAMES ARE KEPT.' },
+            { id: 'lore-frontier-28', x: 100 * TILE + 8, y: 30 * TILE + 14, title: 'PILGRIMS THIRD STONE',
+              body: 'WE LEARNED THE NAMES OF THE FOUR. WE LEARNED THE NAME OF THE FIFTH. WE LEARNED THE FIFTH WAS NEVER BORN.' },
+            { id: 'lore-frontier-29', x: 144 * TILE + 8, y: 100 * TILE + 14, title: 'BURNT-PLAINS HEARTH STONE',
+              body: 'TAMAS KEEPS THE COUNT. HE BURNS WHAT NEEDS BURNING. THE PLAIN REMEMBERS WHO HE LOST.' },
         ];
 
         this.shrineSpawns = [
@@ -1283,6 +1386,19 @@ export class World {
               body: 'THE TIDEWARDEN WAS THE FOURTH MASTER WHO STAYED BEHIND. SHE WEARS THE OCEAN LIKE A CLOAK.' },
             { id: 'lore-submerged-10', x: 28 * TILE + 8, y: 53 * TILE + 14, title: 'LAST GREETING',
               body: 'IF YOU STAND HERE THE OTHER THREE ARE ALREADY DUST. WALK INTO HER POOL. SHE WILL FINISH IT.' },
+            // Round 5 — post-Warden / Vault / Sanctum compoundings.
+            // These read with the boss alive AND with the boss fallen;
+            // tone holds whether the player has cleared or not.
+            { id: 'lore-submerged-11', x: 18 * TILE + 8, y: 56 * TILE + 14, title: 'TIDEWARDEN POST STONE',
+              body: 'THE FOURTH MASTER REMEMBERED HOW TO SING. THE FIRST THREE FORGOT HOW TO ANSWER. THE SONG IS WHY SHE STAYED.' },
+            { id: 'lore-submerged-12', x: 16 * TILE + 8, y: 45 * TILE + 14, title: 'AETHER FONT DEDICATION',
+              body: 'BUILT BY THE TWO WHO STAYED. THE TWO WHO LEFT DID NOT WRITE THEIR NAMES. THE FONT REMEMBERS THEM ANYWAY.' },
+            { id: 'lore-submerged-13', x: 20 * TILE + 8, y: 14 * TILE + 14, title: 'SANCTUM ARCHITECT STONE',
+              body: 'THE THIRD MASTER DREW THE TIDELIGHT SANCTUM. SHE NEVER SAW IT FINISHED. WALK IT KIND. SHE WOULD HAVE.' },
+            { id: 'lore-submerged-14', x: 30 * TILE + 8, y: 24 * TILE + 14, title: 'DROWNED CHOIR STONE',
+              body: 'A CHOIR SANG HERE WHEN THE TIDE TOOK THE GATE. THEY DID NOT STOP. THE WATER LEARNED THEIR HYMN.' },
+            { id: 'lore-submerged-15', x:  9 * TILE + 8, y: 60 * TILE + 14, title: 'HIDDEN CHAMBER WHISPER',
+              body: 'EAST OF THIS WALL THE FIFTH MASTER WOULD HAVE BEEN. THE ROOM WAS BUILT. THE NAME WAS NEVER CALLED.' },
         ];
 
         // Sanctum gets one might + one ward shrine as a pre-fight tune-up.

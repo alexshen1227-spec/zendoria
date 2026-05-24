@@ -1,0 +1,56 @@
+# Round 5 — Architect cycle log (2026-05-24 00:00–00:30 UTC)
+
+## Shipped
+
+- Phase 0: Scaffolded all coordination files
+  (claims, heartbeat, active, reviews, known-bugs, art-manifest,
+  STOP_AT.txt → 2026-05-25T00:05:57Z). Committed `a35bb38` + pushed.
+- Phase 1: Wrote 58 brainstorm ideas under the `claude_code` section
+  of `production/round5-brainstorm.md`. Lane distribution: claude_code
+  primary on 31, codex primary on 14, antigravity primary on 4,
+  cross-lane on 9. (Antigravity committed it inline as part of
+  `af22fb5`.)
+- Phase 2/3 (start): Added 6 new lore stones to Driftmere
+  (`lore-driftmere-13..18`), 5 to Frontier (`lore-frontier-25..29`),
+  5 to Submerged (`lore-submerged-11..15`). Added 3 new ambient NPCs
+  to Driftmere: Vael (Drift-Forager), Cornelius (Wandering
+  Lorekeeper), Halden (Gate Watcher). All character-anchored,
+  compounded on existing canon (Wormps + Four Masters + Rain of
+  Echoes + Northwind wreck + Shardwing Wyvern). Tone earnest,
+  Zelda/Earthbound/Mana.
+- ROUND 5 IN PROGRESS entry appended to `AI_CONTEXT_ZENDORIA.md.txt`.
+- 13 known-bugs seeded into `round5-known-bugs.md` covering Round 4
+  carryover (Tovin/Tamas/Qira/Boatman/tropics/sprites/save-schema/
+  dev-teleport/4-dir-player).
+
+## Failed
+
+- Tried to commit my scaffold via my own `git commit`; Antigravity
+  beat me to a wider commit (`af22fb5`) that absorbed my brainstorm
+  + scaffold-edits before my own commit landed. Net effect: my work
+  IS on origin/main, but attribution shows as part of antigravity's
+  commit. Not a real problem for the game; only a record-keeping nit.
+
+## Worried
+
+- Codex still claims `js/main.js` + `index.html` (cache-bust seam)
+  AND `js/game.js` (huge orchestrator). Antigravity ALSO claims
+  `js/game.js` and `css/style.css`. I flagged the soft conflict in
+  `round5-claims.md` "ARCHITECT FLAGS". If Codex's claim expires
+  without commits I'll reclaim cache-bust + bump on next push.
+- I added 16 new lore stones. The renderer doesn't crash on
+  proximity to other entities, but a few coordinates (e.g.
+  Submerged `(16, 45)` near aether-font at `(18, 44)`) may visually
+  collide. Will eyeball after next integration cycle.
+
+## Next (this cycle)
+
+- Commit lore + NPC additions to `js/world.js` and push.
+- Heartbeat update.
+- Move to: CC-19 pillar activation flow (needs world.js + small
+  game.js trigger — coordinate with Codex if game.js still claimed),
+  CC-32 dev teleport bug (game.js — also gated on Codex), CC-12
+  Tovin route waypoints data (world.js only, safe to do).
+- 2-hour integration cycle: ~02:00 UTC. Read every Codex +
+  Antigravity commit since last cycle (~af22fb5 baseline), post
+  findings to `round5-reviews.md`.
