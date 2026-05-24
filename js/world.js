@@ -1291,6 +1291,55 @@ export class World {
                     ],
                 },
             },
+            // Round 5 — Iri the Stone-Walker (CC-54 + Halden tier 2).
+            // Tucked into the Pilgrim Stones north of the Amberwake
+            // Spear chest. Asks for 15 lore stones read (deeper-cut
+            // completionist objective for the R5 lore expansion to 64
+            // stones total). Halden's existing 3-stone gate is the
+            // intro; Iri is the "you actually walked the whole world"
+            // payoff.
+            {
+                id: 'iri-stone-walker',
+                name: 'Iri',
+                title: 'Stone-Walker',
+                promptLabel: 'IRI',
+                variant: 'glow-warden',
+                x: 152 * TILE,
+                y: 22 * TILE,
+                effect: {
+                    type: 'quest',
+                    once: true,
+                    require: {
+                        loreRead: { count: 15, label: 'STONES' },
+                    },
+                    reward: {
+                        xp: 180,
+                        skillPoints: 2,
+                        buffId: 'might',
+                        buffName: 'STONE-WALK MIGHT',
+                        duration: 80,
+                        color: '#8effec',
+                    },
+                    toast: 'STONE-WALK MIGHT KINDLED',
+                    progressToast: 'IRI LISTENS FOR FIFTEEN STONES READ',
+                },
+                dialog: {
+                    active: [
+                        'I have not heard your footstep echo back from enough markers yet. The stones answer slow.',
+                        'Read fifteen of them across the world. Then come back. I will know. Progress: {progress}.',
+                    ],
+                    repeat: [
+                        'Still walking. I count your reading by the way the stones go quiet. {progress} so far.',
+                    ],
+                    ready: [
+                        'There. The world heard you. The world answered.',
+                        'Take this — a might that remembers what listening costs you. Spend it on whoever comes after.',
+                    ],
+                    used: [
+                        'You walked the stones. They walk with you now. They will not be loud about it.',
+                    ],
+                },
+            },
             {
                 id: 'halden-starherd',
                 name: 'Halden',
