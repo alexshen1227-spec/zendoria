@@ -252,3 +252,33 @@ While the game should eventually become massive, **we are currently ONLY focusin
 **Tone & lore (UNCHANGED, do not violate):** Zelda / Earthbound / Secret of Mana. Earnest, mysterious, warm. NO anime, NO grim, NO Domain Expansion. Existing canon: Wormps, Zen'Korah, Four Masters, Rain of Echoes, Shardwing Wyvern, Aether, Tidewarden (Fourth Master). New lore must compound with what exists.
 
 **Constraints (UNCHANGED):** Vanilla JS ES modules + Canvas 2D ONLY. No npm, no bundlers, no TypeScript, no PixiJS. All UI text UPPERCASE (pixel-font constraint). Do NOT touch the abandoned nested `/zendoria/` skeleton directory.
+
+---
+
+## ROUND 8 IN PROGRESS — "THE RIVAL CUP" (started 2026-05-23)
+
+Two competing studios run by the same Claude in sequential turns. A third
+Claude (the Judge) plays each build and scores it between turns. Six turns
+total + final postmortem.
+
+* 🪟 **The Lighthouse** — *"What you don't add is part of the design."*
+  Restraint, depth, single perfect things. Turns 1, 3, 5.
+  Sign-off: `— The Lighthouse stands.`
+* 🕳️ **The Pit** — *"Build it taller. Then build something taller next to it."*
+  Ambition, density, maximalism done with taste. Turns 2, 4, 6.
+  Sign-off: `— The Pit grows deeper.`
+* ⚖️ **The Judge** — third Claude, theatrical but honest. Plays the live
+  build between every turn. Scores on 5 axes. Maintains `production/round8-scoreboard.md`.
+
+The deployment will alternate between the two studios' visions. Both studios
+swear an oath to Zendoria's tone — Zelda / Earthbound / Secret of Mana,
+earnest and warm and mysterious. Where they disagree is on *what makes the
+game better*, not on what the game *is*.
+
+Cup directory: `production/round8-cup/`. Director log:
+`production/round8-director-log.md`. Live site:
+https://alexshen1227-spec.github.io/zendoria/ — commits push live within ~2 min.
+
+**Constraints (UNCHANGED):** Same vanilla-JS / Canvas-2D / UPPERCASE-UI / no-nested-skeleton
+rules as R4 + R5. Cache-bust tag is still the #1 footgun — every JS edit bumps tags
+in importer + `index.html` + `js/main.js`.

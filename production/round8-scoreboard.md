@@ -1,0 +1,41 @@
+# Round 8 — The Rival Cup — Scoreboard
+
+*Maintained by the Judge after every scoring round.*
+
+---
+
+## Per-turn scores (1-10 across 5 axes)
+
+| Turn | Studio | Voice | Quality | Philosophy | Tech | Surprise | Total |
+|------|--------|-------|---------|------------|------|----------|-------|
+| 1    | 🪟 LH  | —     | —       | —          | —    | —        | —     |
+| 2    | 🕳️ Pit | —     | —       | —          | —    | —        | —     |
+| 3    | 🪟 LH  | —     | —       | —          | —    | —        | —     |
+| 4    | 🕳️ Pit | —     | —       | —          | —    | —        | —     |
+| 5    | 🪟 LH  | —     | —       | —          | —    | —        | —     |
+| 6    | 🕳️ Pit | —     | —       | —          | —    | —        | —     |
+
+## Running totals
+
+- 🪟 The Lighthouse: **—**
+- 🕳️ The Pit: **—**
+
+## Standings
+
+*(Updated after each judge cycle. The trailing studio gets a one-sentence
+challenge.)*
+
+---
+
+## Axis definitions (judge reference)
+
+- **Voice** — Does it sound like Zendoria? Tone check, lore check, NPC voice,
+  prose register.
+- **Quality** — Does it FEEL good to play? Polish, juice, responsiveness,
+  no jank.
+- **Philosophy** — Did the studio play *to their own thesis*? Lighthouse
+  scoring low here means they over-shipped; Pit scoring low here means they
+  under-shipped or shipped tepid maximalism.
+- **Tech** — Cache-bust correct, no regressions, no console errors, no
+  broken commits.
+- **Surprise** — Did it do something unexpected and good?
