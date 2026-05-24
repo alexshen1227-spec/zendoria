@@ -220,6 +220,12 @@ export class World {
               body: 'WHERE THE TIDE TURNS GENTLE A FISHERS PATH USED TO RUN. FOLLOW THE FOAM. IT KNOWS THE WAY HOME.' },
             { id: 'lore-driftmere-18', x: 50 * TILE + 8, y: 36 * TILE + 14, title: 'KEEPERS RHYME',
               body: 'LIGHT THE LANTERN. CLOSE THE GATE. SING UNTIL THE TIDE FORGETS YOUR HURRY.' },
+            // Round 5 cycle 2 — thin-zone fillers. Southern peninsula
+            // had only a tide-medic + boatman; needed earnest texture.
+            { id: 'lore-driftmere-19', x: 38 * TILE + 8, y: 65 * TILE + 14, title: 'FISHWIFE STONE',
+              body: 'OLD JEZA SALTED HER NETS HERE FOR FORTY YEARS. THE FOG STILL TASTES LIKE HER COOKING.' },
+            { id: 'lore-driftmere-20', x: 56 * TILE + 8, y: 67 * TILE + 14, title: 'SHELL CIRCLE STONE',
+              body: 'CHILDREN BURY SECRETS HERE UNDER COCKLESHELLS. THE ISLE KEEPS THEM. THE ISLE NEVER TELLS.' },
         ];
 
         this.shrineSpawns = [
@@ -832,6 +838,10 @@ export class World {
               body: 'WE LEARNED THE NAMES OF THE FOUR. WE LEARNED THE NAME OF THE FIFTH. WE LEARNED THE FIFTH WAS NEVER BORN.' },
             { id: 'lore-frontier-29', x: 144 * TILE + 8, y: 100 * TILE + 14, title: 'BURNT-PLAINS HEARTH STONE',
               body: 'TAMAS KEEPS THE COUNT. HE BURNS WHAT NEEDS BURNING. THE PLAIN REMEMBERS WHO HE LOST.' },
+            { id: 'lore-frontier-30', x: 60 * TILE + 8, y: 110 * TILE + 14, title: 'DUSTSTEPPE WAYSTONE',
+              body: 'STARLIGHT PILGRIMS WALKED THIS LINE BEFORE THE WORLD HAD A NAME FOR IT. THEIR FEET STILL ECHO ON STILL NIGHTS.' },
+            { id: 'lore-frontier-31', x: 92 * TILE + 8, y: 116 * TILE + 14, title: 'ROADEND BENCH STONE',
+              body: 'A GOOD PLACE TO SIT. IF YOU GOT THIS FAR, YOU EARNED IT. WATCH THE STEPPE BREATHE. GO BACK WHEN YOU ARE READY.' },
         ];
 
         this.shrineSpawns = [
