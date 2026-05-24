@@ -2,8 +2,8 @@ import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260
 import { Input } from './input.js?v=20260418-polish-pass2';
 import { Player } from './player.js?v=20260525-r6-player-revert';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
-import { World } from './world.js?v=20260524-r5-content-8';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260524-r5-content';
+import { World } from './world.js?v=20260523-r8-lh-hour';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260523-r8-lh-hour';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260524-r5-weapons';
 import { Boat } from './boat.js?v=20260418-polish-pass2';
 import { Tombstone } from './tombstone.js?v=20260523-aether-polish';
@@ -13,6 +13,7 @@ import { Pillar } from './pillar.js?v=20260416-pillars-boss';
 import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260416-openworld';
 import { AetherFont } from './aetherFont.js?v=20260418-aether-font';
 import { Mnemoforge } from './mnemoforge.js?v=20260418-singularity';
+import { ListeningTile } from './listeningTile.js?v=20260523-r8-lh-hour';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -699,7 +700,21 @@ export class Game {
         this.aetherFonts = [];
         this.mnemoforges = [];
         this.crystals = [];
+        this.listeningTiles = [];
+        // Round 8 — Lighthouse Turn 1. Set when the player has listened
+        // to all three memories in "The Hour Between." Subtly modifies
+        // the Tidewarden fight via TidewardenBoss.telegraphData.
+        this.tidewardenEcho = false;
+        // Brief freeze (~1.5s) after the 3rd memory completes. No HUD
+        // overlay, no dimming — the player simply cannot move while the
+        // world holds its breath. Vetoed Ephren's HUD-dim per Lighthouse
+        // Keeper note: announcing the moment with chrome contradicts it.
+        this._lighthouseQuietTimer = 0;
         this.activeLoreReadout = null;
+        // Round 8 — list of live Tidewarden recognition telegraphs. Each
+        // is { x, y, radius, life, age }. Aged in the per-frame update
+        // and drawn from the entity-sort pass.
+        this.tidewardenTelegraphs = [];
         this.sandwormBoss = null;
         this.bossState = 'none';
         this.bossTriggerTimer = 0;
@@ -1098,6 +1113,11 @@ export class Game {
         });
         if (!this.enemies.includes(spawn)) this.enemies.push(spawn);
         this.tidewardenBoss = spawn;
+        // Round 8 — Lighthouse Turn 1. Hand the boss a back-ref to the
+        // game so she can read tidewardenEcho when firing volleys. Done
+        // here (not in the enemy constructor) so the dependency direction
+        // stays right: enemies don't know about Game by default.
+        if (spawn) spawn.game = this;
 
         // Cyan emerge burst — aether motes.
         this._spawnParticles(spawn.cx, spawn.cy + 10, {
@@ -1204,6 +1224,9 @@ export class Game {
             shrineCooldowns: (this.shrines || []).map((s) => s.cooldown),
             aetherFontCooldowns: (this.aetherFonts || []).map((f) => f.cooldown),
             mnemoforgeUsed: (this.mnemoforges || []).map((m) => m.used),
+            // Round 8 — per-realm list of listened memory tile ids. Only
+            // Submerged Ruins populates this today.
+            listenedMemoryIds: (this.listeningTiles || []).filter((t) => t.read).map((t) => t.id),
             boat: this.boat ? { x: this.boat.x, y: this.boat.y, ridden: !!(this.ridingBoat || this.boat.ridden) } : null,
             fogMaskPacked: this._encodeFogMask(),
         };
@@ -1377,6 +1400,17 @@ export class Game {
             const wasDestroyed = Array.isArray(savedCrystalsDestroyed) ? savedCrystalsDestroyed[index] : false;
             return new CrystalCluster(def, wasDestroyed);
         });
+        // Round 8 — Lighthouse Turn 1. Per-realm listening tiles; only
+        // Submerged Ruins has any. Persist their read state via the
+        // shared per-realm `listenedMemoryIds` array on the save.
+        const savedMemoryIds = Array.isArray(savedRealmState?.listenedMemoryIds)
+            ? savedRealmState.listenedMemoryIds
+            : null;
+        this.listeningTiles = (this.world.listeningTileSpawns || []).map((def) => {
+            const tile = new ListeningTile(def);
+            if (savedMemoryIds && savedMemoryIds.includes(tile.id)) tile.setRead(true);
+            return tile;
+        });
         const stagingColliders = [];
         if (this.elara) stagingColliders.push(this.elara.getCollider());
         if (this.boatman) stagingColliders.push(this.boatman.getCollider());
@@ -1464,6 +1498,10 @@ export class Game {
             !this.bossDefeated?.tidewarden
         ) {
             this._spawnTidewardenBoss();
+        } else if (this.tidewardenBoss) {
+            // Round 8 — re-attach the back-ref when the boss came from a
+            // saved enemy snapshot (not a fresh _spawnTidewardenBoss call).
+            this.tidewardenBoss.game = this;
         }
 
         this._refreshEntityColliders();
@@ -2047,6 +2085,9 @@ export class Game {
         // If the player had the boat, they must have beaten the worm at some
         // point — fold that implication in for saves made before this fix landed.
         if (this.hasBoat) this.bossDefeated.sandworm = true;
+        // Round 8 — Tidewarden recognition flag. Older saves treat this as
+        // false (the still room didn't exist when they saved).
+        this.tidewardenEcho = !!save.tidewardenEcho;
         this.goliathsUnlocked = this.hasLevelUpAbility;
         this.goliathUnlockTimer = 0;
         this.realmStates = {};
@@ -2179,8 +2220,29 @@ export class Game {
         for (const shrine of this.shrines) shrine.update(dt);
         for (const font of (this.aetherFonts || [])) font.update(dt);
         for (const altar of (this.mnemoforges || [])) altar.update(dt);
+        for (const tile of this.listeningTiles) tile.update(dt);
+        // Round 8 — Lighthouse listening hold logic. Runs whether or not
+        // the player is currently in dialog (so cancelling a memory mid-
+        // hold by opening a menu fades the arc cleanly).
+        this._updateListeningHold(dt);
+        // Round 8 — age Tidewarden recognition telegraphs. Drop expired.
+        if (this.tidewardenTelegraphs && this.tidewardenTelegraphs.length) {
+            for (let i = this.tidewardenTelegraphs.length - 1; i >= 0; i--) {
+                const t = this.tidewardenTelegraphs[i];
+                t.age += dt;
+                if (t.age >= t.life) this.tidewardenTelegraphs.splice(i, 1);
+            }
+        }
         this._updateOuroborosTremor(dt);
         for (const crystal of this.crystals) crystal.update(dt);
+
+        // Round 8 — Lighthouse quiet beat after the 3rd memory. While
+        // this timer is positive the player can't move; we still tick the
+        // rest of the world (NPCs animate, ribbons drift) so it doesn't
+        // feel paused — it feels held.
+        if (this._lighthouseQuietTimer > 0) {
+            this._lighthouseQuietTimer = Math.max(0, this._lighthouseQuietTimer - dt);
+        }
 
         // Dialog / reward popup freezes the world
         if (this.rewardPopup) {
@@ -2205,7 +2267,12 @@ export class Game {
 
         this.player.healingBlocked = this.bossState === 'preparing' || this.bossState === 'fighting';
         this.player.collisionMode = this.ridingBoat ? 'boat' : 'walker';
-        this.player.update(dt, this.input, this.world);
+        // Round 8 — Lighthouse quiet beat. The player's update is skipped
+        // entirely while the post-3rd-memory pause is active; the world
+        // animates around them but they stand still listening. 1.5s.
+        if (this._lighthouseQuietTimer <= 0) {
+            this.player.update(dt, this.input, this.world);
+        }
         this._updateFogOfWar(dt);
         if (this.ridingBoat && this.boat) {
             this.boat.x = this.player.x + 2;
@@ -2301,6 +2368,13 @@ export class Game {
                 if (Array.isArray(volley)) {
                     for (const bolt of volley) this._spawnEnemyProjectile(bolt);
                     this._playBeep(220, 0.18, 'sawtooth', 0.16);
+                }
+            }
+            if (typeof enemy.consumeTelegraph === 'function') {
+                const tel = enemy.consumeTelegraph();
+                if (tel) {
+                    if (!this.tidewardenTelegraphs) this.tidewardenTelegraphs = [];
+                    this.tidewardenTelegraphs.push(tel);
                 }
             }
             if (typeof enemy.consumeAwake === 'function' && enemy.consumeAwake()) {
@@ -2786,6 +2860,33 @@ export class Game {
         const spec = npc.definition.dialog || {};
         const effect = npc.effect || {};
         let lines = spec.ready || spec.repeat || ['Stay safe out there.'];
+
+        // Round 8 — Lighthouse Turn 1. Vess's dialog progresses with the
+        // player's listening progress and is final after the Tidewarden
+        // falls. Her schema doesn't use the standard ready/repeat shape
+        // so we resolve it explicitly before the generic effect branches.
+        if (npc.id === 'vess-quiet-keeper') {
+            const heard = (this.listeningTiles || []).filter((t) => t.read).length;
+            const total = (this.listeningTiles || []).length || 3;
+            if (this.bossDefeated?.tidewarden) {
+                lines = spec.after_warden || spec.all_heard || spec.greeting || lines;
+            } else if (heard >= total) {
+                lines = spec.all_heard || spec.midway || spec.greeting || lines;
+            } else if (heard >= 1) {
+                lines = spec.midway || spec.greeting || lines;
+            } else {
+                lines = spec.greeting || lines;
+            }
+            return this._formatNpcDialogLines(lines, npc).flatMap((body) => (
+                this._paginateNpcDialogBody(body).map((pageBody) => ({
+                    speaker: npc.name,
+                    title: npc.title,
+                    body: pageBody,
+                    accent: npc.accent,
+                    portrait: npc.portraitFrame,
+                }))
+            ));
+        }
 
         if (effect.type === 'quest') {
             const questState = this._npcQuestState(npc);
@@ -3639,6 +3740,88 @@ export class Game {
             body: stone.body,
             timer: 5.0,
         };
+    }
+
+    // Round 8 — Lighthouse Turn 1. Listening tile helpers + per-frame hold
+    // logic. Memories reuse the lore-readout HUD (parchment overlay) since
+    // it already does typewriter pacing + fade. The hold-fill arc is drawn
+    // by ListeningTile itself.
+    _isPlayerNearListeningTile(tile, radius = 12) {
+        if (!this.player) return false;
+        // Compare the player's hitbox center against the tile's floor pivot.
+        // 12 px = "standing on it"; 28 px = "near it" (proximity pulse).
+        const hb = this.player.getHitbox();
+        const px = hb.x + hb.w / 2;
+        const py = hb.y + hb.h - 2;        // feet pivot, two px above the toe
+        const dx = px - tile.cx;
+        const dy = py - tile.cy;
+        return (dx * dx + dy * dy) <= radius * radius;
+    }
+
+    _updateListeningHold(dt) {
+        if (!this.listeningTiles || !this.listeningTiles.length) return;
+        const holdingE = !!this.input?.isDown('KeyE');
+        const blockedByMenu = this.paused || this.dialog || this.rewardPopup
+            || this.deathState || this.skillTreeOpen;
+        for (const tile of this.listeningTiles) {
+            if (tile.read) continue;
+            const onTile = this._isPlayerNearListeningTile(tile, 12);
+            if (onTile && holdingE && !blockedByMenu) {
+                const done = tile.advanceHold(dt);
+                if (done) this._completeListeningMemory(tile);
+            } else if (tile.holdProgress > 0) {
+                tile.cancelHold();
+            }
+        }
+    }
+
+    _drawRecognitionTelegraph(ctx, tel) {
+        // Smooth fade-in/out — alpha peaks at mid-life so it reads as a
+        // gentle inhalation rather than a hard flash.
+        const t = tel.age / tel.life;
+        const alpha = Math.sin(Math.PI * Math.min(1, Math.max(0, t))) * 0.55;
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = '#a9f0ff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(tel.x, tel.y, tel.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        // Inner ring — tighter, dimmer, gives the halo a "depth" read.
+        ctx.globalAlpha = alpha * 0.45;
+        ctx.beginPath();
+        ctx.arc(tel.x, tel.y, tel.radius * 0.55, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    _completeListeningMemory(tile) {
+        tile.completeListen();
+        // Reuse the lore-readout pipeline for the memory dialog. Memories
+        // get a longer timer (7s vs lore's 5s) per Ephren — the player
+        // should hear them at a different cadence.
+        this.activeLoreReadout = {
+            title: tile.memoryTitle,
+            body: tile.memoryBody,
+            timer: 7.0,
+        };
+        // Soft, mournful chime. No typewriter SFX. Two quiet sines.
+        this._playBeep(380, 0.18, 'sine', 0.05);
+        this._playBeep(560, 0.22, 'sine', 0.04);
+
+        // All three memories read → set the echo flag. The HUD does NOT
+        // announce this. The player is briefly frozen instead — a held
+        // breath. Lighthouse Keeper note: vetoed the chord and the HUD
+        // dim Glasswright and Ephren proposed; the silence is louder.
+        const total = this.listeningTiles.length;
+        const heard = this.listeningTiles.filter((t) => t.read).length;
+        if (heard >= total && !this.tidewardenEcho) {
+            this.tidewardenEcho = true;
+            this._lighthouseQuietTimer = 1.5;
+            // Save immediately so a crash mid-quiet doesn't lose the flag.
+            this._saveGame();
+        }
     }
 
     _updateHudInput() {
@@ -5289,6 +5472,26 @@ export class Game {
 
         for (const stone of this.loreStones) {
             drawables.push({ sortY: stone.sortY, draw: () => stone.draw(ctx) });
+        }
+        // Round 8 — Lighthouse listening tiles. Draw flat on the floor;
+        // sort just above the floor so the player sprite still y-sorts
+        // over them when standing.
+        for (const tile of this.listeningTiles) {
+            const playerNearby = this._isPlayerNearListeningTile(tile, 28);
+            const playerOnTile = this._isPlayerNearListeningTile(tile, 12);
+            drawables.push({
+                sortY: tile.sortY - 6,
+                draw: () => tile.draw(ctx, playerNearby, playerOnTile),
+            });
+        }
+        // Round 8 — Tidewarden recognition telegraphs. Draw at the player's
+        // feet sortY so they sit just under the player sprite. Soft cyan
+        // halo, brief life. Only present when game.tidewardenEcho is true.
+        for (const tel of (this.tidewardenTelegraphs || [])) {
+            drawables.push({
+                sortY: tel.y - 2,
+                draw: () => this._drawRecognitionTelegraph(ctx, tel),
+            });
         }
         for (const shrine of this.shrines) {
             drawables.push({ sortY: shrine.sortY, draw: () => shrine.draw(ctx) });
@@ -7617,6 +7820,11 @@ export class Game {
             hasBoat: this.hasBoat,
             hasLevelUpAbility: this.hasLevelUpAbility,
             bossDefeated: { ...(this.bossDefeated || {}) },
+            // Round 8 — Lighthouse Turn 1. Tidewarden recognition flag,
+            // set when all 3 memories in the still room have been heard.
+            // Modifies Phase-2 volley telegraph subtly. Per-tile read
+            // state lives in realmStates[submerged].listenedMemoryIds.
+            tidewardenEcho: !!this.tidewardenEcho,
             enemyKillCounts: this._normalizeEnemyKillCounts(this.enemyKillCounts),
             gameTime: this.gameTime,
             dayCycleTime: this.dayCycleTime,

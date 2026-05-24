@@ -1,0 +1,150 @@
+// Listening tile — Lighthouse Turn 1 (R8). A still-room interactable used in
+// "The Hour Between," the small bay between the Aether Vault and the Warden
+// Hall. The player holds E for ~1.5s while standing on the tile to "listen"
+// to a memory; the read state persists across saves via the standard lore-stone
+// merge path. Visuals are intentionally subtle — two concentric circles drawn
+// every frame, a fill arc during the hold. Pure Canvas 2D primitives, no new
+// art assets.
+
+const HOLD_DURATION = 1.5;          // seconds of held E to complete a listen
+const TILE_RADIUS_OUTER = 14;       // px
+const TILE_RADIUS_INNER = 10;       // px
+const ARC_STROKE_WIDTH = 1;         // px, while filling
+const CANCEL_FADE_HOLD = 0.3;       // freeze the arc this long after cancel
+const CANCEL_FADE_OUT = 0.4;        // then fade to zero over this long
+
+const COLOR_BLUE = '142, 220, 236'; // rgb triple matching existing lore aura
+const COLOR_ARC = '#ffd88a';        // warm-gold gather color
+const COLOR_INNER_DOT = '#8effec';
+
+export class ListeningTile {
+    constructor(definition) {
+        this.id = definition.id;
+        this.memoryTitle = (definition.title || 'MEMORY').toUpperCase();
+        this.memoryBody = (definition.body || '').toUpperCase();
+        // Place by tile-pixel coords like LoreStone does.
+        this.cx = Math.round(definition.x);
+        this.cy = Math.round(definition.y);
+        this.read = false;
+        this.glowTimer = Math.random() * Math.PI * 2;
+
+        // Hold state — driven by Game._updateListeningTiles when player is on tile.
+        this.holdProgress = 0;       // 0..1
+        this.cancelTimer = 0;        // counts down from CANCEL_FADE_HOLD+CANCEL_FADE_OUT
+        this.cancelFromProgress = 0; // snapshot of progress at cancel start
+    }
+
+    get sortY() { return this.cy + 8; }
+    get holdDuration() { return HOLD_DURATION; }
+
+    update(dt) {
+        this.glowTimer += dt;
+        if (this.cancelTimer > 0) this.cancelTimer = Math.max(0, this.cancelTimer - dt);
+    }
+
+    // 14 px ring around the center.
+    getInteractRect() {
+        return { x: this.cx - 14, y: this.cy - 14, w: 28, h: 28 };
+    }
+
+    // Tile is not a collider — the player walks across it freely.
+    getCollider() { return null; }
+
+    setRead(read = true) { this.read = !!read; }
+
+    // Called by Game each frame while player is standing on this tile AND
+    // holding E. Returns true if this frame completes the listen.
+    advanceHold(dt) {
+        if (this.read) return false;
+        this.cancelTimer = 0;
+        this.holdProgress = Math.min(1, this.holdProgress + dt / HOLD_DURATION);
+        return this.holdProgress >= 1;
+    }
+
+    // Called when the player walks off or releases E mid-hold.
+    cancelHold() {
+        if (this.holdProgress <= 0 || this.read) {
+            this.holdProgress = 0;
+            this.cancelTimer = 0;
+            return;
+        }
+        this.cancelFromProgress = this.holdProgress;
+        this.holdProgress = 0;
+        this.cancelTimer = CANCEL_FADE_HOLD + CANCEL_FADE_OUT;
+    }
+
+    // After a memory finishes playing.
+    completeListen() {
+        this.holdProgress = 0;
+        this.cancelTimer = 0;
+        this.read = true;
+    }
+
+    draw(ctx, playerNearby = false, playerOnTile = false) {
+        // Ground shadow — very faint disc.
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.20)';
+        ctx.beginPath();
+        ctx.ellipse(this.cx, this.cy + 2, 10, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const pulse = Math.sin(this.glowTimer * 1.6) * 0.5 + 0.5;
+
+        // After-read state: a single quiet dot, no rings, no pulse.
+        if (this.read) {
+            ctx.fillStyle = `rgba(${COLOR_BLUE}, 0.10)`;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.cy, 2, 0, Math.PI * 2);
+            ctx.fill();
+            return;
+        }
+
+        // Outer ring — breath alpha varies with proximity per Ephren's spec.
+        let outerAlpha;
+        if (playerOnTile)        outerAlpha = 0.35;
+        else if (playerNearby)   outerAlpha = pulse * 0.10 + 0.15;
+        else                     outerAlpha = 0.15;
+
+        ctx.strokeStyle = `rgba(${COLOR_BLUE}, ${outerAlpha.toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(this.cx, this.cy, TILE_RADIUS_OUTER, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Inner ring — same color, half the outer alpha (steadier).
+        ctx.strokeStyle = `rgba(${COLOR_BLUE}, ${(outerAlpha * 0.55).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(this.cx, this.cy, TILE_RADIUS_INNER, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Center dot only when the player is standing on the tile.
+        if (playerOnTile) {
+            ctx.fillStyle = COLOR_INNER_DOT;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.cy, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Hold-to-fill arc — clockwise from 12 o'clock as the player holds E.
+        const arcFrac = this.holdProgress > 0
+            ? this.holdProgress
+            : (this.cancelTimer > CANCEL_FADE_OUT
+                ? this.cancelFromProgress
+                : (this.cancelTimer / CANCEL_FADE_OUT) * this.cancelFromProgress);
+        if (arcFrac > 0.001) {
+            const startAngle = -Math.PI / 2;
+            const endAngle = startAngle + Math.PI * 2 * arcFrac;
+            const arcAlpha = this.holdProgress > 0
+                ? 0.95
+                : (this.cancelTimer > CANCEL_FADE_OUT
+                    ? 0.7
+                    : 0.7 * (this.cancelTimer / CANCEL_FADE_OUT));
+            ctx.strokeStyle = COLOR_ARC;
+            ctx.globalAlpha = arcAlpha;
+            ctx.lineWidth = ARC_STROKE_WIDTH;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.cy, TILE_RADIUS_INNER, startAngle, endAngle);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+        }
+    }
+}

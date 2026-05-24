@@ -1560,6 +1560,29 @@ export class World {
               body: 'A PLACE WAS LEFT FOR A NAME. THE FOUR DID NOT AGREE ON IT. THE FOUR ARE DUST NOW. THE PLINTH STAYS BLANK.' },
             { id: 'lore-submerged-17', x: 34 * TILE + 8, y: 32 * TILE + 14, title: 'GREATSWORD VOW STONE',
               body: 'IF YOU LIFT IT, LIFT IT FOR SOMEONE. THE BLADE KNOWS THE DIFFERENCE BETWEEN HUNGER AND HONOR.' },
+            // Round 8 — Lighthouse Turn 1, "The Hour Between." Threshold
+            // stone sits in the corridor at the bottom of the Aether Vault,
+            // a step before the still room opens to the west. The stone
+            // tells the player something inside knows them already.
+            { id: 'lore-submerged-18', x: 17 * TILE + 8, y: 47 * TILE + 14, title: 'STILL STONE',
+              body: 'THE MASTERS TAUGHT IN SILENCE ONCE. WHAT SPEAKS HERE IS NOT THE PAST. IT IS WHAT REFUSED TO FALL AWAY.' },
+        ];
+
+        // Round 8 — Lighthouse Turn 1. Three listening tiles inside the
+        // still room west of the corridor. Hold E on each to hear a memory
+        // of who the Tidewarden was before she was the Tidewarden. Reading
+        // all three sets game.tidewardenEcho — the boss recognizes a
+        // player who listened.
+        this.listeningTileSpawns = [
+            { id: 'listen-submerged-teach',  x: 11 * TILE + 8, y: 49 * TILE + 8,
+              title: 'MEMORY OF TEACHING',
+              body: 'SHE WOULD BRING US INTO THE DARK ROOMS AND SAY NOTHING. WE WAITED. WAITING WAS THE LESSON. IN THE SILENCE, WE LEARNED TO LISTEN.' },
+            { id: 'listen-submerged-change', x: 13 * TILE + 8, y: 49 * TILE + 8,
+              title: 'MEMORY OF CHANGE',
+              body: 'ONE DAY SHE WENT TO THE DEEP WATER. WE THOUGHT WE WOULD LOSE HER THERE. INSTEAD, THE WATER LEARNED TO LISTEN TOO.' },
+            { id: 'listen-submerged-song',   x: 15 * TILE + 8, y: 49 * TILE + 8,
+              title: 'MEMORY OF SONG',
+              body: 'SHE CAME BACK CHANGED. HER VOICE CARRIED THE WEIGHT OF FALLING THRONES. BUT HER HANDS STILL MOVED LIKE SHE WAS TEACHING. SHE STILL SAID NOTHING FIRST.' },
         ];
 
         // Sanctum gets one might + one ward shrine as a pre-fight tune-up.
@@ -1616,14 +1639,42 @@ export class World {
             payload: 'voidGreatsword',
         };
 
-        // No NPCs — the ruins feel solitary. Echoes only.
-        // Round 5 — but a post-ending pool of NPCs exists. game.js can
-        // merge `postEndingNpcSpawns` into `npcSpawns` at realm-load
-        // time IFF the save indicates `bossDefeated.tidewarden === true`.
-        // The ruins-feel-solitary design intent holds during the boss
-        // arc; once the Warden has fallen, two quiet survivors return
-        // to the empty rooms.
-        this.npcSpawns = [];
+        // Mostly no NPCs — the ruins feel solitary. Echoes only.
+        // Round 8 — Lighthouse exception: Vess, the Quiet Keeper, lives
+        // in the still room before the Warden Hall. She is the only voice
+        // the player will hear in the dungeon proper. Her dialog gates on
+        // how many memories the player has listened to (see game.js
+        // _vessDialogState). The post-ending NPCs below merge in once the
+        // Warden has fallen, as before.
+        this.npcSpawns = [
+            {
+                id: 'vess-quiet-keeper',
+                name: 'Vess',
+                title: 'The Quiet Keeper',
+                promptLabel: 'VESS',
+                variant: 'lantern-keeper',
+                x: 10 * TILE,
+                y: 48 * TILE,
+                effect: null,
+                dialog: {
+                    // The four dialog states are selected by the
+                    // _vessDialogState helper in game.js based on
+                    // game.tidewardenEcho + memoriesHeard count + boss state.
+                    greeting: [
+                        'YOU SHOULD NOT RUSH. THERE ARE VOICES HERE THAT HAVE BEEN WAITING A LONG TIME.',
+                    ],
+                    midway: [
+                        'YOU UNDERSTAND NOW. SHE TAUGHT US ALL TO HOLD OUR BREATH LIKE THIS.',
+                    ],
+                    all_heard: [
+                        'WHEN YOU FACE HER, YOU WILL KNOW. SHE IS STILL THAT PERSON. SHE ONLY LEARNED WHEN TO SPEAK.',
+                    ],
+                    after_warden: [
+                        'THE WATER IS QUIET NOW. SHE SANG SO WE COULD HEAR AGAIN.',
+                    ],
+                },
+            },
+        ];
         this.postEndingNpcSpawns = [
             // Aether Acolyte — survived the drowning, returned after
             // the Warden fell. Tucked into the Tidelight Sanctum near
@@ -2082,6 +2133,14 @@ export class World {
         carve(17, 36, 18, 40);          // choir → vault
         carve(17, 47, 18, 51);          // vault → warden
 
+        // Round 8 — Lighthouse Turn 1. "The Hour Between" still room: a
+        // small 9-wide, 2-tall bay carved into the west wall of the
+        // vault→warden corridor. Three listening tiles + one NPC + one
+        // threshold lore stone. The bay is tucked off the main path —
+        // a player running straight to the boss will miss it. A player
+        // who *looks* sees the opening.
+        carve(8, 48, 16, 49);           // still room — west bay
+
         // Speckle deeper-toned stone tile (4) for visual texture.
         const speckle = (c0, r0, c1, r1) => {
             for (let r = r0; r <= r1; r++) {
@@ -2115,6 +2174,9 @@ export class World {
         paint(17, 26, 17, 36);
         paint(17, 39, 17, 47);
         paint(17, 50, 17, 60);
+        // Round 8 — soft circuit arm peeling west into the still room,
+        // so a careful player notices an aether trace leading off-path.
+        paint(17, 48, 9, 48);
 
         // Warden Hall reflecting pool (water tile 0) — a small lens shape.
         for (let r = 56; r <= 60; r++) {

@@ -1775,6 +1775,10 @@ export class TidewardenBoss extends Enemy {
         // P2 — volley queue
         this.volleyCooldown = (config.volleyInterval || 2.6) * 0.65;
         this.pendingVolley = null;
+        // Round 8 — one-shot telegraph slot for the Lighthouse "recognition"
+        // mechanic. Game.js drains this each frame; only populated when
+        // game.tidewardenEcho === true.
+        this.pendingTelegraph = null;
         this.attackTimer = 0;
         this.attackTotal = 0.42;
 
@@ -1798,6 +1802,12 @@ export class TidewardenBoss extends Enemy {
         const v = this.pendingVolley;
         this.pendingVolley = null;
         return v;
+    }
+
+    consumeTelegraph() {
+        const t = this.pendingTelegraph;
+        this.pendingTelegraph = null;
+        return t;
     }
 
     consumeAwake() {
@@ -2032,6 +2042,22 @@ export class TidewardenBoss extends Enemy {
                 });
             }
             this.pendingVolley = bolts;
+
+            // Round 8 — Lighthouse Turn 1, Greysa's recognition mechanic.
+            // If the player has heard all three memories in the still
+            // room (game.tidewardenEcho), the boss telegraphs the volley
+            // target with a soft halo at the player's current position.
+            // Visible for ~0.3s before the bolts actually fire. The bolt
+            // damage, speed, and pattern are unchanged — only readability.
+            if (this.game && this.game.tidewardenEcho) {
+                this.pendingTelegraph = {
+                    x: player.cx,
+                    y: player.cy,
+                    radius: 18,
+                    life: 0.3,
+                    age: 0,
+                };
+            }
         }
 
         // Animate (attack hold during volley windup)
