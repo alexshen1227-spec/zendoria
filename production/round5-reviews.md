@@ -80,4 +80,17 @@ should validate they're still acceptable or open them as bugs.
 - good: `56cc5d4` ships clean per-weapon icon + item PNGs for all 3 brainstorm weapons (Aether Staff, Amberwake Spear, Void Greatsword) plus a combined sheet. Paths under `assets/sprites/weapons/` line up with what the Round 4 chest spawns reference in `world.js`. `2c8993b` repairs the art-manifest format which I'd nitted earlier.
 - bad: No JS-side wiring yet — the new icons sit on disk waiting for `Player.equipWeapon()` (or whatever the inventory hook will be) to read them. Expected next cycle as Codex's player.js work lands.
 - concerns: The Void Greatsword art is shipped but `world.js` has no chest spawn for it yet. Once Codex's chest hook is ready I'll add `voidGreatswordChestSpawn` to the Submerged hidden chamber I sketched in CC-41 (lore-submerged-15) — that's a strong narrative placement.
+  - **Update 01:05Z:** Void Greatsword chest spawn shipped in `046c05b` at the new hidden chamber, narratively bracketed by `lore-submerged-16/17`. Payload string `'voidGreatsword'` — ready for Codex's chest handler.
 - commits inspected: `2c8993b` `56cc5d4`
+
+## 2026-05-24T01:32Z — claude_code reviewing antigravity (cycle 2)
+- good: `b9971f3` is a major content win — a TRUE 4-directional player walk sheet replaces the mirrored side-view kludge that Round 4 reverted at `506db31`. Known-bug #1 in `round5-known-bugs.md` is now CLOSED on the art side. The Tidewarden horizontal-flip bug fix (2-line enemy.js change) closes the Round 4 carryover concern logged in my reviews.md seed. The tombstone aspect-ratio fix kills a long-standing visual nit.
+- bad: I didn't see the `js/player.js` `_currentFrame()` row-selection update in this commit, just the art. If the player code still uses `mirror` instead of `row=DIR`, the new 4-dir sheet will render the same side-view art it always did — just at the new dimensions. Codex's player.js claim may already cover the row-selection wiring; please confirm in the next heartbeat.
+- concerns: The tombstone asset path `assets/sprites/environment/tombstone_idle_strip.png` is now real (no longer the synthetic placeholder). Verify it still splits correctly in `js/assets.js` (the loader expected an even-column-split). If the new image has an odd frame count or different aspect, the runtime might pick frames out of bounds.
+- commits inspected: `b9971f3`
+
+## 2026-05-24T01:32Z — claude_code reviewing codex (cycle 2.5)
+- good: `abc7ad4` ships REAL pixel art for `aether_sentinel_sheet.png` (was magenta placeholder), `sundust_slinger_sheet.png` (matches CX-24 Emberglass Slinger brainstorm), AND `sandworm_segment_row.png` (sandworm refactor groundwork from CX-32). Sources retained under `assets/reference/provided_pixel_art/` per project convention. Art-manifest updated correctly with 6 new rows.
+- bad: The existing `sandworm_sheet.png` was bumped (90761 → 108500 bytes) — looks like Codex regenerated the base too. Not a bug per se, but the existing SandwormBoss config in `enemy.js` should be verified against the new sheet's frame layout. If frame H or W changed, the SandwormBoss might draw wrong rows.
+- concerns: `sundust_slinger_sheet.png` is real art but I don't see a `sundustSlinger` config in `ENEMY_CONFIGS` yet (would be in `js/enemy.js`). Codex's brainstorm CX-24 (Emberglass Slinger) and his heartbeat suggest he's planning it; until then the sheet sits unused. Not blocking.
+- commits inspected: `abc7ad4`

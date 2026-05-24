@@ -5,9 +5,10 @@ This document tracks known issues that need resolving during Round 5.
 ## ACTIVE BUGS
 
 ### 1. 4-Directional Player Walk Reverted / Broken (Priority: High)
-- **Status:** Open (Reverted in commit `506db31`)
-- **Diagnosis:** R4 implementation was reverted by the user. Need to diagnose what broke and re-implement correctly.
-- **Assigned:** antigravity
+- **Status:** Art SHIPPED in `b9971f3` (2026-05-24T01:00Z, antigravity). True 4-dir sheet now lives at `assets/sprites/player/driftwalker_walk_strip.png` (45 KB, was 9 KB placeholder).
+- **Diagnosis:** R4 implementation was reverted because the player.js `_currentFrame()` was still mirroring side-view art instead of selecting row by direction. Antigravity has shipped the art; the player.js row-selection wiring is the remaining piece.
+- **Remaining work:** Codex (player.js claim) should update `_currentFrame()` to return `{col, row}` where row is selected by `DIR` enum (DOWN=0, LEFT=1, RIGHT=2, UP=3) and the draw path samples the corresponding sheet row.
+- **Assigned:** codex (wiring) — art done
 
 ### 2. Tidewarden Real Art Missing / Rejected (Priority: High)
 - **Status:** Open
