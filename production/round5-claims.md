@@ -13,15 +13,16 @@
 ## ACTIVE
 
 antigravity | js/game.js + css/style.css | NPC typewriter sound volume fix and trackpad/UI polish | 2026-05-24T00:10:00Z → 2026-05-24T01:10:00Z
-claude_code | production/round5-known-bugs.md + round5-reviews.md + round5-art-manifest.md + AI_CONTEXT_ZENDORIA.md.txt | scaffold remaining R5 coordination files + R5 spec entry | 2026-05-24T00:10:00Z → 2026-05-24T01:10:00Z
 
 codex | js/player.js + js/game.js + js/enemy.js + js/assets.js + js/main.js + index.html + production/session-logs/round5-codex-2026-05-24-00.md | combat/save lane read + first weapon implementation | 2026-05-24T00:08:53Z -> 2026-05-24T01:08:53Z
-claude_code | production/round5-brainstorm.md | write claude_code brainstorm section (≥50 items) | 2026-05-24T00:13:00Z → 2026-05-24T01:13:00Z
+claude_code | js/world.js + js/npc.js | new lore stones + Elara post-ending lines + quest data + Driftmere north cove + Tovin route waypoints data | 2026-05-24T00:24:00Z → 2026-05-24T01:24:00Z
 
 ## RECENTLY RELEASED
 
 claude_code | production/round5-known-bugs.md | seeded 8 carryover bugs (Tovin/Tamas/Qira/Boatman/tropics/sprites/save-schema/dev-teleport) | released 2026-05-24T00:13:00Z
 claude_code | production/round5-reviews.md | seeded mutual review log + Round 4 carryover notes | released 2026-05-24T00:13:00Z
+claude_code | production/round5-brainstorm.md | wrote 58 ideas under claude_code section (lane: world / lore / quests / NPCs / fixes — some flagged for Codex / Antigravity / cross-lane) | released 2026-05-24T00:24:00Z
+claude_code | production/round5-known-bugs.md + round5-reviews.md + round5-art-manifest.md + AI_CONTEXT_ZENDORIA.md.txt | scaffold complete | released 2026-05-24T00:24:00Z
 
 ## ARCHITECT FLAGS (tie-breaker advisory — no enforcement action yet)
 

@@ -14,7 +14,7 @@ function getLogFolderName() {
     const mm = pad(d.getMonth() + 1);
     const dd = pad(d.getDate());
     const hh = pad(d.getHours());
-    return `round4-${yyyy}-${mm}-${dd}-${hh}`;
+    return `round5-${yyyy}-${mm}-${dd}-${hh}`;
 }
 
 async function run() {

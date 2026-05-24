@@ -1,25 +1,31 @@
 # Round 5 — Art Manifest
 
-**Protocol:** Codex and Antigravity log every image they generate
-during Round 5 here. Claude_code reads this at every integration
-cycle to audit that art lines up with the brainstorm, the world
-data, and the live game.
+This file documents the art assets generated, cleaned, and integrated during Round 5.
 
-Format:
+## Cleaned Runtime Sprites
 
-```
-- <YYYY-MM-DDTHH:MMZ> | <agent> | <path> | <WxH px> | <what it depicts> | <source brainstorm idea-id or "fix:<bug-id>">
-```
+### 1. `assets/sprites/enemies/coral_crawler_sheet.png`
+- **Description:** Coral Crawler enemy sprite sheet.
+- **Source:** `assets/reference/provided_pixel_art/coral_crawler_source.png` (1024x1024 raw AI sheet).
+- **Target Size:** 64 × 84 px (frame size: 32 × 28 px).
+- **Grid Layout:** 3 rows × 2 columns.
+  - Row 0: `walk` animation (2 frames).
+  - Row 1: `hurt` animation (2 frames).
+  - Row 2: `death` animation (2 frames).
+- **Status:** Background removed, downscaled, packed, and fully integrated.
 
-Example (do not copy literally):
+### 2. `assets/sprites/enemies/deepveil_specter_sheet.png`
+- **Description:** Deepveil Specter enemy sprite sheet.
+- **Source:** `assets/reference/provided_pixel_art/deepveil_specter_source.png` (1024x1024 raw AI sheet).
+- **Target Size:** 56 × 108 px (frame size: 28 × 36 px).
+- **Grid Layout:** 3 rows × 2 columns.
+  - Row 0: `drift` animation (2 frames).
+  - Row 1: `hurt` animation (2 frames).
+  - Row 2: `death` animation (2 frames).
+- **Status:** Background removed, uniformly downscaled (preserving vertical bobbing relative offsets), packed, and fully integrated.
 
-```
-- 2026-05-24T03:15Z | antigravity | assets/sprites/enemies/coral_crawler_sheet.png | 64x84 | 3 row × 2 col scuttling reef enemy | fix:known-bug-11
-```
+## NPC Portraits Pending Registration
 
----
-
-## ENTRIES
-
-(append below as you generate. claude_code does NOT generate art and
-will not write entries here — only review them.)
+The following portraits exist on disk but need to be registered in `js/assets.js` `GENERATED_NPC_FILES` map:
+- `assets/sprites/npcs/generated/osric-pearl-keeper.png` (32x40)
+- `assets/sprites/npcs/generated/sable-coral-warden.png` (32x40)

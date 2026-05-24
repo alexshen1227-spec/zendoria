@@ -287,11 +287,13 @@ body::before {
     position: absolute;
     /* Expanded width so the clickable hit zone covers the menu labels in the
        title artwork, not just the tiny pointer column. Trackpad players had
-       trouble clicking the original 3.6% strip. Source: P0-2 round 3. */
-    left: 38%;
-    top: 77.8%;
-    width: 22%;
-    height: 17.6%;
+       trouble clicking the original 3.6% strip. Source: P0-2 round 3.
+       Round 5: Widen hit zone even further (from 22% to 36%) and shift left slightly
+       to make trackpad navigation much more forgiving. */
+    left: 34%;
+    top: 77.0%;
+    width: 36%;
+    height: 19.0%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -304,6 +306,7 @@ body::before {
     display: flex;
     align-items: center;
     justify-content: flex-start;
+    padding-left: 10%; /* Align pointer with the original 38% visual line */
     /* Each row catches mouse events; rest of overlay stays click-through so
        the rows don't bleed into each other vertically. */
     pointer-events: auto;

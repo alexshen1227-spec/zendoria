@@ -233,7 +233,7 @@ export class Game {
         // so it's audibly present but comfortable. Keep frequency / pitch /
         // character untouched -- only volume reduced.
         // Source: P0-1 from 2026-04-27 round 3 playtest.
-        if (this.textSound) this.textSound.volume = 0.10;
+        if (this.textSound) this.textSound.volume = 0.03;
         this.swordSlashSound = this._createAudio(this.assets.swordSlashSoundSrc, false);
         if (this.swordSlashSound) this.swordSlashSound.volume = 0.75;
         this.titleMusicStarted = false;
