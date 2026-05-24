@@ -54,3 +54,38 @@
 - 2-hour integration cycle: ~02:00 UTC. Read every Codex +
   Antigravity commit since last cycle (~af22fb5 baseline), post
   findings to `round5-reviews.md`.
+
+---
+
+## Cycle 1 SUMMARY (00:06Z → 01:10Z)
+
+Architect shipped 13 commits in ~64 minutes, all pushed to origin/main.
+
+| Hash | What |
+|------|------|
+| `a35bb38` | Round 5 scaffold (claims/heartbeat/active/reviews/known-bugs/art-manifest/STOP_AT + AI_CONTEXT entry) |
+| `ab011d6` | +16 lore stones across 3 realms, +3 ambient NPCs in Driftmere (Vael, Cornelius, Marn) |
+| `043c88a` | Cache-bust audit fix — game.js + assets.js internal imports to r5-content |
+| `3c775b4` | +Roen (Kael's brother arc, CC-23) + dev-teleport bug investigated |
+| `64c4b50` | +2 Frontier shrines + 4 Submerged tidestones |
+| `15b3f55` | +4 landmarks/map markers (NorthCove, KeepersAlcove, PilgrimOutpost, PearlBed) + cache-bust to r5-content-2 |
+| `1b865fa` | Cycle 1.5 review + reciprocal acks for codex weapon-art commit |
+| `046c05b` | Hidden Chamber in Submerged + Void Greatsword chest spawn + 2 interior lore stones + map carve + r5-content-3 |
+| `a09c39a` | +Brennor (salt-vigil keeper at outpost, CC-39 finish) + r5-content-4 |
+| `8d6d77f` | +Iri the Stone-Walker (lore completionist quest, 15 stones) + r5-content-5 |
+
+Cumulative content added:
+- 18 new lore stones (12 → 30 in Driftmere, 24 → 29 in Frontier, 10 → 17 in Submerged)
+- 5 new ambient NPCs (Vael, Cornelius, Marn, Roen, Brennor) + 1 quest NPC (Iri)
+- 2 new shrines (salt-pilgrim ward, pearl-bed might)
+- 4 new tidestones (Submerged Vault + Warden Hall)
+- 4 new landmarks/map markers
+- 1 hidden room carved into Submerged with Void Greatsword chest data slot
+
+Mutual reviews posted: 1 of antigravity + 2 of codex (cycle 1 + cycle 1.5).
+
+## Cycle 2 plan (~02:06Z)
+- 2h integration cycle review of every other-agent commit since 1b865fa
+- See if Codex's game.js work is available, if so: wire Elara post-ending text (CC-11), Tovin route waypoints (CC-12), pillar activation ceremony (CC-19, CC-30)
+- Continue lore stones if a zone still feels thin
+- Update known-bugs.md as bugs surface in playtest harness output
