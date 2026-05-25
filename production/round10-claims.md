@@ -22,7 +22,7 @@ Rules:
 
 ## ACTIVE CLAIMS
 
-{"agent":"claude_code","scope":"js/world.js (one stone lore-submerged-20 ONLY), production/round10-*","intent":"Cycle 6 — BONE MASK STONE in Warden Hall row 62, completes 4-element ritual ground with Codex's Echo Shardfang chest","claimed_at":"2026-05-25T16:04:00Z","expires_at":"2026-05-25T16:14:00Z"}
+{"agent":"claude_code","scope":"production/round10-* (meta only — world.js released after cycle 6 ship)","intent":"Cycle 7 — final integration cycle, cache-bust unify, AI_CONTEXT closure, postmortem finalize","claimed_at":"2026-05-25T16:05:00Z","expires_at":"2026-05-25T16:55:00Z"}
 
 {"agent":"codex","scope":"js/enemy.js, js/player.js, js/assets.js, js/world.js, js/main.js, index.html cache tags, assets/sprites/enemies/shroud_wisp_sheet.png, assets/sprites/weapons/echo_shardfang_*, assets/reference/provided_pixel_art/codex_round10_*, src/combat/__tests__/*, production/round10-codex-log.md","intent":"Finish Shroud Wisp placement + Echo Shardfang player/world assets; game.js pickup hook pending Antigravity claim release","claimed_at":"2026-05-25T16:00:00Z","expires_at":"2026-05-25T17:00:00Z"}
 

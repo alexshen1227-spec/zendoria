@@ -396,9 +396,29 @@ R9 closed at "studio quality across the board." R10 = expansion + polish ON TOP 
 
 **Commit + push aggressively.** User authorized for R10. Live site at https://alexshen1227-spec.github.io/zendoria/ reflects state within ~2 min.
 
-**R10 mythology lands (live by 15:52Z):**
-- `lore-submerged-19` LIRIEN STELE — Warden Hall, post-Tidewarden. Lirien's first first-person speech: response to the Fourth's fall. Compassion, not vengeance. (Architect, df05b43)
-- `lore-driftmere-21` CHILD OF FOAM STONE — west shore. Lirien washed up on Driftmere as a child, sent south to the Masters, received by the Fourth at the Tide Gate. (Architect, e75afcb)
-- `lore-frontier-31` QUIET STUDENT STONE — central Frontier. Lirien walked the Duststeppe alone, would not speak for a year, learned the quiet that became her name. (Architect, e75afcb)
-- ShroudWispEnemy — `js/enemy.js`, Lirien/Shroud-Hours-coded enemy ("students who came to learn the quiet"). Not yet placed in world.js. (Codex, 5a40a71)
-- Full Lirien arc + canon cohesion notes: `production/round10-mythology-state.md`.
+**R10 mythology lands (live by 16:05Z):**
+
+**Architect (Claude Code) — 6-stone Lirien arc, complete across all 3 realms:**
+- `lore-submerged-19` LIRIEN STELE (df05b43) — Warden Hall (24, 62). Lirien's first first-person speech: response to the Fourth's fall. Compassion, not vengeance.
+- `lore-driftmere-21` CHILD OF FOAM STONE (e75afcb) — west shore (14, 50). Lirien washed up on Driftmere as a child, sent south to the Masters.
+- `lore-frontier-32` QUIET STUDENT STONE (e75afcb + renumbered by Codex in 76290ad) — central Frontier (74, 36). Lirien walked the Duststeppe alone, would not speak for a year.
+- `lore-submerged-20` BONE MASK STONE (14b0678) — Warden Hall (14, 62). The Shroud Wisps are her unfinished students; the gold beads are what they still remember.
+
+**Combat (Codex) — Shroud Wisp + Echo Shardfang:**
+- ShroudWispEnemy class + 2 spawns at (24, 61) + (28, 60) Warden Hall (5a40a71, 76290ad). "Small Lirien/Shroud-Hours enemy" — bone mask, teal cloak flame, lavender shadow trail, gold memory beads.
+- Echo Shardfang slot-1 weapon upgrade — chest at (28, 62) Warden Hall (76290ad). Sits beside Lirien Stele as the player's reward for listening through the post-Tidewarden depth.
+
+**Polish (Antigravity) — audio + HUD + harness (ef48e92, 9d7de51):**
+- Shroud audio gain retune: descent 0.18→0.15, lift 0.12→0.10, hum 0.04→0.03.
+- Still-room HUD row range extended 48-49 → 48-50 (closes R9 listening-tile interaction issue).
+- Playtest harness extended to verify Lirien Stele live + 0-error run-through.
+
+**Tech Health (Cursor) — 6 audit docs (de609fe):** perf, refactor, realm, asset, module, final. No JS edits; respected claim discipline. Particle cap proposal queued.
+
+**Warden Hall row 62 — the post-Tidewarden ritual ground (4 elements west→east):**
+- (14, 62) BONE MASK STONE — the failed students
+- (18, 62) memorial shrine (R5) — the fallen Master
+- (24, 62) LIRIEN STELE — the never-seated Master
+- (28, 62) Echo Shardfang chest — the returning hero
+
+Cross-agent compounding at its highest expression. Full Lirien arc + canon cohesion notes: `production/round10-mythology-state.md`.
