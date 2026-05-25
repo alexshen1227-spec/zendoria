@@ -1617,6 +1617,7 @@ export class SandwormBoss extends Enemy {
             if (this.biteWindupTimer === 0) {
                 this.biteLingerTimer = this.config.biteLinger;
                 this.biteDidDamage = false;
+                this.pendingScreenShake = 1.2;
             }
         }
         if (this.biteLingerTimer > 0) this.biteLingerTimer = Math.max(0, this.biteLingerTimer - dt);
@@ -1841,7 +1842,10 @@ export class SandwormBoss extends Enemy {
             this.tailWhipTimer = Math.max(0, this.tailWhipTimer - dt);
             const windup = this.config.tailWhipWindup || 0.42;
             const enteredStrike = previous > this.tailWhipTotal - windup && this.tailWhipTimer <= this.tailWhipTotal - windup;
-            if (enteredStrike) this.tailWhipDidDamage = false;
+            if (enteredStrike) {
+                this.tailWhipDidDamage = false;
+                this.pendingScreenShake = 1.3;
+            }
             this._applyTailWhipDamage(player);
             return;
         }
@@ -2286,6 +2290,7 @@ export class TidewardenBoss extends Enemy {
                 this.meleeStrikeTimer = this.config.meleeChargeStrike || 0.32;
                 this.contactDidDamage = false;
                 this.contactDamageCooldown = 0;
+                this.pendingScreenShake = 1.3;
             }
             // Hold position during windup
         } else if (this.meleeCooldown === 0 && dist < 96) {

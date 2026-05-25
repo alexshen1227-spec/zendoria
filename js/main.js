@@ -1,5 +1,5 @@
-import { loadGameAssets } from './assets.js?v=20260525-r10-npc-fix';
-import { Game } from './game.js?v=20260525-r10-npc-fix';
+import { loadGameAssets } from './assets.js?v=20260525-r11-antigravity-juice';
+import { Game } from './game.js?v=20260525-r11-antigravity-juice';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {

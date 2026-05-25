@@ -445,6 +445,8 @@ export class Player {
         this.swingCount = 0;
         this.pendingAmberwakeCleave = false;
         this.killHasteTimer = 0;
+        this.slashTrail = [];
+        this.justTookDamage = false;
 
         // Shrine buff timers (granted by BuffShrine entities). Each decays to 0
         // and then re-runs applySkillEffects so stat multipliers revert cleanly.
@@ -899,6 +901,20 @@ export class Player {
         }
 
         if (this.attackTimer > 0) {
+            const weapon = this.currentWeapon();
+            if (weapon.type === 'melee') {
+                const progress = 1 - this.attackTimer / this.attackDuration;
+                const angle = directionToAngle(this.attackDirection);
+                const offset = this._slashOffset();
+                this.slashTrail.push({
+                    x: this.x + offset.x,
+                    y: this.y + offset.y,
+                    angle,
+                    alpha: 0.65,
+                    progress,
+                    weaponId: this.currentWeaponId,
+                });
+            }
             this.attackTimer = Math.max(0, this.attackTimer - dt);
             if (this.attackTimer <= 0) {
                 this.attackVictims.clear();
@@ -908,6 +924,13 @@ export class Player {
         for (let i = this.echoTrail.length - 1; i >= 0; i--) {
             this.echoTrail[i].alpha -= dt * 0.65;
             if (this.echoTrail[i].alpha <= 0) this.echoTrail.splice(i, 1);
+        }
+
+        if (this.slashTrail) {
+            for (let i = this.slashTrail.length - 1; i >= 0; i--) {
+                this.slashTrail[i].alpha -= dt * 3.5;
+                if (this.slashTrail[i].alpha <= 0) this.slashTrail.splice(i, 1);
+            }
         }
     }
 
@@ -941,6 +964,36 @@ export class Player {
             ctx.globalCompositeOperation = 'lighter';
             ctx.fillStyle = grad;
             ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+            ctx.restore();
+        }
+
+        if (this.slashTrail && this.slashTrail.length > 0) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (const t of this.slashTrail) {
+                ctx.beginPath();
+                const radius = 16 + t.progress * 16;
+                const baseAngle = t.angle - Math.PI / 2;
+                const startAngle = baseAngle - Math.PI * 0.4;
+                const endAngle = baseAngle + Math.PI * 0.4;
+
+                let color;
+                const normWeapon = t.weaponId;
+                if (normWeapon === 'amberwakeSpear') {
+                    color = `rgba(255, 170, 40, ${t.alpha * 0.65})`;
+                } else if (normWeapon === 'voidGreatsword') {
+                    color = `rgba(160, 50, 255, ${t.alpha * 0.6})`;
+                } else if (normWeapon === 'echoShardfang') {
+                    color = `rgba(80, 255, 200, ${t.alpha * 0.75})`;
+                } else { // shardfang
+                    color = `rgba(60, 180, 255, ${t.alpha * 0.65})`;
+                }
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = normWeapon === 'voidGreatsword' ? 4 : 2;
+                ctx.arc(t.x, t.y, radius, startAngle, endAngle);
+                ctx.stroke();
+            }
             ctx.restore();
         }
 
@@ -983,6 +1036,7 @@ export class Player {
             this.invulnTimer = 1.4;
             this.damagePush = { x: knockback.x * 0.5, y: knockback.y * 0.5, timer: 0.16 };
             this.wormHeartJustTriggered = true;
+            this.justTookDamage = true;
             // Reset combo when rescued.
             this.comboCount = 0;
             this.comboTimer = 0;
@@ -1010,6 +1064,7 @@ export class Player {
         // Any incoming damage resets the combo chain.
         this.comboCount = 0;
         this.comboTimer = 0;
+        this.justTookDamage = true;
 
         return true;
     }

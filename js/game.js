@@ -1,19 +1,19 @@
-import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r10-antigravity';
-import { Input } from './input.js?v=20260525-r10-antigravity';
-import { Player } from './player.js?v=20260525-r10-codex-echo';
-import { Camera } from './camera.js?v=20260525-r10-antigravity';
-import { World } from './world.js?v=20260525-r10-npc-fix';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r10-codex-echo';
-import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r10-antigravity';
-import { Boat } from './boat.js?v=20260525-r10-antigravity';
-import { Tombstone } from './tombstone.js?v=20260525-r10-antigravity';
-import { Portal } from './portal.js?v=20260525-r10-antigravity';
-import { TreasureChest } from './treasureChest.js?v=20260525-r10-antigravity';
-import { Pillar } from './pillar.js?v=20260525-r10-antigravity';
-import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r10-antigravity';
-import { AetherFont } from './aetherFont.js?v=20260525-r10-antigravity';
-import { Mnemoforge } from './mnemoforge.js?v=20260525-r10-antigravity';
-import { ListeningTile } from './listeningTile.js?v=20260525-r10-antigravity';
+import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r11-antigravity-juice';
+import { Input } from './input.js?v=20260525-r11-antigravity-juice';
+import { Player } from './player.js?v=20260525-r11-antigravity-juice';
+import { Camera } from './camera.js?v=20260525-r11-antigravity-juice';
+import { World } from './world.js?v=20260525-r11-antigravity-juice';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r11-antigravity-juice';
+import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r11-antigravity-juice';
+import { Boat } from './boat.js?v=20260525-r11-antigravity-juice';
+import { Tombstone } from './tombstone.js?v=20260525-r11-antigravity-juice';
+import { Portal } from './portal.js?v=20260525-r11-antigravity-juice';
+import { TreasureChest } from './treasureChest.js?v=20260525-r11-antigravity-juice';
+import { Pillar } from './pillar.js?v=20260525-r11-antigravity-juice';
+import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r11-antigravity-juice';
+import { AetherFont } from './aetherFont.js?v=20260525-r11-antigravity-juice';
+import { Mnemoforge } from './mnemoforge.js?v=20260525-r11-antigravity-juice';
+import { ListeningTile } from './listeningTile.js?v=20260525-r11-antigravity-juice';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -22,7 +22,7 @@ import {
     xpToNextLevel,
     PLAYER_WEAPONS,
     PLAYER_WEAPON_UPGRADES,
-} from './player.js?v=20260525-r10-codex-echo';
+} from './player.js?v=20260525-r11-antigravity-juice';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
@@ -911,6 +911,9 @@ export class Game {
         this.damageNumbers = [];
         this.lowHealthPulse = 0;
         this.hitStopTimer = 0;
+        this.weaponIconPulse = 0;
+        this.hpDamageFlash = 0;
+        this.visualMana = 0;
         this.levelUpAnim = null;
         this.levelUpFlash = 0;
         this.levelUpRings = [];
@@ -2398,6 +2401,14 @@ export class Game {
     }
 
     _update(dt) {
+        // Update visual HUD properties
+        if (this.weaponIconPulse > 0) this.weaponIconPulse = Math.max(0, this.weaponIconPulse - dt * 4);
+        if (this.hpDamageFlash > 0) this.hpDamageFlash = Math.max(0, this.hpDamageFlash - dt * 4.5);
+        if (this.player) {
+            if (this.visualMana === undefined || this.visualMana === 0) this.visualMana = this.player.mana;
+            this.visualMana += (this.player.mana - this.visualMana) * dt * 10;
+        }
+
         // Ending sequence takes priority over everything; world freezes.
         if (this.endingState) {
             this._updateEndingSequence(dt);
@@ -2481,6 +2492,10 @@ export class Game {
         // animates around them but they stand still listening. 1.5s.
         if (this._lighthouseQuietTimer <= 0) {
             this.player.update(dt, this.input, this.world);
+            if (this.player.justTookDamage) {
+                this.player.justTookDamage = false;
+                this.screenShake = Math.max(this.screenShake, 0.4);
+            }
         }
         // Polish marathon — footstep dust + ambient drift particles. Cheap
         // pool entries that make every biome feel inhabited.
@@ -2503,6 +2518,7 @@ export class Game {
             this.toast = `EQUIPPED: ${swappedWeapon}`;
             this.toastTimer = 1.4;
             this._playBeep(640, 0.05, 'triangle', 0.10);
+            this.weaponIconPulse = 1.0;
         }
         const denied = this.player.consumeAttackDenied();
         if (denied === 'mana') {
@@ -2562,6 +2578,10 @@ export class Game {
         for (const enemy of this.enemies) {
             const playerHpBefore = this.player.health;
             enemy.update(dt, this.player, this.world);
+            if (enemy.pendingScreenShake) {
+                this.screenShake = Math.max(this.screenShake, enemy.pendingScreenShake);
+                enemy.pendingScreenShake = 0;
+            }
             const damageTaken = playerHpBefore - this.player.health;
             if (damageTaken > 0) {
                 this._spawnDamageNumber(this.player.cx, this.player.y - 2, damageTaken, { variant: 'player' });
@@ -2628,6 +2648,12 @@ export class Game {
         this._updateHudInput();
         this._updateParticles(dt);
         this._updateDamageNumbers(dt);
+
+        if (this.player && this.player.justTookDamage) {
+            this.player.justTookDamage = false;
+            this.screenShake = Math.max(this.screenShake, 0.4);
+            this.hpDamageFlash = 1.0;
+        }
 
         if (this.goliathUnlockTimer > 0) {
             this.goliathUnlockTimer = Math.max(0, this.goliathUnlockTimer - dt);
@@ -4128,6 +4154,17 @@ export class Game {
 
         if (wasNew) {
             stone.setRead(true);
+            this._spawnParticles(stone.cx, stone.cy - 6, {
+                count: 14,
+                spread: Math.PI * 2,
+                minSpeed: 15,
+                maxSpeed: 45,
+                friction: 0.92,
+                gravity: -10,
+                life: 0.8,
+                colors: ['#ffe78a', '#ffd752', '#ffffff', '#fff9d4'],
+                size: 2,
+            });
             if (this.hasLevelUpAbility) this._awardXp(15, stone.cx, stone.cy - 10);
             this._playBeep(680, 0.1, 'triangle', 0.12);
             this._playBeep(980, 0.16, 'sine', 0.09);
@@ -5234,7 +5271,8 @@ export class Game {
                     colors: isCrit ? ['#ffffff', '#ffe78a', '#ff9f4a'] : ['#ffffff', '#ffe78a', '#a6ffcb'],
                     size: 2,
                 });
-                this.hitStopTimer = Math.max(this.hitStopTimer, isCrit ? 0.06 : 0.035);
+                const hitFrames = Math.min(8, 4 + Math.floor(dmg / 2));
+                this.hitStopTimer = Math.max(this.hitStopTimer, hitFrames * (1 / 60));
                 this._spawnDamageNumber(hitX, hitY - 4, dmg, {
                     crit: isCrit || (slain && dmg > 1),
                 });
@@ -5251,17 +5289,53 @@ export class Game {
                     }
                     this._recordEnemySlain(enemy);
 
+                    let deathColors = ['#8f52e0', '#ff6ec7', '#ffe78a', '#ffffff'];
+                    let particleBehavior = {};
+                    if (enemy.kind === 'shroudWisp') {
+                        deathColors = ['#7fe5ff', '#9beadf', '#ffffff', 'rgba(100, 180, 255, 0.5)'];
+                        particleBehavior = { gravity: -30, friction: 0.94, size: 3, life: 0.8 };
+                    } else if (enemy.kind === 'blightworm') {
+                        deathColors = ['#f4eedb', '#e2d9c3', '#cbbfa6', '#ffffff'];
+                        particleBehavior = { gravity: 120, friction: 0.86, size: 2, life: 0.45 };
+                    } else if (enemy.kind === 'sunscarab') {
+                        deathColors = ['#ffd98a', '#ffa24e', '#c44b1a', '#ffffff'];
+                        particleBehavior = { gravity: 80, friction: 0.88, size: 2, life: 0.5 };
+                    } else if (enemy.kind === 'duneWarden') {
+                        deathColors = ['#e8c98a', '#d6a96a', '#bda073', '#ffffff'];
+                        particleBehavior = { gravity: 50, friction: 0.9, size: 2.5, life: 0.6 };
+                    } else if (enemy.kind === 'coralCrawler') {
+                        deathColors = ['#ff8fae', '#ff5577', '#ffd59e', '#ffffff'];
+                        particleBehavior = { gravity: 70, friction: 0.9, size: 2, life: 0.6 };
+                    } else if (enemy.kind === 'deepveilSpecter') {
+                        deathColors = ['#a57cff', '#caa7ff', '#7850c4', 'rgba(140, 80, 180, 0.4)'];
+                        particleBehavior = { gravity: -15, friction: 0.92, size: 3, life: 0.75 };
+                    }
+
                     this._spawnParticles(hitX, hitY, {
                         count: 18,
                         spread: Math.PI * 2,
                         minSpeed: 30,
                         maxSpeed: 140,
-                        friction: 0.9,
-                        gravity: 80,
-                        life: 0.65,
-                        colors: ['#8f52e0', '#ff6ec7', '#ffe78a', '#ffffff'],
-                        size: 2,
+                        friction: particleBehavior.friction !== undefined ? particleBehavior.friction : 0.9,
+                        gravity: particleBehavior.gravity !== undefined ? particleBehavior.gravity : 80,
+                        life: particleBehavior.life !== undefined ? particleBehavior.life : 0.65,
+                        colors: deathColors,
+                        size: particleBehavior.size !== undefined ? particleBehavior.size : 2,
                     });
+
+                    let dustColors = ['rgba(180, 110, 210, 0.65)', 'rgba(140, 80, 180, 0.55)'];
+                    if (enemy.kind === 'shroudWisp') {
+                        dustColors = ['rgba(130, 230, 255, 0.4)', 'rgba(100, 180, 255, 0.3)'];
+                    } else if (enemy.kind === 'blightworm') {
+                        dustColors = ['rgba(194, 184, 166, 0.5)', 'rgba(166, 156, 138, 0.4)'];
+                    } else if (enemy.kind === 'sunscarab' || enemy.kind === 'duneWarden') {
+                        dustColors = ['rgba(232, 201, 138, 0.5)', 'rgba(214, 169, 106, 0.4)'];
+                    } else if (enemy.kind === 'coralCrawler') {
+                        dustColors = ['rgba(255, 143, 174, 0.5)', 'rgba(255, 85, 119, 0.4)'];
+                    } else if (enemy.kind === 'deepveilSpecter') {
+                        dustColors = ['rgba(165, 124, 255, 0.4)', 'rgba(120, 80, 180, 0.3)'];
+                    }
+
                     this._spawnParticles(hitX, hitY + 6, {
                         count: 6,
                         angle: -Math.PI / 2,
@@ -5271,11 +5345,13 @@ export class Game {
                         friction: 0.9,
                         gravity: -20,
                         life: 0.9,
-                        colors: ['rgba(180, 110, 210, 0.65)', 'rgba(140, 80, 180, 0.55)'],
+                        colors: dustColors,
                         size: 3,
                     });
-                    this.screenShake = Math.max(this.screenShake, 0.95);
-                    this.hitStopTimer = Math.max(this.hitStopTimer, 0.06);
+                    const deathShake = enemy.config.isBoss ? 1.1 : 0.75;
+                    this.screenShake = Math.max(this.screenShake, deathShake);
+                    const slainFrames = Math.min(8, 5 + Math.floor(dmg / 2));
+                    this.hitStopTimer = Math.max(this.hitStopTimer, slainFrames * (1 / 60));
                 }
 
                 if (slain && this.hasLevelUpAbility) {
@@ -5391,36 +5467,66 @@ export class Game {
     // motes for ruins). Spawns 1-2 per second around the camera viewport.
     _emitAmbientBiomeParticles(dt) {
         if (this.paused || this.dialog || this.deathState) return;
+
+        let ambientCount = 0;
+        for (const p of this.particles) {
+            if (p.ambient) ambientCount++;
+        }
+        if (ambientCount >= 64) return;
+
         this._ambientParticleTimer = (this._ambientParticleTimer || 0) - dt;
         if (this._ambientParticleTimer > 0) return;
-        this._ambientParticleTimer = 0.55 + Math.random() * 0.35;
+
+        const dayPalette = this._currentDayPalette();
+        const nightFactor = dayPalette.nightFactor || 0;
+        const spawnSpeedMult = 1.0 - nightFactor * 0.4;
+        this._ambientParticleTimer = (0.35 + Math.random() * 0.35) * spawnSpeedMult;
+
         const biome = this.world.getBiomeInfoAtWorld(this.player.cx, this.player.cy);
         const margin = 24;
         const x = this.camera.x + Math.random() * (NATIVE_WIDTH + margin * 2) - margin;
         const y = this.camera.y + Math.random() * (NATIVE_HEIGHT + margin * 2) - margin;
 
-        const recipes = {
-            desert: { colors: ['#f4d589', '#e3b56b'], vx: 18, vy: 4, life: 1.6, size: 1 },
-            canyon: { colors: ['#d18a64', '#a8593a'], vx: 12, vy: 2, life: 1.6, size: 1 },
+        let recipes = {
+            desert: { colors: ['#ffd98a', '#e3b56b'], vx: 18, vy: 4, life: 1.6, size: 1 },
+            canyon: { colors: ['#ffd98a', '#d18a64'], vx: 12, vy: 2, life: 1.6, size: 1 },
             salt:   { colors: ['#ffffff', '#cfe6ff'], vx: -6, vy: -4, life: 2.2, size: 1 },
-            tropics:{ colors: ['#7fe2a2', '#9bd6a0'], vx: -8, vy: 6, life: 2.4, size: 1 },
-            ruins:  { colors: ['#7fe5ff', '#a0d9ff'], vx: 0, vy: -8, life: 2.8, size: 1 },
+            tropics:{ colors: ['#ff99aa', '#ffccd5', '#ffe5ec'], vx: 22, vy: 0, life: 2.6, size: 1 },
+            ruins:  { colors: ['rgba(170, 245, 255, 0.45)', 'rgba(255, 255, 255, 0.35)', 'rgba(100, 220, 255, 0.4)'], vx: 0, vy: 0, life: 3.2, size: 2.5, caustic: true },
             steppe: { colors: ['#caa86a', '#a37c44'], vx: 16, vy: 2, life: 1.8, size: 1 },
-            burnt:  { colors: ['#ff8a4a', '#c44b1a'], vx: 4, vy: -10, life: 1.6, size: 1 },
-            driftmere: { colors: ['#9beadf', '#b0c4ff'], vx: 4, vy: -4, life: 2.4, size: 1 },
+            burnt:  { colors: ['#ff9d5c', '#ffa24e', '#c44b1a'], vx: 4, vy: -15, life: 1.8, size: 1.2 },
+            driftmere: { colors: ['#a2f2e5', '#8cd5ff', '#ffffff'], vx: 0, vy: -12, life: 2.8, size: 1.2 },
         };
-        const r = recipes[biome.key] || recipes.driftmere;
+
+        let r = recipes[biome.key] || recipes.driftmere;
+
+        const isNightMote = nightFactor > 0.1 && Math.random() < 0.45;
+        if (isNightMote) {
+            r = {
+                colors: ['rgba(230, 240, 255, 0.75)', 'rgba(200, 220, 255, 0.55)', 'rgba(255, 255, 255, 0.6)'],
+                vx: 4,
+                vy: -14,
+                life: 3.2,
+                size: 1.5,
+                shroud: true
+            };
+        }
+
+        const vx = r.vx + (Math.random() * 2 - 1) * (r.caustic ? 2 : 6);
+        const vy = r.vy + (Math.random() * 2 - 1) * (r.caustic ? 2 : 6);
+
         this.particles.push({
             x, y,
-            vx: r.vx + (Math.random() * 2 - 1) * 6,
-            vy: r.vy + (Math.random() * 2 - 1) * 6,
+            vx, vy,
             gravity: 0,
-            friction: 1.0,
-            life: r.life * (0.7 + Math.random() * 0.6),
+            friction: r.caustic ? 0.98 : 1.0,
+            life: r.life * (0.75 + Math.random() * 0.5),
             maxLife: r.life,
             color: r.colors[(Math.random() * r.colors.length) | 0],
-            size: r.size,
-            shrink: false,
+            size: r.size + (Math.random() < 0.2 ? 1 : 0),
+            shrink: r.shroud || false,
+            ambient: true,
+            caustic: r.caustic || false
         });
     }
 
@@ -5523,16 +5629,43 @@ export class Game {
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             p.life -= dt;
-            // Trail — cyan for player aether bolt, warm for enemy arrows.
-            if (Math.random() < 0.5) {
+            // Trail — cyan/white glow for Aether Staff, standard trail for arrows.
+            if (p.friendly && p.kind === 'playerAetherBolt') {
                 this.particles.push({
                     x: p.x, y: p.y,
-                    vx: 0, vy: 0,
-                    gravity: 0, friction: 0.9,
-                    life: 0.18, maxLife: 0.18,
-                    color: p.friendly ? 'rgba(150, 220, 255, 0.7)' : 'rgba(220, 200, 140, 0.6)',
-                    size: 1, shrink: true,
+                    vx: -p.vx * 0.15 + (Math.random() - 0.5) * 10,
+                    vy: -p.vy * 0.15 + (Math.random() - 0.5) * 10,
+                    gravity: 0,
+                    friction: 0.9,
+                    life: 0.25,
+                    maxLife: 0.25,
+                    color: 'rgba(140, 220, 255, 0.6)',
+                    size: 3,
+                    shrink: true,
                 });
+                this.particles.push({
+                    x: p.x, y: p.y,
+                    vx: -p.vx * 0.05,
+                    vy: -p.vy * 0.05,
+                    gravity: 0,
+                    friction: 0.9,
+                    life: 0.15,
+                    maxLife: 0.15,
+                    color: '#ffffff',
+                    size: 1.5,
+                    shrink: true,
+                });
+            } else {
+                if (Math.random() < 0.5) {
+                    this.particles.push({
+                        x: p.x, y: p.y,
+                        vx: 0, vy: 0,
+                        gravity: 0, friction: 0.9,
+                        life: 0.18, maxLife: 0.18,
+                        color: 'rgba(220, 200, 140, 0.6)',
+                        size: 1, shrink: true,
+                    });
+                }
             }
             if (p.friendly) {
                 // Player projectile (Aether Staff) — damages enemies.
@@ -5929,6 +6062,10 @@ export class Game {
 
     _updateParticles(dt) {
         if (!this.particles || this.particles.length === 0) return;
+        const PARTICLE_CAP = 256;
+        if (this.particles.length > PARTICLE_CAP) {
+            this.particles.splice(0, this.particles.length - PARTICLE_CAP);
+        }
         const decay = Math.pow(0.95, dt * 60);
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const p = this.particles[i];
@@ -8014,19 +8151,43 @@ export class Game {
         const weapon = this.player.currentWeapon ? this.player.currentWeapon() : { name: 'SHARDFANG', id: 'shardfang' };
         const hasStaff = this.player.hasWeapon && this.player.hasWeapon('aetherStaff');
         const panelH = (this.hasLevelUpAbility ? 54 : 44) + (hasStaff ? 6 : 0);
-        ctx.fillStyle = 'rgba(7, 11, 19, 0.82)';
+        const gradLeft = ctx.createLinearGradient(6, 6, 110, 6);
+        gradLeft.addColorStop(0, 'rgba(10, 16, 28, 0.9)');
+        gradLeft.addColorStop(0.7, 'rgba(8, 12, 22, 0.85)');
+        gradLeft.addColorStop(1, 'rgba(6, 9, 16, 0.75)');
+        ctx.fillStyle = gradLeft;
         ctx.fillRect(6, 6, 104, panelH);
         font.draw(ctx, regionLabel, 12, 10, { color: biomeInfo.accent || '#98ffe0' });
         font.draw(ctx, weapon.name || 'SHARDFANG', 12, 20, { color: '#d6e9ff' });
+        
         const weaponIcon = (this.assets.weaponIcons && this.assets.weaponIcons[weapon.id]) || this.assets.swordIcon;
-        if (weaponIcon) ctx.drawImage(weaponIcon, 90, 10, 16, 16);
+        if (weaponIcon) {
+            const pulse = this.weaponIconPulse || 0;
+            const scale = 1.0 + pulse * 0.35;
+            ctx.save();
+            ctx.translate(90 + 8, 10 + 8);
+            ctx.scale(scale, scale);
+            if (pulse > 0) {
+                ctx.fillStyle = `rgba(141, 255, 226, ${0.35 * pulse})`;
+                ctx.beginPath();
+                ctx.arc(0, 0, 9, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.drawImage(weaponIcon, -8, -8, 16, 16);
+            ctx.restore();
+        }
 
         const barX = 12;
         const barY = 31;
         const barW = 78;
         ctx.fillStyle = '#211923';
         ctx.fillRect(barX, barY, barW, 5);
-        ctx.fillStyle = '#ef7d57';
+        
+        const hpFlash = this.hpDamageFlash || 0;
+        const hpColor = hpFlash > 0
+            ? (Math.floor(this.gameTime * 24) % 2 === 0 ? '#ffffff' : '#ff4d4d')
+            : '#ef7d57';
+        ctx.fillStyle = hpColor;
         ctx.fillRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * (this.player.health / this.player.maxHealth)), 3);
         font.draw(ctx, 'HP', 93, 29, { color: '#fff6d3' });
 
@@ -8036,7 +8197,7 @@ export class Game {
             const mY = barY + 7;
             ctx.fillStyle = '#10182a';
             ctx.fillRect(barX, mY, barW, 5);
-            const manaPct = this.player.maxMana > 0 ? this.player.mana / this.player.maxMana : 0;
+            const manaPct = this.player.maxMana > 0 ? (this.visualMana || this.player.mana) / this.player.maxMana : 0;
             ctx.fillStyle = '#5dbcff';
             ctx.fillRect(barX + 1, mY + 1, Math.max(0, (barW - 2) * Math.min(1, manaPct)), 3);
             font.draw(ctx, 'MP', 93, mY - 2, { color: '#a4ddff' });
@@ -8086,7 +8247,11 @@ export class Game {
             ? Math.sin(this.gameTime * 8) * 0.5 + 0.5
             : 0;
         if (!this._isInStillRoom()) {
-            ctx.fillStyle = 'rgba(7, 11, 19, 0.82)';
+            const gradRight = ctx.createLinearGradient(116, 6, 250, 6);
+            gradRight.addColorStop(0, 'rgba(10, 16, 28, 0.9)');
+            gradRight.addColorStop(0.7, 'rgba(8, 12, 22, 0.85)');
+            gradRight.addColorStop(1, 'rgba(6, 9, 16, 0.75)');
+            ctx.fillStyle = gradRight;
             ctx.fillRect(116, 6, 134, rightPanelH);
             if (pulseStrength > 0) {
                 ctx.strokeStyle = `rgba(255, 222, 138, ${0.35 + pulseFlash * 0.55 * pulseStrength})`;
