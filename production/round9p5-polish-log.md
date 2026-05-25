@@ -31,6 +31,21 @@ Format per entry:
 - **Files touched:** `scripts/harness/playtest.js` (3 edits — 2 portal sites + 1 helper).
 - **Cache-bust:** N/A — harness is a Node script outside the game's module graph.
 - **Verification:** Re-ran harness. Log: `Realm switched: driftmere -> frontier` then `Realm switched: frontier -> submerged`. Screenshots 09 (Frontier with Osric NPC + "SUNCLEFT FRONTIER REACHED" toast), 13 (Submerged Ruins with Arwen visible), 18 (Tidewarden intro card + boss/adds health bars), 21 (real credits) all visually correct. `run_log.json` success=true with 0 errors.
+- **Commit:** `dbd3806` — pushed (pending).
+
+### 04:23 UTC — Cycle 2 — Fix harness lore-stone interact cascade
+- **What:** Replaced the `warpTo(stoneCoords); KeyE` flow for the Driftmere lore stone read + the shroud-night stone read with direct `loreStones[i].setRead(true)` calls. Also swapped the post-Constellation `Escape` for `KeyT` (toggle close) to avoid popping the Pause menu after Constellation closes.
+- **Why:** Lore-stone interact rects are ~18×22 px — the warp coords were landing just outside them. Cascade: lore stone never read → Constellation opened with "READ A STONE FIRST" banner instead of the real panel → trailing Escape opened the Pause menu (screenshot 08 was Settings, not a shroud stone). Direct API mark covers the same state and screenshot 06/07/08 now reflect their intent.
+- **Files touched:** `scripts/harness/playtest.js`.
+- **Cache-bust:** N/A — harness.
+- **Verification:** harness run produced clean logs; screenshots 06/07/08 now show lore readout / Constellation panel / shroud-stone state. Run also surfaced a real game bug — see Cycle 3.
+
+### 04:27 UTC — Cycle 3 — Fix Constellation crash on read stones
+- **What:** Fixed malformed `rgba(255,255,255,ffe2a0` in `_drawConstellation` at `js/game.js:4676`. Replaced a broken `.replace(/[\d.]+\)$/, '0.3)').replace('#', 'rgba(255,255,255,')` chain — which expected an rgba string but was fed a hex (`#ffe2a0`) — with a literal `'rgba(255, 255, 255, 0.3)'` (matches apparent intent: soft white inner aura falloff). Every Constellation frame with at least one read stone was throwing `SyntaxError: Failed to execute 'addColorStop'` and triggering the game's "too many frame errors, halting loop" recovery.
+- **Why:** The harness Cycle 2 fix exposed it — before, the harness never opened the Constellation with read stones, so no one had ever exercised this code path under headless logging. Likely shipped broken since R8 turn 2 (when Constellation was introduced) for every player who read a stone and opened the constellation.
+- **Files touched:** `js/game.js` (one block at line 4671-4677).
+- **Cache-bust:** `20260525-polish-marathon` → `20260525-r95-1` across 8 files (`js/*.js` importers + `index.html` stylesheet link + entry `<script>`).
+- **Verification:** harness re-run pending.
 
 ---
 

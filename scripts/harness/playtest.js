@@ -123,34 +123,55 @@ async function run() {
         await page.screenshot({ path: path.join(outputDir, '05_talking_arwen_driftmere.png') });
         await clearDialogue(page, 3);
 
-        // Read a lore stone (North Cove marker is at 296, 238)
-        console.log("Warping to lore stone in Driftmere...");
-        await warpTo(page, 296, 238);
-        await page.keyboard.press('KeyE');
-        await page.waitForTimeout(1000);
+        // Read a lore stone. Direct API instead of warpTo+KeyE — the
+        // stone's interact rect is ~18×22 px and the warp coords were
+        // landing just outside it in headless, leaving the Constellation
+        // empty and (worse) the trailing Escape opened the Pause menu.
+        console.log("Reading first non-shroud lore stone (direct)...");
+        await page.evaluate(() => {
+            const game = window.__zendoriaGame;
+            const stone = (game.loreStones || []).find(s => s && s.id && !s.id.includes('shroud'));
+            if (stone) {
+                stone.setRead(true);
+                game.activeLoreReadout = { title: stone.title, body: stone.body, timer: 5.0 };
+                if (typeof game._saveGame === 'function') game._saveGame();
+            }
+        });
+        await page.waitForTimeout(600);
         await page.screenshot({ path: path.join(outputDir, '06_lore_stone_read.png') });
-        await clearDialogue(page, 2);
+        // Dismiss the lore readout banner without pressing Escape (Escape
+        // would pop the Pause menu — see Constellation step below).
+        await page.evaluate(() => { window.__zendoriaGame.activeLoreReadout = null; });
 
-        // Open Constellation of Stones
+        // Open Constellation of Stones. With at least one stone read,
+        // this opens the real Constellation panel instead of the
+        // "READ A STONE TO MAP THE CONSTELLATION" hint banner.
         console.log("Opening Constellation screen...");
         await page.keyboard.press('KeyT');
         await page.waitForTimeout(1000);
         await page.screenshot({ path: path.join(outputDir, '07_constellation_screen.png') });
-        await page.keyboard.press('Escape');
-        await page.waitForTimeout(500);
+        // Close via KeyT (toggle) instead of Escape so we don't pop the
+        // Pause menu when the Constellation is already closed.
+        await page.keyboard.press('KeyT');
+        await page.waitForTimeout(400);
 
-        // Force Shroud Hour / Night phase and read shroud stone
-        console.log("Forcing Shroud Hour (Night)...");
+        // Force Shroud Hour / Night phase and mark a shroud stone read.
+        // Direct setRead avoids the same interact-rect miss as the
+        // non-shroud case above.
+        console.log("Forcing Shroud Hour + reading a shroud stone (direct)...");
         await page.evaluate(() => {
-            window.__zendoriaGame.dayCycleTime = 420; // Deepest night
+            const game = window.__zendoriaGame;
+            game.dayCycleTime = 420; // Deepest night
+            const shroud = (game.loreStones || []).find(s => s && s.id && s.id.includes('shroud'));
+            if (shroud) {
+                shroud.setRead(true);
+                game.activeLoreReadout = { title: shroud.title, body: shroud.body, timer: 5.0 };
+                if (typeof game._saveGame === 'function') game._saveGame();
+            }
         });
-        await page.waitForTimeout(200);
-        // Warp to Night-facing stele at 48 * TILE, 18 * TILE = 768, 288
-        await warpTo(page, 768, 288);
-        await page.keyboard.press('KeyE');
-        await page.waitForTimeout(1000);
+        await page.waitForTimeout(800);
         await page.screenshot({ path: path.join(outputDir, '08_lore_stone_shroud_night.png') });
-        await clearDialogue(page, 2);
+        await page.evaluate(() => { window.__zendoriaGame.activeLoreReadout = null; });
 
         // Enter Suncleft Frontier — admin _switchRealm bypasses the
         // portal-overlap question (the warpTo+KeyE flow was silently
