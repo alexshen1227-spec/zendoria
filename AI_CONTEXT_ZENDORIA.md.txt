@@ -312,3 +312,57 @@ https://alexshen1227-spec.github.io/zendoria/ — commits push live within ~2 mi
 **Constraints (UNCHANGED):** Same vanilla-JS / Canvas-2D / UPPERCASE-UI / no-nested-skeleton
 rules as R4 + R5. Cache-bust tag is still the #1 footgun — every JS edit bumps tags
 in importer + `index.html` + `js/main.js`.
+
+---
+
+## ROUND 9 COMPLETE — "ART CONSERVATORY + QoL POLISH" (2026-05-24)
+
+**Sequence:** Codex (art lane) → Antigravity (QoL lane) → Claude Code (final judge).
+**Final commit:** `ab7a964`. **Cache-bust tag:** `20260525-r9-claude-final`.
+
+**What Codex shipped (9 sprite assets, all STUDIO QUALITY):**
+- Tidewarden boss sheet replacement (closes the R6 last gap)
+- Vess (Quiet Keeper), Arwen (Cartographer of Echoes), Carnival Master,
+  Osric (Pearl Keeper), Sable (Coral Warden) — all generated NPC portraits
+- True 4-direction Driftwalker walk strip (closes the R4/R5 cursed asset)
+- Sandworm body segment art wiring (closes R6 P2 deferred bug)
+- Listening tile floor glyph + Carnival Tent prop (Frontier)
+
+**What Antigravity shipped (QoL polish):**
+- 3 new accessibility settings (motionSickness / subtitles / quietUi) +
+  reduced-motion + large-text + colorblind extensions for Constellation,
+  shroud stones, listening tiles
+- Procedural audio synth: shroud descent (220→70 Hz sine), shroud lift
+  (110→330 Hz triangle), listening-tile hum (165 Hz E3)
+- Arwen brass-needle continuity marker in dialog headers
+- Still-room HUD auto-hide
+- Constellation + pause-menu trackpad hover
+- Boss-defeat music fade
+- Playwright harness extended to credits, 0 errors
+
+**What Claude Code fixed in the final pass (ed364ed):**
+- Committed + pushed Antigravity's 530+ line QoL work (had been left
+  uncommitted at handoff)
+- `_settingTextValue` missing 3 cases for the new toggles (rows showed
+  no ON/OFF label)
+- Constellation header / Phase 1 / Phase 3 reveal auto-shrink under
+  largeText (was clipping "STONES" off the right edge of the canvas)
+- `exploration.js` cache-bust gap closed (game.js was importing at the
+  stale `r6` tag)
+
+**Final verdict:** Studio quality across the board. The R6 "everywhere
+EXCEPT" framing is retired. Top human-attention items: ear-test the
+three new audio cues at moderate headphone volume; decide if still-room
+HUD-hide should also cover the listening-tile interaction (currently
+restores when standing on a tile because tiles sit at row 50 and the
+still-room range is rows 48-49).
+
+**Reports:**
+- `production/round9-final-report.md` — Claude Code's full wrap
+- `production/round9-art-audit.md` — 9-asset Codex audit
+- `production/round9-qol-audit.md` — 13-item Antigravity audit
+- `production/round9-codex-final.md` + `production/round9-codex-art-log.md` —
+  Codex's handoff
+- `production/round9-antigravity-final.md` + `*-handoff.md` + `*-log.md` —
+  Antigravity's handoff
+- `production/round9-claude-final-log.md` — Claude Code's running log
