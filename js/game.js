@@ -1,19 +1,19 @@
-import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r95-3';
-import { Input } from './input.js?v=20260525-r95-3';
-import { Player } from './player.js?v=20260525-r95-3';
-import { Camera } from './camera.js?v=20260525-r95-3';
-import { World } from './world.js?v=20260525-r95-3';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r95-3';
-import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r95-3';
-import { Boat } from './boat.js?v=20260525-r95-3';
-import { Tombstone } from './tombstone.js?v=20260525-r95-3';
-import { Portal } from './portal.js?v=20260525-r95-3';
-import { TreasureChest } from './treasureChest.js?v=20260525-r95-3';
-import { Pillar } from './pillar.js?v=20260525-r95-3';
-import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r95-3';
-import { AetherFont } from './aetherFont.js?v=20260525-r95-3';
-import { Mnemoforge } from './mnemoforge.js?v=20260525-r95-3';
-import { ListeningTile } from './listeningTile.js?v=20260525-r95-3';
+import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r95-4';
+import { Input } from './input.js?v=20260525-r95-4';
+import { Player } from './player.js?v=20260525-r95-4';
+import { Camera } from './camera.js?v=20260525-r95-4';
+import { World } from './world.js?v=20260525-r95-4';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r95-4';
+import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r95-4';
+import { Boat } from './boat.js?v=20260525-r95-4';
+import { Tombstone } from './tombstone.js?v=20260525-r95-4';
+import { Portal } from './portal.js?v=20260525-r95-4';
+import { TreasureChest } from './treasureChest.js?v=20260525-r95-4';
+import { Pillar } from './pillar.js?v=20260525-r95-4';
+import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r95-4';
+import { AetherFont } from './aetherFont.js?v=20260525-r95-4';
+import { Mnemoforge } from './mnemoforge.js?v=20260525-r95-4';
+import { ListeningTile } from './listeningTile.js?v=20260525-r95-4';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -21,7 +21,7 @@ import {
     SKILL_COLUMNS,
     xpToNextLevel,
     PLAYER_WEAPONS,
-} from './player.js?v=20260525-r95-3';
+} from './player.js?v=20260525-r95-4';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
@@ -7387,6 +7387,12 @@ export class Game {
     _drawLoreReadout(ctx) {
         const r = this.activeLoreReadout;
         if (!r) return;
+        // Suppress while a dialog is open so the lore body doesn't bleed
+        // through the dialog panel. Repro: listen to a memory tile, then
+        // open an NPC dialog within the 7s readout timer — visible in
+        // R9.5 harness screenshot 17 (Vess dialog had MEMORY OF SONG
+        // text ghosting behind it).
+        if (this.dialog) return;
         const font = this.assets.pixelFont;
         const maxW = NATIVE_WIDTH - 40;
         const bodyLines = this._wrapPixelText(r.body, maxW - 10, 1);
