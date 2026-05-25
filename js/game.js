@@ -2,7 +2,7 @@ import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260
 import { Input } from './input.js?v=20260418-polish-pass2';
 import { Player } from './player.js?v=20260524-r9-tier2-art';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
-import { World } from './world.js?v=20260524-r9-tier3-art';
+import { World } from './world.js?v=20260525-r9-claude-final';
 import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260524-r9-tier2-art';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260524-r5-weapons';
 import { Boat } from './boat.js?v=20260418-polish-pass2';
@@ -10,10 +10,10 @@ import { Tombstone } from './tombstone.js?v=20260523-aether-polish';
 import { Portal } from './portal.js?v=20260523-endgame';
 import { TreasureChest } from './treasureChest.js?v=20260415-level-up-chest';
 import { Pillar } from './pillar.js?v=20260416-pillars-boss';
-import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260416-openworld';
+import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r9-claude-final';
 import { AetherFont } from './aetherFont.js?v=20260418-aether-font';
 import { Mnemoforge } from './mnemoforge.js?v=20260418-singularity';
-import { ListeningTile } from './listeningTile.js?v=20260524-r9-tier3-art';
+import { ListeningTile } from './listeningTile.js?v=20260525-r9-claude-final';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -38,7 +38,7 @@ const TITLE_MENU_STATE_SOURCES = {
 };
 
 const TITLE_OPTION_KEYS = ['sound', 'hints'];
-const PAUSE_MENU_KEYS = ['resume', 'sound', 'hints', 'reducedMotion', 'largeText', 'colorblind', 'controls', 'return-title'];
+const PAUSE_MENU_KEYS = ['resume', 'sound', 'hints', 'reducedMotion', 'largeText', 'colorblind', 'motionSickness', 'subtitles', 'quietUi', 'controls', 'return-title'];
 
 // === Day/Night cycle =======================================================
 // 8 minutes (480 s) for a full DAWN -> DAY -> DUSK -> NIGHT -> DAWN loop.
@@ -122,6 +122,31 @@ export class Game {
         canvas.height = NATIVE_HEIGHT;
         this._resizeCanvasToViewport();
         window.addEventListener('resize', () => this._resizeCanvasToViewport());
+
+        canvas.addEventListener('pointermove', (event) => {
+            if (!this.constellationOpen) return;
+            const rect = canvas.getBoundingClientRect();
+            const nativeX = ((event.clientX - rect.left) / rect.width) * NATIVE_WIDTH;
+            const nativeY = ((event.clientY - rect.top) / rect.height) * NATIVE_HEIGHT;
+            const stones = this._constellationStones || [];
+            const viewW = NATIVE_WIDTH;
+            const viewH = NATIVE_HEIGHT;
+            const HOVER_DIST_SQ = 12 * 12; // 12px generous hover radius
+            for (let i = 0; i < stones.length; i++) {
+                const s = stones[i];
+                if (!s.read) continue;
+                const pos = this._constellationStarPosition(s.id, viewW, viewH);
+                const dx = nativeX - pos.x;
+                const dy = nativeY - pos.y;
+                if (dx * dx + dy * dy <= HOVER_DIST_SQ) {
+                    if (this.constellationFocus !== i) {
+                        this.constellationFocus = i;
+                        this._playBeep(580, 0.04, 'square', 0.05);
+                    }
+                    break;
+                }
+            }
+        });
 
         this.ctx.imageSmoothingEnabled = false;
 
@@ -209,9 +234,40 @@ export class Game {
         this.pauseSettingsPanel = document.querySelector('[data-pause-settings]');
         this.controlsOpen = false;
 
-        for (const key of PAUSE_MENU_KEYS) {
-            this.pauseRows[key] = document.querySelector(`[data-pause-row="${key}"]`);
+        for (let i = 0; i < PAUSE_MENU_KEYS.length; i++) {
+            const key = PAUSE_MENU_KEYS[i];
+            const row = document.querySelector(`[data-pause-row="${key}"]`);
+            this.pauseRows[key] = row;
             this.pauseValues[key] = document.querySelector(`[data-pause-value="${key}"]`);
+
+            if (row) {
+                const targetIndex = i;
+                row.addEventListener('mouseenter', () => {
+                    if (!this.paused || this.controlsOpen) return;
+                    if (this.pauseMenuIndex === targetIndex) return;
+                    this.pauseMenuIndex = targetIndex;
+                    this._syncPauseMenu();
+                    this._playBeep(680, 0.05, 'square', 0.06);
+                });
+
+                row.addEventListener('click', () => {
+                    if (!this.paused || this.controlsOpen) return;
+                    this.pauseMenuIndex = targetIndex;
+                    this._syncPauseMenu();
+                    if (key === 'sound' || key === 'hints' ||
+                        key === 'reducedMotion' || key === 'largeText' || key === 'colorblind' ||
+                        key === 'motionSickness' || key === 'subtitles' || key === 'quietUi') {
+                        this._togglePauseSetting(key);
+                    } else if (key === 'resume') {
+                        this._closePauseMenu();
+                    } else if (key === 'controls') {
+                        this._openControlsPanel();
+                    } else if (key === 'return-title') {
+                        this._closePauseMenu();
+                        this._returnToTitle();
+                    }
+                });
+            }
         }
 
         this.audioCtx = null;
@@ -248,12 +304,32 @@ export class Game {
         this.titleVoicePlayedThisPage = false;
         this.titleVoiceCanAttempt = this.settings.soundEnabled;
         this.titleVoiceStarted = false;
+        this.wasShroudHour = false;
+        this.listeningHumOscillator = null;
+        this.listeningHumGainNode = null;
 
         if (this.titleVoice) {
+            this.titleVoice.addEventListener('timeupdate', () => {
+                if (this.started) return;
+                if (!this.settings.subtitles || !this.titleVoiceStarted) return;
+                const t = this.titleVoice.currentTime;
+                let text = '';
+                if (t >= 0 && t < 8.2) {
+                    text = 'FOR A WORLD LOOSED FROM ITS ANCHORS, AND ONLY A STEP CLOSER TO THE VOID BELOW, A SWIRLING VORTEX...';
+                } else if (t >= 8.2 && t < 16.5) {
+                    text = 'UNSETTLED IN ITS PASSAGES OF PAST, SINCE A TRUE ADVENTURER IS SUMMONED WHERE YOU STAND NOW.';
+                } else if (t >= 16.5 && t < 24.79) {
+                    text = 'THE COSMOS IS COLD, AND IT SENDS YOU FORTH. GRAB YOUR BLADE, THE JOURNEY BEGINS.';
+                }
+                if (text && this.titleHelp) {
+                    this.titleHelp.textContent = text;
+                }
+            });
             this.titleVoice.addEventListener('ended', () => {
                 this.titleVoiceStarted = false;
                 this.titleVoiceCanAttempt = false;
                 this._unduckTitleMusic();
+                this._syncTitleMenu();
             });
             this.titleVoice.addEventListener('error', () => {
                 console.warn('Zendoria title voice failed to load.');
@@ -261,6 +337,7 @@ export class Game {
                 this.titleVoiceNeedsGesture = false;
                 this.titleVoiceCanAttempt = false;
                 this._unduckTitleMusic();
+                this._syncTitleMenu();
             });
         }
 
@@ -1129,6 +1206,8 @@ export class Game {
             this.endingPage = 0;
             this.endingPageTimer = 0;
             this.endingFadeIn = 0;
+            this._fadeOutGameMusic();
+            this._fadeOutDesertMusic();
             // Stinger
             this._playBeep(1280, 0.4, 'sine', 0.22);
             this._playBeep(960, 0.6, 'triangle', 0.18);
@@ -1946,7 +2025,8 @@ export class Game {
         // turn them off while navigating down to Controls. Source: P1-3 from
         // 2026-04-26 playtest meta-analysis.
         if (selected === 'sound' || selected === 'hints' ||
-            selected === 'reducedMotion' || selected === 'largeText' || selected === 'colorblind') {
+            selected === 'reducedMotion' || selected === 'largeText' || selected === 'colorblind' ||
+            selected === 'motionSickness' || selected === 'subtitles' || selected === 'quietUi') {
             if (
                 this.input.wasPressed('ArrowLeft') ||
                 this.input.wasPressed('ArrowRight') ||
@@ -1992,7 +2072,8 @@ export class Game {
         } else if (key === 'hints') {
             this.settings.showHints = !this.settings.showHints;
             this._saveSettings();
-        } else if (key === 'reducedMotion' || key === 'largeText' || key === 'colorblind') {
+        } else if (key === 'reducedMotion' || key === 'largeText' || key === 'colorblind' ||
+                   key === 'motionSickness' || key === 'subtitles' || key === 'quietUi') {
             this.settings[key] = !this.settings[key];
             this._saveSettings();
             this._applySettings();
@@ -2013,7 +2094,8 @@ export class Game {
         if (this.pauseHelp) {
             const selected = PAUSE_MENU_KEYS[this.pauseMenuIndex];
             if (selected === 'sound' || selected === 'hints' ||
-                selected === 'reducedMotion' || selected === 'largeText' || selected === 'colorblind') {
+                selected === 'reducedMotion' || selected === 'largeText' || selected === 'colorblind' ||
+                selected === 'motionSickness' || selected === 'subtitles' || selected === 'quietUi') {
                 this.pauseHelp.textContent = 'LEFT OR RIGHT TO TOGGLE. ESC RESUMES.';
             } else if (selected === 'controls') {
                 this.pauseHelp.textContent = 'ENTER OR SPACE OPENS THE CONTROLS LIST.';
@@ -2032,6 +2114,9 @@ export class Game {
             case 'reducedMotion':
             case 'largeText':
             case 'colorblind':
+            case 'motionSickness':
+            case 'subtitles':
+            case 'quietUi':
                 return this._settingTextValue(key);
             case 'resume':
                 return 'GO';
@@ -2050,6 +2135,9 @@ export class Game {
         if (key === 'reducedMotion') return this.settings.reducedMotion ? 'ON' : 'OFF';
         if (key === 'largeText') return this.settings.largeText ? 'ON' : 'OFF';
         if (key === 'colorblind') return this.settings.colorblind ? 'ON' : 'OFF';
+        if (key === 'motionSickness') return this.settings.motionSickness ? 'ON' : 'OFF';
+        if (key === 'subtitles') return this.settings.subtitles ? 'ON' : 'OFF';
+        if (key === 'quietUi') return this.settings.quietUi ? 'ON' : 'OFF';
         return '';
     }
 
@@ -2066,6 +2154,7 @@ export class Game {
         if (this.overlay) this.overlay.classList.remove('hidden');
         this._fadeOutGameMusic();
         this._fadeOutDesertMusic();
+        this._stopListeningHum();
         if (this.settings.soundEnabled) this._startTitleMusic();
         this._syncTitleMenu();
     }
@@ -2099,6 +2188,15 @@ export class Game {
             }
             if (typeof save.settings.colorblind === 'boolean') {
                 this.settings.colorblind = save.settings.colorblind;
+            }
+            if (typeof save.settings.motionSickness === 'boolean') {
+                this.settings.motionSickness = save.settings.motionSickness;
+            }
+            if (typeof save.settings.subtitles === 'boolean') {
+                this.settings.subtitles = save.settings.subtitles;
+            }
+            if (typeof save.settings.quietUi === 'boolean') {
+                this.settings.quietUi = save.settings.quietUi;
             }
             this._saveSettings();
             this._applySettings();
@@ -2271,6 +2369,11 @@ export class Game {
         // _update runs, so the cycle pauses with the world -- no time-skip
         // exploit by sitting in a menu.
         this.dayCycleTime = (this.dayCycleTime + dt) % DAY_CYCLE_DURATION;
+        const currentShroud = this._isShroudHour();
+        if (currentShroud !== this.wasShroudHour) {
+            this.wasShroudHour = currentShroud;
+            this._handleShroudHourTransition(currentShroud);
+        }
         if (this.elara) this.elara.update(dt);
         if (this.boatman) this.boatman.update(dt);
         for (const npc of (this.npcs || [])) npc.update(dt);
@@ -4019,15 +4122,28 @@ export class Game {
         const holdingE = !!this.input?.isDown('KeyE');
         const blockedByMenu = this.paused || this.dialog || this.rewardPopup
             || this.deathState || this.skillTreeOpen;
+        
+        let nearAnyTile = false;
         for (const tile of this.listeningTiles) {
             if (tile.read) continue;
             const onTile = this._isPlayerNearListeningTile(tile, 12);
-            if (onTile && holdingE && !blockedByMenu) {
-                const done = tile.advanceHold(dt);
-                if (done) this._completeListeningMemory(tile);
+            if (onTile && !blockedByMenu) {
+                nearAnyTile = true;
+                if (holdingE) {
+                    const done = tile.advanceHold(dt);
+                    if (done) this._completeListeningMemory(tile);
+                } else if (tile.holdProgress > 0) {
+                    tile.cancelHold();
+                }
             } else if (tile.holdProgress > 0) {
                 tile.cancelHold();
             }
+        }
+
+        if (nearAnyTile) {
+            this._startListeningHum();
+        } else {
+            this._stopListeningHum();
         }
     }
 
@@ -4507,7 +4623,9 @@ export class Game {
         const focusStone = stones[this.constellationFocus];
         if (focusStone && focusStone.read) {
             const p = positions[focusStone.id];
-            const pulse = (Math.sin(this.gameTime * 4) * 0.5 + 0.5) * 0.6 + 0.4;
+            const pulse = this.settings.reducedMotion
+                ? 0.8
+                : (Math.sin(this.gameTime * 4) * 0.5 + 0.5) * 0.6 + 0.4;
             ctx.strokeStyle = `rgba(169, 240, 255, ${pulse.toFixed(2)})`;
             ctx.lineWidth = 1;
             ctx.beginPath();
@@ -4516,49 +4634,65 @@ export class Game {
         }
 
         // Top-left HUD: "THE CONSTELLATION  X/Y STONES"
+        // Auto-shrink so largeText doesn't push the count off-screen on the
+        // 256px native canvas. Drop to scale 1.0 if 1.5x overflows the viewport.
         const font = this.assets.pixelFont;
         const header = `THE CONSTELLATION  ${totalRead}/${totalStones} STONES`;
-        font.draw(ctx, header, 6, 4, { color: '#dff6ff' });
+        let hudScale = this.settings.largeText ? 1.5 : 1;
+        if (font.measure(header, hudScale) > viewW - 12) hudScale = 1;
+        font.draw(ctx, header, 6, 4, { color: '#dff6ff', scale: hudScale });
 
         // Bottom detail panel — title + body of focused stone
-        const panelY = viewH - 60;
+        const isLarge = !!this.settings.largeText;
+        const panelH = isLarge ? 85 : 60;
+        const panelY = viewH - panelH;
+        const fontScale = isLarge ? 1.5 : 1;
+        const lineH = isLarge ? 12 : 8;
+
         ctx.fillStyle = 'rgba(7, 11, 19, 0.85)';
-        ctx.fillRect(0, panelY, viewW, 60);
+        ctx.fillRect(0, panelY, viewW, panelH);
         ctx.strokeStyle = 'rgba(127, 229, 255, 0.4)';
         ctx.lineWidth = 1;
-        ctx.strokeRect(0, panelY + 0.5, viewW, 60);
+        ctx.strokeRect(0, panelY + 0.5, viewW, panelH);
         if (focusStone && focusStone.read) {
-            font.draw(ctx, focusStone.title, 6, panelY + 4, { color: '#ffd88a' });
+            font.draw(ctx, focusStone.title, 6, panelY + 4, { color: '#ffd88a', scale: fontScale });
             const realmTag = `(${focusStone.realmId.toUpperCase()})`;
-            font.draw(ctx, realmTag, viewW - font.measure(realmTag, 1) - 6, panelY + 4, { color: '#7fa9c8' });
+            font.draw(ctx, realmTag, viewW - font.measure(realmTag, fontScale) - 6, panelY + 4, { color: '#7fa9c8', scale: fontScale });
             if (focusStone.body) {
-                const bodyLines = this._wrapPixelText(focusStone.body, viewW - 12, 1);
-                for (let i = 0; i < Math.min(bodyLines.length, 5); i++) {
-                    font.draw(ctx, bodyLines[i], 6, panelY + 14 + i * 8, { color: '#e8f4ff' });
+                const bodyLines = this._wrapPixelText(focusStone.body, viewW - 12, fontScale);
+                for (let i = 0; i < Math.min(bodyLines.length, isLarge ? 4 : 5); i++) {
+                    font.draw(ctx, bodyLines[i], 6, panelY + (isLarge ? 18 : 14) + i * lineH, { color: '#e8f4ff', scale: fontScale });
                 }
             } else {
-                font.draw(ctx, 'BODY UNAVAILABLE -- VISIT THIS REALM TO READ', 6, panelY + 14, { color: '#7fa9c8' });
+                font.draw(ctx, 'BODY UNAVAILABLE -- VISIT THIS REALM TO READ', 6, panelY + (isLarge ? 18 : 14), { color: '#7fa9c8', scale: fontScale });
             }
         } else if (totalRead === 0) {
-            // Phase 1: zero stones — center text.
+            // Phase 1: zero stones — center text. Auto-shrink so largeText
+            // doesn't push the centered title off both screen edges.
             const msg = 'THE SILENCE OF UNREMEMBERED STONES';
-            const w = font.measure(msg, 1);
-            font.draw(ctx, msg, Math.round((viewW - w) / 2), Math.round(viewH / 2 - 4), { color: '#7fa9c8' });
+            let msgScale = fontScale;
+            if (font.measure(msg, msgScale) > viewW - 8) msgScale = 1;
+            const w = font.measure(msg, msgScale);
+            font.draw(ctx, msg, Math.round((viewW - w) / 2), Math.round(viewH / 2 - 4), { color: '#7fa9c8', scale: msgScale });
         }
 
-        // Bottom hint
+        // Bottom hint — auto-shrink at large text so it doesn't clip.
         const hint = '< > NAVIGATE   T/ESC CLOSE';
-        const hw = font.measure(hint, 1);
-        font.draw(ctx, hint, Math.round((viewW - hw) / 2), viewH - 7, { color: '#5a6a7a' });
+        let hintScale = fontScale;
+        if (font.measure(hint, hintScale) > viewW - 8) hintScale = 1;
+        const hw = font.measure(hint, hintScale);
+        font.draw(ctx, hint, Math.round((viewW - hw) / 2), viewH - (isLarge ? 12 : 7), { color: '#5a6a7a', scale: hintScale });
 
         // Phase 3 reveal — when every visible stone is read.
         if (totalStones > 0 && totalRead >= totalStones) {
             const reveal = 'THE ECHO REMEMBERS THOSE WHO LISTEN';
-            const rw = font.measure(reveal, 1);
-            const pulse = Math.sin(this.gameTime * 2.4) * 0.3 + 0.7;
+            let revealScale = fontScale;
+            if (font.measure(reveal, revealScale) > viewW - 8) revealScale = 1;
+            const rw = font.measure(reveal, revealScale);
+            const pulse = this.settings.reducedMotion ? 0.85 : Math.sin(this.gameTime * 2.4) * 0.3 + 0.7;
             ctx.save();
             ctx.globalAlpha = pulse;
-            font.draw(ctx, reveal, Math.round((viewW - rw) / 2), 20, { color: '#ffd88a' });
+            font.draw(ctx, reveal, Math.round((viewW - rw) / 2), 20, { color: '#ffd88a', scale: revealScale });
             ctx.restore();
         }
     }
@@ -4742,7 +4876,23 @@ export class Game {
             ctx.drawImage(portrait, drawX, drawY, drawW, drawH);
         }
 
-        font.draw(ctx, this._clampPixelText(page.speaker || 'WANDERER', panelW - 24), panelX + 12, panelY + 10, { color: accent });
+        const speakerText = this._clampPixelText(page.speaker || 'WANDERER', panelW - 24);
+        font.draw(ctx, speakerText, panelX + 12, panelY + 10, { color: accent });
+        if (speakerText.toUpperCase().includes('ARWEN')) {
+            const textWidth = font.measure(speakerText, 1);
+            const iconX = panelX + 12 + textWidth + 6;
+            const iconY = panelY + 10 + 2;
+            ctx.fillStyle = '#ffdf7a';
+            ctx.beginPath();
+            ctx.moveTo(iconX + 2.5, iconY);
+            ctx.lineTo(iconX + 5, iconY + 2.5);
+            ctx.lineTo(iconX + 2.5, iconY + 5);
+            ctx.lineTo(iconX, iconY + 2.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#ff7a7a';
+            ctx.fillRect(iconX + 2, iconY + 2, 1, 1);
+        }
         if (page.title) {
             font.draw(ctx, this._clampPixelText(page.title, panelW - 24), panelX + 12, panelY + 20, { color: '#fff2b3' });
         }
@@ -4836,7 +4986,7 @@ export class Game {
     }
 
     _startTextSound() {
-        if (!this.textSound || !this.settings.soundEnabled) return;
+        if (!this.textSound || !this.settings.soundEnabled || this.settings.quietUi) return;
         try {
             this.textSound.currentTime = 0;
             const p = this.textSound.play();
@@ -5808,7 +5958,7 @@ export class Game {
         // its natural amplitude so the world still pulses with weight but
         // doesn't trigger motion sensitivity. We damp rather than zero out
         // because zero shake reads as "the hit didn't land."
-        const motionScale = this.settings.reducedMotion ? 0.25 : 1;
+        const motionScale = this.settings.motionSickness ? 0 : (this.settings.reducedMotion ? 0.25 : 1);
         const shakeX = this.screenShake > 0 ? Math.round((Math.random() * 2 - 1) * this.screenShake * 2 * motionScale) : 0;
         const shakeY = this.screenShake > 0 ? Math.round((Math.random() * 2 - 1) * this.screenShake * 2 * motionScale) : 0;
 
@@ -7523,6 +7673,13 @@ export class Game {
         font.draw(ctx, label, screenX + 5, screenY + 2, { color: '#8effec' });
     }
 
+    _isInStillRoom() {
+        if (this.currentRealmId !== 'submerged' || !this.player) return false;
+        const col = Math.floor(this.player.cx / 16);
+        const row = Math.floor(this.player.cy / 16);
+        return (col >= 8 && col <= 16) && (row >= 48 && row <= 49);
+    }
+
     _drawHUD(ctx) {
         const font = this.assets.pixelFont;
         const biomeInfo = this.world.getBiomeInfoAtWorld(this.player.cx, this.player.cy);
@@ -7604,28 +7761,30 @@ export class Game {
         const pulseFlash = pulseStrength > 0
             ? Math.sin(this.gameTime * 8) * 0.5 + 0.5
             : 0;
-        ctx.fillStyle = 'rgba(7, 11, 19, 0.82)';
-        ctx.fillRect(116, 6, 134, rightPanelH);
-        if (pulseStrength > 0) {
-            ctx.strokeStyle = `rgba(255, 222, 138, ${0.35 + pulseFlash * 0.55 * pulseStrength})`;
-            ctx.lineWidth = 1;
-            ctx.strokeRect(116.5, 6.5, 133, rightPanelH - 1);
-        }
-        const headerColor = pulseStrength > 0
-            ? (pulseFlash > 0.5 ? '#ffe78a' : '#fff1b5')
-            : '#fff1b5';
-        font.draw(ctx, 'OBJECTIVE', 122, 10, { color: headerColor });
-        const bodyColor = pulseStrength > 0
-            ? (pulseFlash > 0.5 ? '#fff6d3' : '#f1f5ff')
-            : '#f1f5ff';
-        objectiveLines.forEach((line, index) => {
-            font.draw(ctx, line, 122, objectiveStartY + index * objectiveLineH, { color: bodyColor });
-        });
-        actionRows.forEach((line, index) => {
-            font.draw(ctx, line, 122, actionStartY + index * actionLineH, {
-                color: index === actionRows.length - 1 && unlockedRows.length ? '#8effec' : '#97b6cf',
+        if (!this._isInStillRoom()) {
+            ctx.fillStyle = 'rgba(7, 11, 19, 0.82)';
+            ctx.fillRect(116, 6, 134, rightPanelH);
+            if (pulseStrength > 0) {
+                ctx.strokeStyle = `rgba(255, 222, 138, ${0.35 + pulseFlash * 0.55 * pulseStrength})`;
+                ctx.lineWidth = 1;
+                ctx.strokeRect(116.5, 6.5, 133, rightPanelH - 1);
+            }
+            const headerColor = pulseStrength > 0
+                ? (pulseFlash > 0.5 ? '#ffe78a' : '#fff1b5')
+                : '#fff1b5';
+            font.draw(ctx, 'OBJECTIVE', 122, 10, { color: headerColor });
+            const bodyColor = pulseStrength > 0
+                ? (pulseFlash > 0.5 ? '#fff6d3' : '#f1f5ff')
+                : '#f1f5ff';
+            objectiveLines.forEach((line, index) => {
+                font.draw(ctx, line, 122, objectiveStartY + index * objectiveLineH, { color: bodyColor });
             });
-        });
+            actionRows.forEach((line, index) => {
+                font.draw(ctx, line, 122, actionStartY + index * actionLineH, {
+                    color: index === actionRows.length - 1 && unlockedRows.length ? '#8effec' : '#97b6cf',
+                });
+            });
+        }
 
         if (this.hasLevelUpAbility && this.player.skillPoints > 0) {
             this._drawSkillPointBeacon(ctx);
@@ -8492,6 +8651,9 @@ export class Game {
                 reducedMotion: !!this.settings.reducedMotion,
                 largeText: !!this.settings.largeText,
                 colorblind: !!this.settings.colorblind,
+                motionSickness: !!this.settings.motionSickness,
+                subtitles: !!this.settings.subtitles,
+                quietUi: !!this.settings.quietUi,
             },
         };
     }
@@ -8594,6 +8756,7 @@ export class Game {
         };
         this._fadeOutGameMusic();
         this._fadeOutDesertMusic();
+        this._stopListeningHum();
         this._playDeathSound();
         this._showDeathOverlay();
         this._playBeep(120, 0.8, 'sawtooth', 0.16);
@@ -8834,6 +8997,9 @@ export class Game {
                 reducedMotion: parsed.reducedMotion === true,
                 largeText: parsed.largeText === true,
                 colorblind: parsed.colorblind === true,
+                motionSickness: parsed.motionSickness === true,
+                subtitles: parsed.subtitles === true,
+                quietUi: parsed.quietUi === true,
             };
         } catch (error) {
             console.warn('Zendoria settings read failed:', error);
@@ -8843,6 +9009,9 @@ export class Game {
                 reducedMotion: false,
                 largeText: false,
                 colorblind: false,
+                motionSickness: false,
+                subtitles: false,
+                quietUi: false,
             };
         }
     }
@@ -8920,6 +9089,106 @@ export class Game {
             osc.stop(ctx.currentTime + duration + 0.02);
         } catch (_) {
             // Audio is best-effort in the browser shell.
+        }
+    }
+
+    _handleShroudHourTransition(isActive) {
+        if (!this.settings.soundEnabled || !this.started) return;
+        
+        try {
+            if (!this.audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                this.audioCtx = new Ctx();
+            }
+            if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+            const ctx = this.audioCtx;
+            
+            const osc = ctx.createOscillator();
+            const amp = ctx.createGain();
+            osc.connect(amp).connect(ctx.destination);
+            
+            if (isActive) {
+                // Shroud descending - low, spooky downward frequency sweep
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(220, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(70, ctx.currentTime + 1.8);
+                
+                amp.gain.setValueAtTime(0, ctx.currentTime);
+                amp.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 0.1);
+                amp.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.8);
+                
+                osc.start();
+                osc.stop(ctx.currentTime + 1.85);
+            } else {
+                // Shroud lifting - pleasant upward chime sweep
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(110, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(330, ctx.currentTime + 1.2);
+                
+                amp.gain.setValueAtTime(0, ctx.currentTime);
+                amp.gain.linearRampToValueAtTime(0.12, ctx.currentTime + 0.1);
+                amp.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.2);
+                
+                osc.start();
+                osc.stop(ctx.currentTime + 1.25);
+            }
+        } catch (_) {
+            // best-effort audio
+        }
+    }
+
+    _startListeningHum() {
+        if (!this.settings.soundEnabled || this.listeningHumOscillator) return;
+        try {
+            if (!this.audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                this.audioCtx = new Ctx();
+            }
+            if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+            
+            const ctx = this.audioCtx;
+            const osc = ctx.createOscillator();
+            const amp = ctx.createGain();
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(165, ctx.currentTime); // E3 chord note
+            
+            amp.gain.setValueAtTime(0, ctx.currentTime);
+            amp.gain.linearRampToValueAtTime(0.04, ctx.currentTime + 0.5); // fade in over 0.5s
+            
+            osc.connect(amp).connect(ctx.destination);
+            osc.start();
+            
+            this.listeningHumOscillator = osc;
+            this.listeningHumGainNode = amp;
+        } catch (_) {
+            // best effort
+        }
+    }
+
+    _stopListeningHum() {
+        if (!this.listeningHumOscillator) return;
+        try {
+            const ctx = this.audioCtx;
+            const osc = this.listeningHumOscillator;
+            const amp = this.listeningHumGainNode;
+            
+            this.listeningHumOscillator = null;
+            this.listeningHumGainNode = null;
+            
+            if (amp && ctx) {
+                amp.gain.setValueAtTime(amp.gain.value, ctx.currentTime);
+                amp.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4); // fade out over 0.4s
+                setTimeout(() => {
+                    try { osc.stop(); } catch (_) {}
+                }, 500);
+            } else {
+                osc.stop();
+            }
+        } catch (_) {
+            // best effort
         }
     }
 

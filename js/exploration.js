@@ -45,6 +45,9 @@ export class LoreStone {
             ? 0.05 + pulse * 0.04
             : 0.1 + pulse * 0.1 + this.readPulse * 0.2;
 
+        const isCb = typeof window !== 'undefined' && window.zendoriaColorblind;
+        const isShroud = this.id && this.id.includes('shroud');
+
         // Ground shadow
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
         ctx.beginPath();
@@ -53,7 +56,10 @@ export class LoreStone {
 
         // Aura
         const grad = ctx.createRadialGradient(this.cx, this.cy, 1, this.cx, this.cy, 22);
-        const color = this.read ? '230, 215, 170' : '142, 220, 236';
+        let color = this.read ? '230, 215, 170' : '142, 220, 236';
+        if (isCb) {
+            color = this.read ? '255, 165, 0' : '255, 230, 0';
+        }
         grad.addColorStop(0, `rgba(${color}, ${glowAlpha})`);
         grad.addColorStop(1, `rgba(${color}, 0)`);
         ctx.fillStyle = grad;
@@ -67,11 +73,22 @@ export class LoreStone {
         ctx.fillRect(this.x + 4, this.y + 3, this.w - 8, this.h - 8);
         ctx.fillStyle = '#8b7d66';
         ctx.fillRect(this.x + 5, this.y + 4, this.w - 11, 3);
+
+        // High-contrast border outline for shroud stones in colorblind mode
+        if (isShroud && isCb) {
+            ctx.strokeStyle = '#ffa500';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(this.x + 3.5, this.y + 2.5, this.w - 7, this.h - 7);
+        }
+
         // Carved face
         ctx.fillStyle = '#3a3229';
         ctx.fillRect(this.x + 6, this.y + 8, this.w - 12, this.h - 16);
         // Rune marks
-        const runeColor = this.read ? '#ffd88a' : '#a9f0ff';
+        let runeColor = this.read ? '#ffd88a' : '#a9f0ff';
+        if (isCb) {
+            runeColor = this.read ? '#ffa500' : '#ffff00';
+        }
         ctx.fillStyle = runeColor;
         ctx.fillRect(this.x + 7, this.y + 9, 1, 2);
         ctx.fillRect(this.x + this.w - 9, this.y + 9, 1, 2);
@@ -82,7 +99,8 @@ export class LoreStone {
         if (!this.read) {
             // Floating spark to draw the eye
             const bob = Math.sin(this.glowTimer * 2.8) * 1.5;
-            ctx.fillStyle = `rgba(169, 240, 255, ${0.4 + pulse * 0.4})`;
+            const sparkColor = isCb ? 'rgba(255, 230, 0, ' : 'rgba(169, 240, 255, ';
+            ctx.fillStyle = sparkColor + `${0.4 + pulse * 0.4})`;
             ctx.fillRect(Math.round(this.cx - 1), Math.round(this.y - 2 + bob), 2, 2);
         }
     }

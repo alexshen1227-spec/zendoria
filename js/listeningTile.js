@@ -88,6 +88,25 @@ export class ListeningTile {
         ctx.ellipse(this.cx, this.cy + 2, 10, 3, 0, 0, Math.PI * 2);
         ctx.fill();
 
+        const isCb = typeof window !== 'undefined' && window.zendoriaColorblind;
+        const colorBlue = isCb ? '255, 165, 0' : COLOR_BLUE;
+        const colorInnerDot = isCb ? '#ffff00' : COLOR_INNER_DOT;
+        const colorArc = isCb ? '#ffff00' : COLOR_ARC;
+
+        if (isCb && !this.read) {
+            // Draw a high-contrast circular backdrop/halo behind the glyph
+            ctx.fillStyle = 'rgba(255, 165, 0, 0.24)'; // high-contrast orange halo
+            ctx.beginPath();
+            ctx.arc(this.cx, this.cy, 9, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = 'rgba(255, 165, 0, 0.65)'; // high-contrast orange border
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.cy, 9, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
         if (this.glyphImage) {
             ctx.save();
             ctx.globalAlpha *= this.read ? 0.35 : 0.72;
@@ -99,7 +118,7 @@ export class ListeningTile {
 
         // After-read state: a single quiet dot, no rings, no pulse.
         if (this.read) {
-            ctx.fillStyle = `rgba(${COLOR_BLUE}, 0.10)`;
+            ctx.fillStyle = `rgba(${colorBlue}, 0.10)`;
             ctx.beginPath();
             ctx.arc(this.cx, this.cy, 2, 0, Math.PI * 2);
             ctx.fill();
@@ -112,21 +131,21 @@ export class ListeningTile {
         else if (playerNearby)   outerAlpha = pulse * 0.10 + 0.15;
         else                     outerAlpha = 0.15;
 
-        ctx.strokeStyle = `rgba(${COLOR_BLUE}, ${outerAlpha.toFixed(3)})`;
+        ctx.strokeStyle = `rgba(${colorBlue}, ${outerAlpha.toFixed(3)})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(this.cx, this.cy, TILE_RADIUS_OUTER, 0, Math.PI * 2);
         ctx.stroke();
 
         // Inner ring — same color, half the outer alpha (steadier).
-        ctx.strokeStyle = `rgba(${COLOR_BLUE}, ${(outerAlpha * 0.55).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(${colorBlue}, ${(outerAlpha * 0.55).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(this.cx, this.cy, TILE_RADIUS_INNER, 0, Math.PI * 2);
         ctx.stroke();
 
         // Center dot only when the player is standing on the tile.
         if (playerOnTile) {
-            ctx.fillStyle = COLOR_INNER_DOT;
+            ctx.fillStyle = colorInnerDot;
             ctx.beginPath();
             ctx.arc(this.cx, this.cy, 1.5, 0, Math.PI * 2);
             ctx.fill();
@@ -146,7 +165,7 @@ export class ListeningTile {
                 : (this.cancelTimer > CANCEL_FADE_OUT
                     ? 0.7
                     : 0.7 * (this.cancelTimer / CANCEL_FADE_OUT));
-            ctx.strokeStyle = COLOR_ARC;
+            ctx.strokeStyle = colorArc;
             ctx.globalAlpha = arcAlpha;
             ctx.lineWidth = ARC_STROKE_WIDTH;
             ctx.beginPath();

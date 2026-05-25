@@ -6,7 +6,7 @@ const path = require('path');
 // Port to run the server on
 const PORT = 8765;
 
-// Helper to format date for folders: round4-YYYY-MM-DD-HH
+// Helper to format date for folders: round9-YYYY-MM-DD-HH
 function getLogFolderName() {
     const d = new Date();
     const pad = (n) => String(n).padStart(2, '0');
@@ -14,7 +14,7 @@ function getLogFolderName() {
     const mm = pad(d.getMonth() + 1);
     const dd = pad(d.getDate());
     const hh = pad(d.getHours());
-    return `round5-${yyyy}-${mm}-${dd}-${hh}`;
+    return `round9-${yyyy}-${mm}-${dd}-${hh}`;
 }
 
 async function run() {
@@ -44,7 +44,6 @@ async function run() {
 
     try {
         console.log("Launching browser...");
-        // Try Chrome first, then Edge, then default Chromium
         const launchOptions = { headless: true };
         
         try {
@@ -92,7 +91,6 @@ async function run() {
         console.log("Injecting playtest cheats...");
         await page.evaluate(() => {
             if (window.__zendoriaGame) {
-                // Inf health, inf damage, dev mode
                 window.__zendoriaGame.player.health = 999;
                 window.__zendoriaGame.player.maxHealth = 999;
                 window.__zendoriaGame.player.attackDamage = 999;
@@ -108,44 +106,155 @@ async function run() {
         await page.waitForTimeout(2000);
         await page.screenshot({ path: path.join(outputDir, '02_gameplay_start.png') });
 
-        // Walk to Elara
-        // Player starts at (384, 608)
-        // Walk east to (448, 608) then north to (448, 512)
-        console.log("Walking to Elara...");
-        await walkTo(page, 448, 608);
-        await walkTo(page, 448, 520);
-        await page.screenshot({ path: path.join(outputDir, '03_reached_elara.png') });
-
         // Talk to Elara
-        console.log("Interacting with Elara...");
+        console.log("Warping to Elara...");
+        await warpTo(page, 448, 520);
         await page.keyboard.press('KeyE');
         await page.waitForTimeout(1000);
-        await page.screenshot({ path: path.join(outputDir, '04_talking_elara.png') });
+        await page.screenshot({ path: path.join(outputDir, '03_talking_elara.png') });
+        await clearDialogue(page, 5);
+        await page.screenshot({ path: path.join(outputDir, '04_elara_cleared.png') });
 
-        // Press space multiple times to clear dialogue
-        console.log("Clearing dialogue...");
-        for (let i = 0; i < 5; i++) {
-            await page.keyboard.press('Space');
-            await page.waitForTimeout(500);
-        }
-        await page.screenshot({ path: path.join(outputDir, '05_dialogue_cleared.png') });
+        // Talk to Arwen in Driftmere (North Cove at 18*TILE, 14*TILE = 288, 224)
+        console.log("Warping to Arwen in Driftmere...");
+        await warpTo(page, 288, 224);
+        await page.keyboard.press('KeyE');
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: path.join(outputDir, '05_talking_arwen_driftmere.png') });
+        await clearDialogue(page, 3);
 
-        // Walk to portal at (1048, 526)
-        console.log("Walking to portal causeway...");
-        await walkTo(page, 448, 526);
-        await walkTo(page, 1030, 526);
-        await page.screenshot({ path: path.join(outputDir, '06_portal_reached.png') });
+        // Read a lore stone (North Cove marker is at 296, 238)
+        console.log("Warping to lore stone in Driftmere...");
+        await warpTo(page, 296, 238);
+        await page.keyboard.press('KeyE');
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: path.join(outputDir, '06_lore_stone_read.png') });
+        await clearDialogue(page, 2);
 
-        // Enter portal
-        console.log("Entering portal...");
+        // Open Constellation of Stones
+        console.log("Opening Constellation screen...");
+        await page.keyboard.press('KeyT');
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: path.join(outputDir, '07_constellation_screen.png') });
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(500);
+
+        // Force Shroud Hour / Night phase and read shroud stone
+        console.log("Forcing Shroud Hour (Night)...");
+        await page.evaluate(() => {
+            window.__zendoriaGame.dayCycleTime = 420; // Deepest night
+        });
+        await page.waitForTimeout(200);
+        // Warp to Night-facing stele at 48 * TILE, 18 * TILE = 768, 288
+        await warpTo(page, 768, 288);
+        await page.keyboard.press('KeyE');
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: path.join(outputDir, '08_lore_stone_shroud_night.png') });
+        await clearDialogue(page, 2);
+
+        // Enter Portal to Suncleft Frontier (1048, 526)
+        console.log("Warping to portal...");
+        await warpTo(page, 1030, 526);
         await page.keyboard.press('KeyE');
         await page.waitForTimeout(2000);
-        await page.screenshot({ path: path.join(outputDir, '07_entered_frontier.png') });
+        await page.screenshot({ path: path.join(outputDir, '09_entered_frontier.png') });
 
-        // Walk west to meet sandworm boss
-        console.log("Walking to boss...");
-        await walkTo(page, 1425, 736);
-        await page.screenshot({ path: path.join(outputDir, '08_boss_encounter.png') });
+        // Talk to Arwen in Frontier (Salt Flats at 25 * TILE, 50 * TILE = 400, 800)
+        console.log("Warping to Arwen in Frontier...");
+        await warpTo(page, 400, 800);
+        await page.keyboard.press('KeyE');
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: path.join(outputDir, '10_talking_arwen_frontier.png') });
+        await clearDialogue(page, 3);
+
+        // Talk to Carnival Master in Frontier (eastern wastes at 162 * TILE, 92 * TILE = 2592, 1472)
+        console.log("Warping to Carnival Master in Frontier...");
+        await warpTo(page, 2592, 1472);
+        await page.keyboard.press('KeyE');
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: path.join(outputDir, '11_talking_carnival_master.png') });
+        await clearDialogue(page, 5);
+
+        // Defeat Sandworm and prime endgame
+        console.log("Cheating sandworm defeat and priming endgame...");
+        await page.evaluate(() => {
+            window.__zendoriaGame._runAdminAction('defeatSandworm');
+            window.__zendoriaGame._runAdminAction('primeEndgame');
+        });
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: path.join(outputDir, '12_frontier_primed_endgame.png') });
+
+        // Portal to Submerged Ruins (Tide Gate portal is at 63 * TILE + 8, 76 * TILE + 14 = 1016, 1230)
+        console.log("Warping to Tide Gate portal...");
+        await warpTo(page, 1016, 1230);
+        await page.keyboard.press('KeyE');
+        await page.waitForTimeout(2000);
+        await page.screenshot({ path: path.join(outputDir, '13_entered_submerged.png') });
+
+        // Talk to Arwen in Submerged (Tide Gate threshold at 18 * TILE, 7 * TILE = 288, 112)
+        console.log("Warping to Arwen in Submerged...");
+        await warpTo(page, 288, 112);
+        await page.keyboard.press('KeyE');
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: path.join(outputDir, '14_talking_arwen_submerged.png') });
+        await clearDialogue(page, 3);
+
+        // Talk to Vess (Quiet Keeper at 10 * TILE, 48 * TILE = 160, 768)
+        console.log("Warping to Vess in Submerged...");
+        await warpTo(page, 160, 768);
+        await page.keyboard.press('KeyE');
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: path.join(outputDir, '15_talking_vess.png') });
+        await clearDialogue(page, 3);
+
+        // Interact with listening tiles inside the still room (eval memory completion)
+        console.log("Activating listening tiles programmatically...");
+        await page.evaluate(() => {
+            window.__zendoriaGame.listeningTiles.forEach(tile => {
+                window.__zendoriaGame._completeListeningMemory(tile);
+            });
+        });
+        await page.waitForTimeout(2000); // Wait for the lighthouse quiet timer (1.5s)
+        await page.screenshot({ path: path.join(outputDir, '16_listening_tiles_activated.png') });
+
+        // Warp to Vess again to check Midway/All Heard dialog
+        console.log("Re-visiting Vess...");
+        await warpTo(page, 160, 768);
+        await page.keyboard.press('KeyE');
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: path.join(outputDir, '17_talking_vess_listened.png') });
+        await clearDialogue(page, 3);
+
+        // Warp to Tidewarden Boss fight (18 * TILE, 50 * TILE = 288, 800 - just north of spawn)
+        console.log("Warping to Tidewarden Boss room...");
+        await warpTo(page, 288, 800);
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: path.join(outputDir, '18_tidewarden_boss_encounter.png') });
+
+        // Defeat Tidewarden Boss
+        console.log("Defeating Tidewarden boss...");
+        await page.evaluate(() => {
+            if (window.__zendoriaGame.tidewardenBoss) {
+                window.__zendoriaGame.tidewardenBoss.health = 0;
+                window.__zendoriaGame.tidewardenBoss.state = 'dead';
+            }
+        });
+        await page.waitForTimeout(2000); // Wait for stinger / death state transition
+        await page.screenshot({ path: path.join(outputDir, '19_tidewarden_defeat.png') });
+
+        // Wait for and capture ending sequence
+        console.log("Viewing ending cutscene pages...");
+        for (let i = 0; i < 5; i++) {
+            await page.keyboard.press('Space');
+            await page.waitForTimeout(1000);
+            await page.screenshot({ path: path.join(outputDir, `20_ending_page_${i + 1}.png`) });
+        }
+
+        // View credits
+        console.log("Viewing credits...");
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(2000);
+        await page.screenshot({ path: path.join(outputDir, '21_credits.png') });
 
         testSuccess = true;
         console.log("Playtest sequence completed successfully!");
@@ -171,50 +280,24 @@ async function run() {
     console.log(`Logs saved to: ${logFile}`);
 }
 
-async function walkTo(page, targetX, targetY) {
-    let steps = 0;
-    const maxSteps = 150; // Safety cap to avoid infinite loops
-
-    while (steps < maxSteps) {
-        const playerPos = await page.evaluate(() => {
-            if (!window.__zendoriaGame || !window.__zendoriaGame.player) return null;
+async function warpTo(page, targetX, targetY) {
+    await page.evaluate(({ tx, ty }) => {
+        if (window.__zendoriaGame && window.__zendoriaGame.player) {
             const p = window.__zendoriaGame.player;
-            return { x: p.x, y: p.y };
-        });
-
-        if (!playerPos) {
-            console.error("Unable to read player position!");
-            break;
+            p.x = tx;
+            p.y = ty;
+            p.cx = tx + 16;
+            p.cy = ty + 20;
+            window.__zendoriaGame._refreshEntityColliders();
         }
+    }, { tx: targetX, ty: targetY });
+    await page.waitForTimeout(300);
+}
 
-        const dx = targetX - playerPos.x;
-        const dy = targetY - playerPos.y;
-
-        if (Math.hypot(dx, dy) < 8) {
-            break;
-        }
-
-        // Apply cheats again in case of reload/level transition
-        await page.evaluate(() => {
-            if (window.__zendoriaGame && window.__zendoriaGame.player) {
-                window.__zendoriaGame.player.health = 999;
-                window.__zendoriaGame.player.attackDamage = 999;
-            }
-        });
-
-        if (Math.abs(dx) > Math.abs(dy)) {
-            const key = dx > 0 ? 'KeyD' : 'KeyA';
-            await page.keyboard.down(key);
-            await page.waitForTimeout(80);
-            await page.keyboard.up(key);
-        } else {
-            const key = dy > 0 ? 'KeyS' : 'KeyW';
-            await page.keyboard.down(key);
-            await page.waitForTimeout(80);
-            await page.keyboard.up(key);
-        }
-        
-        steps++;
+async function clearDialogue(page, presses = 6) {
+    for (let i = 0; i < presses; i++) {
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(300);
     }
 }
 
