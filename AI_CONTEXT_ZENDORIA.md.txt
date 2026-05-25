@@ -395,3 +395,10 @@ R9 closed at "studio quality across the board." R10 = expansion + polish ON TOP 
 **Constraints (UNCHANGED):** Vanilla JS ES modules + Canvas 2D ONLY. No npm, no bundlers, no TypeScript. All UI text UPPERCASE. Cache-bust tag bumped in importer + index.html + main.js for every JS edit. Do NOT touch nested `/zendoria/` skeleton. Tone: Zelda/Earthbound/Secret of Mana (with R8 range — Lighthouse restraint and Pit ambition both valid; no anime, no grim, no modern-flat).
 
 **Commit + push aggressively.** User authorized for R10. Live site at https://alexshen1227-spec.github.io/zendoria/ reflects state within ~2 min.
+
+**R10 mythology lands (live by 15:52Z):**
+- `lore-submerged-19` LIRIEN STELE — Warden Hall, post-Tidewarden. Lirien's first first-person speech: response to the Fourth's fall. Compassion, not vengeance. (Architect, df05b43)
+- `lore-driftmere-21` CHILD OF FOAM STONE — west shore. Lirien washed up on Driftmere as a child, sent south to the Masters, received by the Fourth at the Tide Gate. (Architect, e75afcb)
+- `lore-frontier-31` QUIET STUDENT STONE — central Frontier. Lirien walked the Duststeppe alone, would not speak for a year, learned the quiet that became her name. (Architect, e75afcb)
+- ShroudWispEnemy — `js/enemy.js`, Lirien/Shroud-Hours-coded enemy ("students who came to learn the quiet"). Not yet placed in world.js. (Codex, 5a40a71)
+- Full Lirien arc + canon cohesion notes: `production/round10-mythology-state.md`.
