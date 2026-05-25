@@ -1,4 +1,4 @@
-import { DIR } from './constants.js?v=20260525-r10-codex-wisp';
+import { DIR } from './constants.js?v=20260525-r10-codex-echo';
 
 let NEXT_ENEMY_ID = 1;
 

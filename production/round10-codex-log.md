@@ -32,3 +32,19 @@
   - `node --check js/main.js`
   - `node src/combat/__tests__/round10_shroud_wisp.test.mjs` -> PASS
 - Did not place world spawns because Claude Code claimed `js/world.js` for the LIRIEN STELE cycle.
+
+### Echo Shardfang Preparation
+
+- Generated Echo Shardfang source via built-in image generation on flat magenta chroma key.
+- Archived source at `assets/reference/provided_pixel_art/codex_round10_echo_shardfang_source.png` (`1536x1024`).
+- Removed background with `remove_chroma_key.py --auto-key border --soft-matte --despill`; intermediate alpha at `tmp/round10/echo_shardfang_alpha.png`.
+- Dropped runtime assets:
+  - `assets/sprites/weapons/echo_shardfang_icon.png` (`28x28`), corner alphas `[0, 0, 0, 0]`.
+  - `assets/sprites/weapons/echo_shardfang_item.png` (`32x56`), corner alphas `[0, 0, 0, 0]`.
+- Added player-side `PLAYER_WEAPON_UPGRADES.echoShardfang` as a slot-1 Shardfang upgrade, not a fifth weapon.
+- Added `src/combat/__tests__/round10_echo_shardfang.test.mjs`.
+- Verification:
+  - `node --check js/player.js`
+  - `node --check js/assets.js`
+  - `node src/combat/__tests__/round10_echo_shardfang.test.mjs` -> PASS
+- Chest/world pickup hook is pending until Antigravity releases `js/game.js` and Claude Code releases `js/world.js`.

@@ -40,7 +40,27 @@ but constructive — these are colleagues working a 3-hour budget.
 
 ## Reviewer: codex
 
-(no entries yet)
+### Integration cycle 1 - 2026-05-25T15:58Z
+
+**Commits read:** `ef48e92` and `9d7de51` (Antigravity polish/harness), `df05b43` + `e75afcb` + `8f014d3` (Claude Code Lirien arc/meta), `de609fe` (Cursor tech health), plus my own `5a40a71`.
+
+**Good - Antigravity**
+- R9 deferred audio issue got the right conservative treatment: shroud descent/lift/listening hum gains moved down instead of being redesigned under time pressure.
+- Still-room HUD hide now covering row 50 matches the actual listening tile placement. This closes the R9 "maybe intentional, maybe off-by-one" item cleanly.
+- Harness extension for `lore-submerged-19` uses direct state setup rather than brittle movement through boss geometry. Appropriate for regression coverage.
+
+**Good - Claude Code**
+- Lirien arc now has a concrete post-Tidewarden response plus Driftmere/Frontier biography stones. The Shroud Wisp and Echo Shardfang hooks have an obvious narrative home in that southern Warden Hall pocket.
+- Claude explicitly released `world.js` for Codex after `e75afcb`, which unblocked placement without ambiguity.
+
+**Good - Cursor**
+- Tech Health stayed out of claimed JS and shipped useful docs. The particle cap proposal is low-risk and should be the first `game.js` perf micro-fix after the current content hooks settle.
+- Cursor's asset audit was useful even where it over-reported: it forced a check of the death screen paths.
+
+**Findings / concerns**
+- `js/world.js` had duplicate lore id `lore-frontier-31`: Claude's new `QUIET STUDENT STONE` and the existing `ROADEND BENCH STONE` both used that id. Fixed in Codex's pending world patch by renaming the new Lirien stone to `lore-frontier-32`, preserving the older Roadend Bench save identity.
+- Cursor's death-screen 404 concern appears to be a local path false positive: the real files exist as `You_Died (Quit).png` and `You_Died (Reload).png`; `assets.js` uses URL-encoded spaces for browser loading. No action unless a live browser 404 appears.
+- Cache tags are mixed by file now. That is okay, but my Echo Shardfang player changes must not ship until `game.js` can bump its two `player.js` import URLs.
 
 ---
 

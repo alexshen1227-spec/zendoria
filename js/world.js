@@ -1,4 +1,4 @@
-import { TILE } from './constants.js?v=20260525-r10-antigravity';
+import { TILE } from './constants.js?v=20260525-r10-codex-echo';
 
 const SOLID = new Set([0, 1, 6, 7, 8]);
 const SOLID_BOAT = new Set([2, 3, 4, 5, 6, 7, 8]);
@@ -935,7 +935,7 @@ export class World {
             // the Fifth not because she was absent but because she had
             // chosen the silence the Masters would never teach her.
             // Lore loop closure across Pit + Lighthouse + Architect.
-            { id: 'lore-frontier-31', x: 74 * TILE + 8, y: 36 * TILE + 14, title: 'QUIET STUDENT STONE',
+            { id: 'lore-frontier-32', x: 74 * TILE + 8, y: 36 * TILE + 14, title: 'QUIET STUDENT STONE',
               body: 'ONE OF THEM WALKED THE DUSTSTEPPE ALONE. SHE WOULD NOT SPEAK FOR A YEAR. THE WIND TAUGHT HER WHAT THE MASTERS COULD NOT. THE QUIET WAS HERS BEFORE IT WAS HERS BY NAME.' },
             { id: 'lore-frontier-31', x: 92 * TILE + 8, y: 116 * TILE + 14, title: 'ROADEND BENCH STONE',
               body: 'A GOOD PLACE TO SIT. IF YOU GOT THIS FAR, YOU EARNED IT. WATCH THE STEPPE BREATHE. GO BACK WHEN YOU ARE READY.' },
@@ -1685,6 +1685,9 @@ export class World {
             // Warden Hall ambient flankers (the boss itself is spawned by game.js)
             { kind: 'deepveilSpecter', x:  8 * TILE + 2, y: 53 * TILE + 2 },
             { kind: 'deepveilSpecter', x: 28 * TILE + 2, y: 53 * TILE + 2 },
+            // Round 10 - Lirien/Shroud-Hours echoes in the post-Warden depth.
+            { kind: 'shroudWisp',      x: 24 * TILE + 2, y: 61 * TILE + 2 },
+            { kind: 'shroudWisp',      x: 28 * TILE + 2, y: 60 * TILE + 2 },
         ];
 
         // Dungeon is hand-curated — no respawn nodes.
@@ -1850,6 +1853,17 @@ export class World {
             y: 31 * TILE + 14,
             prompt: 'E: TAKE THE VOID GREATSWORD',
             payload: 'voidGreatsword',
+        };
+        // Round 10 - Echo Shardfang is a slot-1 upgrade, not a fifth
+        // weapon. It sits beyond the Tidewarden beside Lirien's response,
+        // so it rewards the player for returning to the blade that began
+        // the journey after hearing what the Fourth and Fifth left behind.
+        this.echoShardfangChestSpawn = {
+            id: 'echo-shardfang-chest',
+            x: 28 * TILE + 8,
+            y: 62 * TILE + 14,
+            prompt: 'E: CLAIM ECHO SHARDFANG',
+            payload: 'echoShardfang',
         };
 
         // Mostly no NPCs — the ruins feel solitary. Echoes only.

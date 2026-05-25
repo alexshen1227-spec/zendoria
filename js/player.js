@@ -1,4 +1,4 @@
-import { DIR, PLAYER_FRAME_H, PLAYER_FRAME_W, PLAYER_SPEED } from './constants.js?v=20260525-r10-antigravity';
+import { DIR, PLAYER_FRAME_H, PLAYER_FRAME_W, PLAYER_SPEED } from './constants.js?v=20260525-r10-codex-echo';
 
 export const MAX_PLAYER_LEVEL = 25;
 
@@ -310,10 +310,48 @@ export const PLAYER_WEAPONS = {
     },
 };
 
+export const PLAYER_WEAPON_UPGRADES = {
+    echoShardfang: {
+        id: 'echoShardfang',
+        baseId: 'shardfang',
+        name: 'ECHO SHARDFANG',
+        damage: 2,
+        cooldown: 0.38,
+        attackDuration: 0.26,
+        critChance: 0.08,
+        damageType: 'physical',
+        rects: {
+            [DIR.LEFT]: { x: -16, y: 11, w: 26, h: 19 },
+            [DIR.UP]: { x: 7, y: -14, w: 18, h: 26 },
+            [DIR.DOWN]: { x: 7, y: 18, w: 18, h: 24 },
+            [DIR.RIGHT]: { x: 18, y: 11, w: 26, h: 19 },
+        },
+    },
+};
+
 export const PLAYER_WEAPON_ORDER = ['shardfang', 'amberwakeSpear', 'aetherStaff', 'voidGreatsword'];
 
 function normalizeWeaponId(id) {
     return PLAYER_WEAPONS[id] ? id : 'shardfang';
+}
+
+function normalizeWeaponUpgradeId(id) {
+    return PLAYER_WEAPON_UPGRADES[id] ? id : null;
+}
+
+function applyWeaponUpgrades(baseWeapon, upgrades = {}) {
+    if (baseWeapon.id === 'shardfang' && upgrades.echoShardfang) {
+        const upgrade = PLAYER_WEAPON_UPGRADES.echoShardfang;
+        return {
+            ...baseWeapon,
+            ...upgrade,
+            slot: baseWeapon.slot,
+            type: baseWeapon.type,
+            drawSlash: baseWeapon.drawSlash,
+            rects: upgrade.rects || baseWeapon.rects,
+        };
+    }
+    return baseWeapon;
 }
 
 export class Player {
@@ -335,6 +373,7 @@ export class Player {
         this.slashSheet = assets.slashSheet;
 
         this.unlockedWeapons = { shardfang: true };
+        this.weaponUpgrades = {};
         this.currentWeaponId = 'shardfang';
         this.maxMana = 5;
         this.mana = 5;
@@ -433,12 +472,33 @@ export class Player {
     currentWeapon() {
         const id = normalizeWeaponId(this.currentWeaponId);
         if (!this.hasWeapon(id)) this.currentWeaponId = 'shardfang';
-        return PLAYER_WEAPONS[normalizeWeaponId(this.currentWeaponId)];
+        const baseWeapon = PLAYER_WEAPONS[normalizeWeaponId(this.currentWeaponId)];
+        return applyWeaponUpgrades(baseWeapon, this.weaponUpgrades);
     }
 
     hasWeapon(id) {
         const resolved = normalizeWeaponId(id);
         return resolved === 'shardfang' || !!this.unlockedWeapons?.[resolved];
+    }
+
+    hasWeaponUpgrade(id) {
+        const resolved = normalizeWeaponUpgradeId(id);
+        return !!(resolved && this.weaponUpgrades?.[resolved]);
+    }
+
+    grantWeaponUpgrade(id, { select = true } = {}) {
+        const resolved = normalizeWeaponUpgradeId(id);
+        if (!resolved) return false;
+        if (!this.weaponUpgrades) this.weaponUpgrades = {};
+        const wasNew = !this.weaponUpgrades[resolved];
+        this.weaponUpgrades[resolved] = true;
+        const upgrade = PLAYER_WEAPON_UPGRADES[resolved];
+        if (select) {
+            this.currentWeaponId = upgrade.baseId || 'shardfang';
+            this._weaponJustChanged = upgrade.name || 'WEAPON';
+        }
+        this.applySkillEffects({ heal: false });
+        return wasNew;
     }
 
     grantWeapon(id, { select = true } = {}) {
@@ -477,6 +537,7 @@ export class Player {
         return {
             currentWeaponId: normalizeWeaponId(this.currentWeaponId),
             unlockedWeapons: { ...this.unlockedWeapons, shardfang: true },
+            weaponUpgrades: { ...(this.weaponUpgrades || {}) },
             mana: Math.max(0, Math.min(this.maxMana, this.mana)),
             maxMana: this.maxMana,
         };
@@ -484,11 +545,18 @@ export class Player {
 
     restoreWeaponState(state = {}) {
         this.unlockedWeapons = { shardfang: true };
+        this.weaponUpgrades = {};
         const unlocked = state.unlockedWeapons && typeof state.unlockedWeapons === 'object'
             ? state.unlockedWeapons
             : {};
         for (const id of PLAYER_WEAPON_ORDER) {
             if (id === 'shardfang' || unlocked[id] === true) this.unlockedWeapons[id] = true;
+        }
+        const upgrades = state.weaponUpgrades && typeof state.weaponUpgrades === 'object'
+            ? state.weaponUpgrades
+            : {};
+        for (const id of Object.keys(PLAYER_WEAPON_UPGRADES)) {
+            if (upgrades[id] === true) this.weaponUpgrades[id] = true;
         }
         const selected = normalizeWeaponId(state.currentWeaponId);
         this.currentWeaponId = this.hasWeapon(selected) ? selected : 'shardfang';

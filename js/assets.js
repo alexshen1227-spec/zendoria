@@ -1,6 +1,6 @@
-import { PixelFont } from './pixelText.js?v=20260525-r10-codex-wisp';
-import { loadImage, SpriteSheet } from './sprite.js?v=20260525-r10-codex-wisp';
-import { ENEMY_CONFIGS } from './enemy.js?v=20260525-r10-codex-wisp';
+import { PixelFont } from './pixelText.js?v=20260525-r10-codex-echo';
+import { loadImage, SpriteSheet } from './sprite.js?v=20260525-r10-codex-echo';
+import { ENEMY_CONFIGS } from './enemy.js?v=20260525-r10-codex-echo';
 
 const ENVIRONMENT_PROP_FILES = {
     pineTall: 'assets/sprites/environment/foliage_prop_00.png',
@@ -743,9 +743,11 @@ export async function loadGameAssets() {
         amberwakeSpearIcon,
         aetherStaffIcon,
         voidGreatswordIcon,
+        echoShardfangIcon,
         amberwakeSpearItem,
         aetherStaffItem,
         voidGreatswordItem,
+        echoShardfangItem,
         fontImage,
         settingsBanner,
         menuBase,
@@ -782,9 +784,11 @@ export async function loadGameAssets() {
         loadImage('assets/sprites/weapons/amberwake_spear_icon.png'),
         loadImage('assets/sprites/weapons/aether_staff_icon.png'),
         loadImage('assets/sprites/weapons/void_greatsword_icon.png'),
+        loadImage('assets/sprites/weapons/echo_shardfang_icon.png'),
         loadImage('assets/sprites/weapons/amberwake_spear_item.png'),
         loadImage('assets/sprites/weapons/aether_staff_item.png'),
         loadImage('assets/sprites/weapons/void_greatsword_item.png'),
+        loadImage('assets/sprites/weapons/echo_shardfang_item.png'),
         loadImage('assets/ui/fonts/pixel-font.png'),
         loadImage('assets/ui/panels/settings-banner.png'),
         loadImage('assets/ui/menu_states/title-menu-base.png'),
@@ -885,11 +889,13 @@ export async function loadGameAssets() {
             amberwakeSpear: amberwakeSpearIcon,
             aetherStaff: aetherStaffIcon,
             voidGreatsword: voidGreatswordIcon,
+            echoShardfang: echoShardfangIcon,
         },
         weaponItemSprites: {
             amberwakeSpear: amberwakeSpearItem,
             aetherStaff: aetherStaffItem,
             voidGreatsword: voidGreatswordItem,
+            echoShardfang: echoShardfangItem,
         },
         slashSheet: new SpriteSheet(slashImage, 48, 48),
         pixelFont: new PixelFont(fontImage),
