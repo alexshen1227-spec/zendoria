@@ -45,6 +45,28 @@ Format per entry:
 - **Why:** The harness Cycle 2 fix exposed it — before, the harness never opened the Constellation with read stones, so no one had ever exercised this code path under headless logging. Likely shipped broken since R8 turn 2 (when Constellation was introduced) for every player who read a stone and opened the constellation.
 - **Files touched:** `js/game.js` (one block at line 4671-4677).
 - **Cache-bust:** `20260525-polish-marathon` → `20260525-r95-1` across 8 files (`js/*.js` importers + `index.html` stylesheet link + entry `<script>`).
+- **Verification:** harness re-run clean (0 errors); screenshot 07 shows "THE CONSTELLATION 1/21 STONES" with the read star pulsing under the focus ring.
+- **Commit:** `6d5bb31` — pushed.
+
+### 04:38 UTC — Cycle 4 — Typo sweep (13 HIGH + 6 MED glyph defects)
+- **What:** Scrubbed every player-facing string that used a character outside the pixel-font CHARSET (`ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.,!?-/ `). Replaced apostrophes (`'`), em-dashes (`—`), parens (`(` `)`), `+`, `%`, `→`, double-hyphen (`--`), `<` `>` with charset-safe forms. Surfaces affected:
+  - Ending cutscene (`THE TIDEWARDEN'S CLOAK` → `THE TIDEWARDENS CLOAK`)
+  - Credits scroll (`— A 3-AI AUTONOMOUS BUILD —` → `A 3-AI AUTONOMOUS BUILD`, `&` → `AND`)
+  - Boatman rowboat dialog (7 contractions expanded to full forms)
+  - 3 toasts: endgame priming, sandworm-down, tide-gate-sealed (em-dash → period)
+  - Boss phase-2 label (`TIDEWARDEN — ORACLE` → `TIDEWARDEN: ORACLE`)
+  - Constellation realm tag (parens dropped), bottom hint (`< > NAVIGATE` → `ARROWS NAVIGATE`), missing-body fallback (`--` → period)
+  - Echoed re-read title (`WEATHERED STELE  (ECHOED)` → `WEATHERED STELE: ECHOED`)
+  - First-read constellation hint (`T  VIEW THE CONSTELLATION` → `T: VIEW THE CONSTELLATION`)
+  - Dev teleport + save migration toasts (arrows → colon/word)
+  - 3 lore stones referencing `ZEN-KORAH` (canonical apostrophe-version is `Zen'Korah` — neither renders cleanly, so chose `ZENKORAH` matching the project's existing convention for `ELARAS`, `PILGRIMS`, `KEEPERS`)
+  - 2 lore stones with em-dashes (`BURNT-PLAIN CAIRN`, `SOMETHING IS STILL DREAMING` — both rephrased to period)
+  - 3 NPC dialog lines (Sable double-hyphen, Halden's coral edge, Mira's salt wraiths, Iri's listening might) — em-dashes/double-hyphens → periods
+  - `TOVIN'S ROUTE WARD SET`, `TOVIN NEEDS ELARA'S MAP`, `TRAVELER'S STONE` — apostrophes dropped
+  - 3 skill-tree `effectText` entries (`CRIT +8%`, `LIFESTEAL 18%`, `REACH +24`) → `CRIT 8 PCT`, `LIFESTEAL 18 PCT`, `REACH 24`
+- **Why:** Pixel-font CHARSET is fixed; any character outside it renders as the last glyph (a blank/space), producing visible "broken glyph" defects in extremely high-visibility surfaces (boss labels, credits, endings, dialog). 13 of 19 surveyor findings were HIGH severity. The "right" long-term fix (extending the font atlas) is logged to R10 future-ideas; tonight's polish is the surgical scrub.
+- **Files touched:** `js/game.js` (10 string edits), `js/world.js` (9 string edits), `js/player.js` (3 effectText edits).
+- **Cache-bust:** `20260525-r95-1` → `20260525-r95-2` across 8 files.
 - **Verification:** harness re-run pending.
 
 ---

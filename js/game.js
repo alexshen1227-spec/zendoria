@@ -1,19 +1,19 @@
-import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r95-1';
-import { Input } from './input.js?v=20260525-r95-1';
-import { Player } from './player.js?v=20260525-r95-1';
-import { Camera } from './camera.js?v=20260525-r95-1';
-import { World } from './world.js?v=20260525-r95-1';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r95-1';
-import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r95-1';
-import { Boat } from './boat.js?v=20260525-r95-1';
-import { Tombstone } from './tombstone.js?v=20260525-r95-1';
-import { Portal } from './portal.js?v=20260525-r95-1';
-import { TreasureChest } from './treasureChest.js?v=20260525-r95-1';
-import { Pillar } from './pillar.js?v=20260525-r95-1';
-import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r95-1';
-import { AetherFont } from './aetherFont.js?v=20260525-r95-1';
-import { Mnemoforge } from './mnemoforge.js?v=20260525-r95-1';
-import { ListeningTile } from './listeningTile.js?v=20260525-r95-1';
+import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r95-2';
+import { Input } from './input.js?v=20260525-r95-2';
+import { Player } from './player.js?v=20260525-r95-2';
+import { Camera } from './camera.js?v=20260525-r95-2';
+import { World } from './world.js?v=20260525-r95-2';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r95-2';
+import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r95-2';
+import { Boat } from './boat.js?v=20260525-r95-2';
+import { Tombstone } from './tombstone.js?v=20260525-r95-2';
+import { Portal } from './portal.js?v=20260525-r95-2';
+import { TreasureChest } from './treasureChest.js?v=20260525-r95-2';
+import { Pillar } from './pillar.js?v=20260525-r95-2';
+import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r95-2';
+import { AetherFont } from './aetherFont.js?v=20260525-r95-2';
+import { Mnemoforge } from './mnemoforge.js?v=20260525-r95-2';
+import { ListeningTile } from './listeningTile.js?v=20260525-r95-2';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -21,7 +21,7 @@ import {
     SKILL_COLUMNS,
     xpToNextLevel,
     PLAYER_WEAPONS,
-} from './player.js?v=20260525-r95-1';
+} from './player.js?v=20260525-r95-2';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
@@ -570,7 +570,7 @@ export class Game {
                 const idx = Math.max(0, order.indexOf(current));
                 const next = order[(idx + 1) % order.length];
                 this._switchRealm(next, 'start');
-                this.toast = `DEV TELEPORT → ${next.toUpperCase()}`;
+                this.toast = `DEV TELEPORT: ${next.toUpperCase()}`;
                 this.toastTimer = 1.8;
             },
             // Defeat sandworm + grant all flags needed for the endgame portal.
@@ -585,7 +585,7 @@ export class Game {
                         if (!res || !res.landed) break;
                     }
                 }
-                this.toast = 'ENDGAME PRIMED — TIDE GATE OPEN';
+                this.toast = 'ENDGAME PRIMED: TIDE GATE OPEN';
                 this.toastTimer = 2.6;
             },
             grantAll: () => {
@@ -1108,7 +1108,7 @@ export class Game {
             if (this.sandwormBoss.state === 'dead' || !this.sandwormBoss.isAlive()) {
                 this.bossState = 'defeated';
                 this.bossVictoryTimer = 4.0;
-                this.toast = 'THE SAND WORM FALLS — AMBER CAPSTONES UNLOCKED';
+                this.toast = 'THE SAND WORM FALLS. AMBER CAPSTONES UNLOCKED.';
                 this.toastTimer = 3.8;
                 this.screenShake = Math.max(this.screenShake, 1.0);
                 this._playBeep(960, 0.2, 'triangle', 0.22);
@@ -2384,7 +2384,7 @@ export class Game {
         // Round 5 — dev toast on schema migration so the QA harness can see
         // when a v1 save was upgraded silently.
         if (this._migratedFromSchema) {
-            this.toast = `SAVE MIGRATED v${this._migratedFromSchema} → v2`;
+            this.toast = `SAVE MIGRATED V${this._migratedFromSchema} TO V2`;
             this.toastTimer = 2.4;
             this._migratedFromSchema = null;
         }
@@ -2880,9 +2880,9 @@ export class Game {
         const portrait = this.assets.boatmanSprite || this.assets.boatmanIdleFrames?.[0] || null;
         const accent = '#ffd58a';
         const lines = [
-            "EY THERE. YOU LOOK LIKE YOU'VE GOT PLACES TO BE AND A WHOLE LOT OF WATER IN YOUR WAY.",
-            "TELL YOU WHAT. I'VE GOT THIS TRUSTY WOODEN ROWBOAT JUST SITTING HERE COLLECTING MOSS. HOW ABOUT I 'LEND' IT TO YOU? PERMANENTLY.",
-            "DON'T ASK WHERE I GOT IT, AND I WON'T ASK WHERE YOU'RE ROWING IT. DEAL?",
+            'EY THERE. YOU LOOK LIKE YOU HAVE PLACES TO BE AND A WHOLE LOT OF WATER IN YOUR WAY.',
+            'TELL YOU WHAT. I HAVE THIS TRUSTY WOODEN ROWBOAT JUST SITTING HERE COLLECTING MOSS. HOW ABOUT I LEND IT TO YOU. PERMANENTLY.',
+            'DO NOT ASK WHERE I GOT IT, AND I WILL NOT ASK WHERE YOU ARE ROWING IT. DEAL?',
         ];
         const pages = lines.flatMap((body) => (
             this._paginateNpcDialogBody(body).map((pageBody) => ({
@@ -4109,7 +4109,7 @@ export class Game {
                     ? ' AND LIRIEN THANKS YOU TOO. SHE WOULD HAVE BEEN A KEEPER. SHE FINALLY IS ONE.'
                     : '';
                 this.activeLoreReadout = {
-                    title: 'WEATHERED STELE  (ECHOED)',
+                    title: 'WEATHERED STELE: ECHOED',
                     body: baseBody + shroudExtension,
                     timer: 11.0,
                 };
@@ -4141,7 +4141,7 @@ export class Game {
         // hint, gated on never-opened-before. Quiet — does not interrupt
         // the lore readout, just trails it.
         if (wasNew && !this.constellationOpenedOnce && this._computeArwenReadTotals().totalRead === 1) {
-            this.toast = 'T  VIEW THE CONSTELLATION';
+            this.toast = 'T: VIEW THE CONSTELLATION';
             this.toastTimer = 3.2;
         }
     }
@@ -4420,7 +4420,7 @@ export class Game {
         }
         // Submerged Tide Gate gating — requires Sunken Relic + all three pillars.
         if (portal.requiresRelic && !this.hasLevelUpAbility) {
-            this.toast = 'THE GATE IS SEALED — CLAIM THE SUNKEN RELIC FIRST';
+            this.toast = 'THE GATE IS SEALED. CLAIM THE SUNKEN RELIC FIRST.';
             this.toastTimer = 2.4;
             this._playBeep(220, 0.14, 'square', 0.14);
             return;
@@ -4729,7 +4729,7 @@ export class Game {
         ctx.strokeRect(0, panelY + 0.5, viewW, panelH);
         if (focusStone && focusStone.read) {
             font.draw(ctx, focusStone.title, 6, panelY + 4, { color: '#ffd88a', scale: fontScale });
-            const realmTag = `(${focusStone.realmId.toUpperCase()})`;
+            const realmTag = focusStone.realmId.toUpperCase();
             font.draw(ctx, realmTag, viewW - font.measure(realmTag, fontScale) - 6, panelY + 4, { color: '#7fa9c8', scale: fontScale });
             if (focusStone.body) {
                 const bodyLines = this._wrapPixelText(focusStone.body, viewW - 12, fontScale);
@@ -4737,7 +4737,7 @@ export class Game {
                     font.draw(ctx, bodyLines[i], 6, panelY + (isLarge ? 18 : 14) + i * lineH, { color: '#e8f4ff', scale: fontScale });
                 }
             } else {
-                font.draw(ctx, 'BODY UNAVAILABLE -- VISIT THIS REALM TO READ', 6, panelY + (isLarge ? 18 : 14), { color: '#7fa9c8', scale: fontScale });
+                font.draw(ctx, 'BODY UNAVAILABLE. VISIT THIS REALM TO READ.', 6, panelY + (isLarge ? 18 : 14), { color: '#7fa9c8', scale: fontScale });
             }
         } else if (totalRead === 0) {
             // Phase 1: zero stones — center text. Auto-shrink so largeText
@@ -4750,7 +4750,7 @@ export class Game {
         }
 
         // Bottom hint — auto-shrink at large text so it doesn't clip.
-        const hint = '< > NAVIGATE   T/ESC CLOSE';
+        const hint = 'ARROWS NAVIGATE   T OR ESC CLOSE';
         let hintScale = fontScale;
         if (font.measure(hint, hintScale) > viewW - 8) hintScale = 1;
         const hw = font.measure(hint, hintScale);
@@ -7526,7 +7526,7 @@ export class Game {
         ctx.lineWidth = 1;
         ctx.strokeRect(x - 2.5, y - 11.5, barW + 5, barH + 15);
 
-        const label = phase2 ? 'TIDEWARDEN — ORACLE' : 'TIDEWARDEN';
+        const label = phase2 ? 'TIDEWARDEN: ORACLE' : 'TIDEWARDEN';
         font.draw(ctx, label, x, y - 10, { color: phase2 ? '#dffaff' : '#bde9ff' });
 
         ctx.fillStyle = '#0a141c';
@@ -8691,7 +8691,7 @@ export class Game {
     _endingCutscenePages() {
         return [
             [
-                "THE TIDEWARDEN'S CLOAK",
+                'THE TIDEWARDENS CLOAK',
                 'SLIPS FROM HER SHOULDERS',
                 'AND THE OCEAN INSIDE HER',
                 'GOES STILL.',
@@ -8725,9 +8725,9 @@ export class Game {
     _endingCreditsLines() {
         return [
             'ZENDORIA',
-            'ROUND 4: AETHER & ENDGAME',
+            'ROUND 4: AETHER AND ENDGAME',
             '',
-            '— A 3-AI AUTONOMOUS BUILD —',
+            'A 3-AI AUTONOMOUS BUILD',
             '',
             'ARCHITECT',
             'CLAUDE CODE',

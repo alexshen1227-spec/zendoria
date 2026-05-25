@@ -1,4 +1,4 @@
-import { TILE } from './constants.js?v=20260525-r95-1';
+import { TILE } from './constants.js?v=20260525-r95-2';
 
 const SOLID = new Set([0, 1, 6, 7, 8]);
 const SOLID_BOAT = new Set([2, 3, 4, 5, 6, 7, 8]);
@@ -204,7 +204,7 @@ export class World {
             { id: 'lore-driftmere-11', x: 19 * TILE + 8, y: 33 * TILE + 14, title: 'KEEPERS WHISPER',
               body: 'THE FOUR MASTERS WALKED HERE ONCE. ONE LEFT A BLADE. ONE LEFT A SONG. TWO LEFT WARNINGS.' },
             { id: 'lore-driftmere-12', x: 78 * TILE + 8, y: 51 * TILE + 14, title: 'ISLE-BORN STELE',
-              body: 'DRIFTMERE WAS A SPLINTER OF ZEN-KORAH WHEN SHE BROKE. WHAT GROWS HERE STILL CARRIES HER WEATHER.' },
+              body: 'DRIFTMERE WAS A SPLINTER OF ZENKORAH WHEN SHE BROKE. WHAT GROWS HERE STILL CARRIES HER WEATHER.' },
             // Round 5 — earnest, character-anchored additions. Compound
             // existing canon: Wormps + Four Masters + Rain of Echoes
             // + Northwind wreck. Tone Zelda / Earthbound / Mana.
@@ -409,8 +409,8 @@ export class World {
                         duration: 52,
                         color: '#8effec',
                     },
-                    toast: "TOVIN'S ROUTE WARD SET",
-                    progressToast: "TOVIN NEEDS ELARA'S MAP",
+                    toast: 'TOVINS ROUTE WARD SET',
+                    progressToast: 'TOVIN NEEDS ELARAS MAP',
                 },
                 dialog: {
                     active: [
@@ -422,7 +422,7 @@ export class World {
                     ],
                     ready: [
                         'There it is. Elara keeps cleaner lines than any sailor I know.',
-                        'Hold still while I stitch a route ward into your bones — keeps your sense of direction true even when the void scrambles it.',
+                        'Hold still while I stitch a route ward into your bones. It keeps your sense of direction true even when the void scrambles it.',
                     ],
                     used: [
                         'My ward is humming through your boots. If the road bends, your gut will know first.',
@@ -874,11 +874,11 @@ export class World {
             { id: 'lore-frontier-05', x: 50 * TILE + 8, y: 50 * TILE + 14, title: 'CROSSROADS STELE', body: 'FOUR WINDS MEET HERE. EACH CARRIES A DIFFERENT END.' },
             { id: 'lore-frontier-06', x: 101 * TILE + 8, y: 34 * TILE + 14, title: 'DUNE-BLED CAIRN', body: 'A SCOUT DIED MAPPING THIS ROUTE. HIS COMPASS STILL POINTS TRUE.' },
             // Expanded frontier lore
-            { id: 'lore-frontier-07', x: 140 * TILE + 8, y: 42 * TILE + 14, title: 'BURNT-PLAIN CAIRN', body: 'EASTWARD LIES THE BURNT PLAIN. SUN SETS TWICE HERE — ONCE AT DUSK, ONCE BENEATH THE SAND.' },
+            { id: 'lore-frontier-07', x: 140 * TILE + 8, y: 42 * TILE + 14, title: 'BURNT-PLAIN CAIRN', body: 'EASTWARD LIES THE BURNT PLAIN. SUN SETS TWICE HERE. ONCE AT DUSK, ONCE BENEATH THE SAND.' },
             { id: 'lore-frontier-08', x: 158 * TILE + 8, y: 48 * TILE + 14, title: 'OBELISK OF CRACKED SKY', body: 'THE SIXTH PILLAR STOOD HERE. IT FELL WHEN THE WORM WOKE.' },
             { id: 'lore-frontier-09', x: 148 * TILE + 8, y: 24 * TILE + 14, title: 'STONE CIRCLE MARKER', body: 'PILGRIMS LEFT OFFERINGS AT EACH STONE. TIME TOOK ALL BUT THE STONES.' },
             { id: 'lore-frontier-10', x: 162 * TILE + 8, y: 60 * TILE + 14, title: 'WATCHTOWER STELE', body: 'THE LAST WATCHER SAW THREE BANNERS ADVANCE. HE RANG THE BELL ANYWAY.' },
-            { id: 'lore-frontier-11', x: 98 * TILE + 8, y: 104 * TILE + 14, title: 'TRAVELER\'S STONE', body: 'SOUTH OF DUSTWAKE, ROADS FORGET THEMSELVES. TRAVELER, REMEMBER YOURS.' },
+            { id: 'lore-frontier-11', x: 98 * TILE + 8, y: 104 * TILE + 14, title: 'TRAVELERS STONE', body: 'SOUTH OF DUSTWAKE, ROADS FORGET THEMSELVES. TRAVELER, REMEMBER YOURS.' },
             { id: 'lore-frontier-12', x: 80 * TILE + 8, y: 98 * TILE + 14, title: 'WELL-STONE EPITAPH', body: 'THIS WELL WAS DRY BEFORE I WAS BORN. IT STILL DRINKS WHAT FALLS INTO IT.' },
             { id: 'lore-frontier-13', x: 135 * TILE + 8, y: 93 * TILE + 14, title: 'BROKEN-ARCH RUNE', body: 'WHERE THE GATE STOOD, NO GATEKEEPERS REMAIN. THE WAY IS OPEN. WALK IT KNOWING.' },
             { id: 'lore-frontier-14', x: 36 * TILE + 8, y: 90 * TILE + 14, title: 'SALT-WRECK EPITAPH', body: 'THIS SHIP SAILED SAND, NOT SEA. ITS CREW BELIEVED THE DUNES WOULD CARRY THEM HOME.' },
@@ -909,7 +909,7 @@ export class World {
             { id: 'lore-frontier-26', x: 116 * TILE + 8, y: 100 * TILE + 14, title: 'WYVERN ARIA STONE',
               body: 'THE SHARDWING WYVERN SANG ONCE OVER THIS LAGOON. THE TIDEWARDEN STOPPED MOVING TO LISTEN. SHE WAS NEVER STILL AGAIN.' },
             { id: 'lore-frontier-27', x: 70 * TILE + 8, y: 50 * TILE + 14, title: 'SANDWORM ORIGIN STONE',
-              body: 'THE WORM WAS PROMISED A NAME BY ZEN-KORAH. THE NAME WAS NEVER GIVEN. IT EATS THE LIGHT WHERE NAMES ARE KEPT.' },
+              body: 'THE WORM WAS PROMISED A NAME BY ZENKORAH. THE NAME WAS NEVER GIVEN. IT EATS THE LIGHT WHERE NAMES ARE KEPT.' },
             { id: 'lore-frontier-28', x: 100 * TILE + 8, y: 30 * TILE + 14, title: 'PILGRIMS THIRD STONE',
               body: 'WE LEARNED THE NAMES OF THE FOUR. WE LEARNED THE NAME OF THE FIFTH. WE LEARNED THE FIFTH WAS NEVER BORN.' },
             { id: 'lore-frontier-29', x: 144 * TILE + 8, y: 100 * TILE + 14, title: 'BURNT-PLAINS HEARTH STONE',
@@ -1349,7 +1349,7 @@ export class World {
                     ],
                     ready: [
                         'You bought the lagoon time. The reef breathes again.',
-                        'Hold steady. I will set a coral edge on your blade -- it sings when it bites.',
+                        'Hold steady. I will set a coral edge on your blade. It sings when it bites.',
                     ],
                     used: [
                         'The edge holds. Do not let it forget the taste of crawler-shell.',
@@ -1378,7 +1378,7 @@ export class World {
                 dialog: {
                     ready: [
                         'My order kept vigil here a hundred years before the gate cracked. I am the last with the kettle still warm.',
-                        'Sit a moment. There are wraiths in the salt now — the dust takes shape if you walk it alone. Drink.',
+                        'Sit a moment. There are wraiths in the salt now. The dust takes shape if you walk it alone. Drink.',
                     ],
                     cooldown: [
                         'The kettle is cold. {cooldown} seconds and I will set it to boil again. The vigil is gentle. We do not hurry.',
@@ -1427,7 +1427,7 @@ export class World {
                     ],
                     ready: [
                         'There. The world heard you. The world answered.',
-                        'Take this — a might that remembers what listening costs you. Spend it on whoever comes after.',
+                        'Take this. A might that remembers what listening costs you. Spend it on whoever comes after.',
                     ],
                     used: [
                         'You walked the stones. They walk with you now. They will not be loud about it.',
@@ -1683,7 +1683,7 @@ export class World {
             { id: 'lore-submerged-03', x: 11 * TILE + 8, y: 17 * TILE + 14, title: 'CIRCUIT STELE',
               body: 'AETHER IS THE BREATH THE WORLD TAKES BETWEEN HEARTBEATS. THE FIRST MASTER STOLE IT FROM THE STARS.' },
             { id: 'lore-submerged-04', x: 24 * TILE + 8, y: 17 * TILE + 14, title: 'ECHO STONE',
-              body: 'WHEN ZEN-KORAH FELL THE AETHER CRACKED. THE RAIN OF ECHOES IS HER GRIEF FALLING STILL.' },
+              body: 'WHEN ZENKORAH FELL THE AETHER CRACKED. THE RAIN OF ECHOES IS HER GRIEF FALLING STILL.' },
             { id: 'lore-submerged-05', x: 18 * TILE + 8, y: 22 * TILE + 14, title: 'TIDELIGHT MARKER',
               body: 'WALK THE CIRCUIT WIDDERSHINS. THE LIGHT REMEMBERS THE OLD KEEPERS WHO KEPT IT BRIGHT.' },
 

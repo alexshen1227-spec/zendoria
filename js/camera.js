@@ -1,4 +1,4 @@
-import { NATIVE_WIDTH, NATIVE_HEIGHT } from './constants.js?v=20260525-r95-1';
+import { NATIVE_WIDTH, NATIVE_HEIGHT } from './constants.js?v=20260525-r95-2';
 
 const DEADZONE_W = 28;
 const DEADZONE_H = 22;

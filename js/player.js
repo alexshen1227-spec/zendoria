@@ -1,4 +1,4 @@
-import { DIR, PLAYER_FRAME_H, PLAYER_FRAME_W, PLAYER_SPEED } from './constants.js?v=20260525-r95-1';
+import { DIR, PLAYER_FRAME_H, PLAYER_FRAME_W, PLAYER_SPEED } from './constants.js?v=20260525-r95-2';
 
 export const MAX_PLAYER_LEVEL = 25;
 
@@ -92,7 +92,7 @@ export const SKILLS = [
         icon: 'edge',
         short: 'CRIT CHANCE',
         desc: 'EACH RANK GIVES 8 PERCENT CHANCE TO DEAL DOUBLE DAMAGE.',
-        effectText: (rank) => `CRIT +${rank * 8}%`,
+        effectText: (rank) => `CRIT ${rank * 8} PCT`,
     },
     {
         id: 'lifedrinker',
@@ -103,7 +103,7 @@ export const SKILLS = [
         icon: 'heart',
         short: 'HEAL ON KILL',
         desc: 'KILLS HAVE A 18 PERCENT CHANCE TO RESTORE 1 HP.',
-        effectText: () => 'LIFESTEAL 18%',
+        effectText: () => 'LIFESTEAL 18 PCT',
     },
     {
         id: 'amberwake',
@@ -150,7 +150,7 @@ export const SKILLS = [
         icon: 'link',
         short: 'PICKUP REACH',
         desc: 'XP ORBS DRIFT TOWARD YOU FROM FAR AWAY.',
-        effectText: (rank) => `REACH +${rank * 24}`,
+        effectText: (rank) => `REACH ${rank * 24}`,
     },
     {
         id: 'twinstep',
