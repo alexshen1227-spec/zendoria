@@ -1,5 +1,5 @@
-import { loadGameAssets } from './assets.js?v=20260525-r10-c2-lirien';
-import { Game } from './game.js?v=20260525-r10-c2-lirien';
+import { loadGameAssets } from './assets.js?v=20260525-r10-codex-wisp';
+import { Game } from './game.js?v=20260525-r10-codex-wisp';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {

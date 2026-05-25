@@ -1,4 +1,4 @@
-import { DIR } from './constants.js?v=20260525-r10-antigravity';
+import { DIR } from './constants.js?v=20260525-r10-codex-wisp';
 
 let NEXT_ENEMY_ID = 1;
 
@@ -443,6 +443,53 @@ export const ENEMY_CONFIGS = {
     //     a ranged caster that fires 3-projectile ink-volleys and kites.
     // game.js handles `pendingSummon` (one queued spawn at a time) and
     // `pendingVolley` (an array of projectiles for a single volley).
+    shroudWisp: {
+        kind: 'shroudWisp',
+        src: 'assets/sprites/enemies/shroud_wisp_sheet.png',
+        frameW: 32,
+        frameH: 36,
+        hudLabel: 'SHROUD WISP',
+        toastLabel: 'WISP',
+        maxHealth: 3,
+        xpReward: 9,
+        wanderSpeed: 12,
+        chaseSpeed: 24,
+        aggroRadius: 134,
+        loseRadius: 188,
+        contactDamage: 1,
+        contactPush: { x: 22, y: 16 },
+        attackCooldown: 1.2,
+        hurtDuration: 0.24,
+        deathDuration: 0.48,
+        knockbackSpeed: 44,
+        knockbackDuration: 0.10,
+        leashRadius: 92,
+        hitbox: { x: 8, y: 14, w: 16, h: 18 },
+        shadow: { x: 8, y: 32, w: 16, h: 3 },
+        flashJitter: { x: 1.2, y: 0.8 },
+        spawnSearch: { maxRadius: 92, step: 6 },
+        idleDuration: [0.55, 1.15],
+        wanderDuration: [0.65, 1.45],
+        walkAnimSpeed: 7,
+        chaseAnimSpeed: 9,
+        isShroudWisp: true,
+        veiledDuration: 0.58,
+        veiledPhysicalMult: 0.5,
+        flareRange: 72,
+        flareWindup: 0.20,
+        flareDashDuration: 0.30,
+        flareDashSpeed: 72,
+        orbitSpeed: 28,
+        // Sheet rows: 0=drift, 1=flare/hurt/fade.
+        animations: {
+            idle: frame(0, 0),
+            walk: [frame(0, 0), frame(1, 0), frame(2, 0), frame(3, 0)],
+            attack: [frame(0, 1), frame(1, 1)],
+            veil: [frame(2, 1), frame(3, 1)],
+            hurt: [frame(1, 1)],
+            death: [frame(2, 1), frame(3, 1)],
+        },
+    },
     tidewarden: {
         kind: 'tidewarden',
         src: 'assets/sprites/enemies/tidewarden_sheet.png',
@@ -570,6 +617,7 @@ export function createEnemy(kind, x, y, enemySheets) {
     const sheet = enemySheets?.[resolvedKind] || null;
     if (config.isTidewarden) return new TidewardenBoss(x, y, config, sheet);
     if (config.isBoss) return new SandwormBoss(x, y, config, sheet);
+    if (config.isShroudWisp) return new ShroudWispEnemy(x, y, config, sheet);
     if (config.isRanged) return new RangedEnemy(x, y, config, sheet);
     if (config.isTank) return new TankEnemy(x, y, config, sheet);
     return new Enemy(x, y, config, sheet);
@@ -1243,6 +1291,244 @@ export class TankEnemy extends Enemy {
             const block = this.config.animations.block;
             const i = this.blockTimer > this.blockTotal * 0.5 ? 0 : 1;
             return block[i] ?? block[0];
+        }
+        return super._currentFrame();
+    }
+}
+
+/**
+ * ShroudWispEnemy: a small Lirien/Shroud-Hours enemy. It does not add
+ * projectiles; its combat role is spacing pressure. It circles while veiled,
+ * then commits to a readable flare dash that can be dodged or punished.
+ */
+export class ShroudWispEnemy extends Enemy {
+    constructor(x, y, config, sheet) {
+        super(x, y, config, sheet);
+        this.flareCooldown = 0.55 + Math.random() * 0.5;
+        this.flareTimer = 0;
+        this.flareTotal = (config.flareWindup || 0.2) + (config.flareDashDuration || 0.3);
+        this.flareDir = { x: 0, y: 1 };
+        this.flareDidDamage = false;
+        this.veilTimer = 0;
+        this.orbitSign = Math.random() < 0.5 ? -1 : 1;
+        this.contactDamageCooldown = 0;
+    }
+
+    get isVeiled() {
+        return this.veilTimer > 0;
+    }
+
+    update(dt, player, world) {
+        if (this.state === 'dead') return;
+
+        this.biteCooldown = Math.max(0, this.biteCooldown - dt);
+        this.flashTimer = Math.max(0, this.flashTimer - dt);
+        this.flareCooldown = Math.max(0, this.flareCooldown - dt);
+        this.veilTimer = Math.max(0, this.veilTimer - dt);
+        this.contactDamageCooldown = Math.max(0, this.contactDamageCooldown - dt);
+
+        if (this.knockback.timer > 0) {
+            this._move(this.knockback.x * dt, this.knockback.y * dt, world);
+            this.knockback.timer = Math.max(0, this.knockback.timer - dt);
+        }
+
+        if (this.state === 'dying') {
+            this.deathTimer = Math.max(0, this.deathTimer - dt);
+            if (this.deathTimer <= 0) this.state = 'dead';
+            return;
+        }
+
+        const toPlayerX = player.cx - this.cx;
+        const toPlayerY = player.cy - this.cy;
+        const dist = Math.hypot(toPlayerX, toPlayerY);
+        const invDist = dist > 0.001 ? 1 / dist : 0;
+        const dirToPlayerX = toPlayerX * invDist;
+        const dirToPlayerY = toPlayerY * invDist;
+        const chaseDistSq = this.config.aggroRadius * this.config.aggroRadius;
+        const loseDistSq = this.config.loseRadius * this.config.loseRadius;
+        const distSq = toPlayerX * toPlayerX + toPlayerY * toPlayerY;
+
+        if (this.state === 'hurt') {
+            this.stateTimer = Math.max(0, this.stateTimer - dt);
+            if (this.stateTimer <= 0) {
+                this.state = distSq < chaseDistSq ? 'chase' : 'wander';
+                this.stateTimer = chooseDuration(this.config.wanderDuration);
+            }
+        } else {
+            if (distSq < chaseDistSq) {
+                this.state = 'chase';
+            } else if (this.state === 'chase' && distSq > loseDistSq) {
+                this.state = 'wander';
+                this.stateTimer = chooseDuration(this.config.wanderDuration);
+            } else if (this.state === 'idle' || this.state === 'wander') {
+                this.stateTimer -= dt;
+                if (this.stateTimer <= 0) this._pickNewWander();
+            }
+        }
+
+        if (this.flareTimer > 0) {
+            this._updateFlare(dt, player, world);
+            return;
+        }
+
+        if (
+            this.state === 'chase' &&
+            this.veilTimer <= 0 &&
+            this.flareCooldown <= 0 &&
+            dist <= (this.config.flareRange || 72)
+        ) {
+            this._startFlare(dirToPlayerX, dirToPlayerY);
+            return;
+        }
+
+        const prevX = this.x;
+        const prevY = this.y;
+
+        if (this.state === 'chase') {
+            if (this.veilTimer > 0) {
+                this.move.x = (-dirToPlayerY * this.orbitSign) + dirToPlayerX * 0.25;
+                this.move.y = (dirToPlayerX * this.orbitSign) + dirToPlayerY * 0.25;
+                const len = Math.max(1, Math.hypot(this.move.x, this.move.y));
+                this.move.x /= len;
+                this.move.y /= len;
+                this._move(this.move.x * this.config.orbitSpeed * dt, this.move.y * this.config.orbitSpeed * dt, world);
+            } else {
+                this.move.x = dirToPlayerX;
+                this.move.y = dirToPlayerY;
+                this._move(this.move.x * this.config.chaseSpeed * dt, this.move.y * this.config.chaseSpeed * dt, world);
+            }
+        } else if (this.state === 'wander') {
+            this._move(this.move.x * this.config.wanderSpeed * dt, this.move.y * this.config.wanderSpeed * dt, world);
+        } else {
+            this.move.x = 0;
+            this.move.y = 0;
+        }
+
+        if (this.state === 'chase') this.facingLeft = toPlayerX < 0;
+        else if (Math.abs(this.move.x) > 0.05) this.facingLeft = this.move.x < 0;
+
+        const moving = Math.abs(this.move.x) > 0.05 || Math.abs(this.move.y) > 0.05 || this.state === 'chase';
+        const frames = this.veilTimer > 0 ? this.config.animations.veil : this.config.animations.walk;
+        if (moving && this.state !== 'hurt') {
+            this.animTimer += dt * (this.state === 'chase' ? this.config.chaseAnimSpeed : this.config.walkAnimSpeed);
+            this.frame = Math.floor(this.animTimer) % frames.length;
+        } else if (this.state !== 'hurt') {
+            this.frame = 0;
+            this.animTimer = 0;
+        }
+
+        const movedDistance = Math.hypot(this.x - prevX, this.y - prevY);
+        if (moving && movedDistance < 0.18) {
+            this.stuckTimer += dt;
+        } else {
+            this.stuckTimer = 0;
+        }
+
+        if (this.stuckTimer > 0.35) {
+            if (this.state === 'chase') {
+                this.orbitSign *= -1;
+                this._sidestepAroundObstacle(world);
+            } else if (this.state === 'wander') {
+                this._pickNewWander();
+            }
+            this.stuckTimer = 0;
+        }
+    }
+
+    takeHit(direction, damage = 1, opts = {}) {
+        if (!this.isTargetable()) return false;
+        const damageType = opts.damageType || 'physical';
+        const veiledPhysical = this.isVeiled && damageType === 'physical';
+        const adjustedDamage = veiledPhysical
+            ? Math.max(1, Math.floor(damage * (this.config.veiledPhysicalMult || 0.5)))
+            : damage;
+        return super.takeHit(direction, adjustedDamage, opts);
+    }
+
+    draw(ctx) {
+        if (this.state === 'dead') return;
+        if (!this.isVeiled && this.flareTimer <= 0) {
+            super.draw(ctx);
+            return;
+        }
+
+        ctx.save();
+        if (this.isVeiled) ctx.globalAlpha *= 0.68;
+        super.draw(ctx);
+        ctx.restore();
+
+        if (this.flareTimer > 0) {
+            const progress = 1 - this.flareTimer / this.flareTotal;
+            const radius = 10 + progress * 10;
+            ctx.strokeStyle = `rgba(169, 240, 255, ${0.32 + progress * 0.3})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.cy, radius, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+    }
+
+    _startFlare(dirX, dirY) {
+        this.flareTimer = this.flareTotal;
+        this.flareDidDamage = false;
+        this.flareDir.x = dirX || 0;
+        this.flareDir.y = dirY || 1;
+        this.move.x = 0;
+        this.move.y = 0;
+        this.frame = 0;
+    }
+
+    _updateFlare(dt, player, world) {
+        const previous = this.flareTimer;
+        this.flareTimer = Math.max(0, this.flareTimer - dt);
+        const dashDuration = this.config.flareDashDuration || 0.3;
+        const inDash = this.flareTimer <= dashDuration;
+
+        if (inDash) {
+            this.move.x = this.flareDir.x;
+            this.move.y = this.flareDir.y;
+            this._move(
+                this.flareDir.x * (this.config.flareDashSpeed || 72) * dt,
+                this.flareDir.y * (this.config.flareDashSpeed || 72) * dt,
+                world,
+            );
+            this._tryFlareDamage(player);
+        } else {
+            this.move.x = 0;
+            this.move.y = 0;
+        }
+
+        this.frame = inDash ? 1 : 0;
+        this.facingLeft = player.cx < this.cx;
+
+        if (previous > 0 && this.flareTimer === 0) {
+            this.veilTimer = this.config.veiledDuration || 0.58;
+            this.flareCooldown = this.config.attackCooldown || 1.2;
+            this.orbitSign *= -1;
+        }
+    }
+
+    _tryFlareDamage(player) {
+        if (this.flareDidDamage || this.contactDamageCooldown > 0) return false;
+        const hitbox = player.getHitbox();
+        if (!rectLikeOverlap(this.getHitbox(), hitbox)) return false;
+        if (player.takeDamage(this.config.contactDamage, {
+            x: this.flareDir.x * this.config.contactPush.x,
+            y: this.flareDir.y * this.config.contactPush.y,
+        })) {
+            this.flareDidDamage = true;
+            this.contactDamageCooldown = 0.45;
+            return true;
+        }
+        return false;
+    }
+
+    _currentFrame() {
+        if (this.flareTimer > 0 && this.config.animations.attack) {
+            return this.config.animations.attack[this.frame] ?? this.config.animations.attack[0];
+        }
+        if (this.veilTimer > 0 && this.config.animations.veil) {
+            return this.config.animations.veil[this.frame % this.config.animations.veil.length];
         }
         return super._currentFrame();
     }

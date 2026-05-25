@@ -1,6 +1,6 @@
-import { PixelFont } from './pixelText.js?v=20260525-r10-antigravity';
-import { loadImage, SpriteSheet } from './sprite.js?v=20260525-r10-antigravity';
-import { ENEMY_CONFIGS } from './enemy.js?v=20260525-r10-antigravity';
+import { PixelFont } from './pixelText.js?v=20260525-r10-codex-wisp';
+import { loadImage, SpriteSheet } from './sprite.js?v=20260525-r10-codex-wisp';
+import { ENEMY_CONFIGS } from './enemy.js?v=20260525-r10-codex-wisp';
 
 const ENVIRONMENT_PROP_FILES = {
     pineTall: 'assets/sprites/environment/foliage_prop_00.png',
