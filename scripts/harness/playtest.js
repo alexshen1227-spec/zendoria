@@ -6,15 +6,12 @@ const path = require('path');
 // Port to run the server on
 const PORT = 8765;
 
-// Helper to format date for folders: round9-YYYY-MM-DD-HH
+// Helper to format date for folders: round10-{HH}
 function getLogFolderName() {
     const d = new Date();
     const pad = (n) => String(n).padStart(2, '0');
-    const yyyy = d.getFullYear();
-    const mm = pad(d.getMonth() + 1);
-    const dd = pad(d.getDate());
     const hh = pad(d.getHours());
-    return `round9-${yyyy}-${mm}-${dd}-${hh}`;
+    return `round10-${hh}`;
 }
 
 async function run() {

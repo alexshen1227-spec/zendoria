@@ -1,19 +1,19 @@
-import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r95-6';
-import { Input } from './input.js?v=20260525-r95-6';
-import { Player } from './player.js?v=20260525-r95-6';
-import { Camera } from './camera.js?v=20260525-r95-6';
-import { World } from './world.js?v=20260525-r95-6';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r95-6';
-import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r95-6';
-import { Boat } from './boat.js?v=20260525-r95-6';
-import { Tombstone } from './tombstone.js?v=20260525-r95-6';
-import { Portal } from './portal.js?v=20260525-r95-6';
-import { TreasureChest } from './treasureChest.js?v=20260525-r95-6';
-import { Pillar } from './pillar.js?v=20260525-r95-6';
-import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r95-6';
-import { AetherFont } from './aetherFont.js?v=20260525-r95-6';
-import { Mnemoforge } from './mnemoforge.js?v=20260525-r95-6';
-import { ListeningTile } from './listeningTile.js?v=20260525-r95-6';
+import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r10-antigravity';
+import { Input } from './input.js?v=20260525-r10-antigravity';
+import { Player } from './player.js?v=20260525-r10-antigravity';
+import { Camera } from './camera.js?v=20260525-r10-antigravity';
+import { World } from './world.js?v=20260525-r10-antigravity';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r10-antigravity';
+import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r10-antigravity';
+import { Boat } from './boat.js?v=20260525-r10-antigravity';
+import { Tombstone } from './tombstone.js?v=20260525-r10-antigravity';
+import { Portal } from './portal.js?v=20260525-r10-antigravity';
+import { TreasureChest } from './treasureChest.js?v=20260525-r10-antigravity';
+import { Pillar } from './pillar.js?v=20260525-r10-antigravity';
+import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r10-antigravity';
+import { AetherFont } from './aetherFont.js?v=20260525-r10-antigravity';
+import { Mnemoforge } from './mnemoforge.js?v=20260525-r10-antigravity';
+import { ListeningTile } from './listeningTile.js?v=20260525-r10-antigravity';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -21,7 +21,7 @@ import {
     SKILL_COLUMNS,
     xpToNextLevel,
     PLAYER_WEAPONS,
-} from './player.js?v=20260525-r95-6';
+} from './player.js?v=20260525-r10-antigravity';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
@@ -7996,7 +7996,7 @@ export class Game {
         if (this.currentRealmId !== 'submerged' || !this.player) return false;
         const col = Math.floor(this.player.cx / 16);
         const row = Math.floor(this.player.cy / 16);
-        return (col >= 8 && col <= 16) && (row >= 48 && row <= 49);
+        return (col >= 8 && col <= 16) && (row >= 48 && row <= 50);
     }
 
     _drawHUD(ctx) {
@@ -9452,7 +9452,7 @@ export class Game {
                 osc.frequency.exponentialRampToValueAtTime(70, ctx.currentTime + 1.8);
                 
                 amp.gain.setValueAtTime(0, ctx.currentTime);
-                amp.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 0.1);
+                amp.gain.linearRampToValueAtTime(0.15, ctx.currentTime + 0.1);
                 amp.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.8);
                 
                 osc.start();
@@ -9464,7 +9464,7 @@ export class Game {
                 osc.frequency.exponentialRampToValueAtTime(330, ctx.currentTime + 1.2);
                 
                 amp.gain.setValueAtTime(0, ctx.currentTime);
-                amp.gain.linearRampToValueAtTime(0.12, ctx.currentTime + 0.1);
+                amp.gain.linearRampToValueAtTime(0.10, ctx.currentTime + 0.1);
                 amp.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.2);
                 
                 osc.start();
@@ -9493,7 +9493,7 @@ export class Game {
             osc.frequency.setValueAtTime(165, ctx.currentTime); // E3 chord note
             
             amp.gain.setValueAtTime(0, ctx.currentTime);
-            amp.gain.linearRampToValueAtTime(0.04, ctx.currentTime + 0.5); // fade in over 0.5s
+            amp.gain.linearRampToValueAtTime(0.03, ctx.currentTime + 0.5); // fade in over 0.5s
             
             osc.connect(amp).connect(ctx.destination);
             osc.start();
