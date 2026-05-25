@@ -133,3 +133,58 @@ Entries below are appended as assets ship.
   - Sandworm sheet segment row present at 728x144.
   - Sandworm boss spawned successfully.
 - Verification screenshot written to `tmp/round9/tier2-verify.png` for local review; not staged.
+
+### T3.1 Listening-Tile Floor Glyph
+
+- **Idea id:** Tier 3.1
+- **Source/reference:** `assets/reference/provided_pixel_art/codex_round9_listening_tile_glyph_source.png`
+- **Drop path:** `assets/sprites/environment/listening_tile_glyph.png`
+- **Dimensions:** 14x14
+- **Corner alphas:** `[0, 0, 0, 0]`
+- **Depicts:** Tiny worn drowned-cathedral sigil in blue-stone/cyan tones, intended to sit under the existing listening ring.
+- **Wire-in:** Added `listeningTileGlyph` to `ENVIRONMENT_PROP_FILES`; `ListeningTile` now accepts assets and draws the glyph before the existing ring/hold arc.
+
+### T3.2 Carnival Tent Prop
+
+- **Idea id:** Tier 3.2
+- **Source/reference:** `assets/reference/provided_pixel_art/codex_round9_carnival_tent_source.png`
+- **Drop path:** `assets/sprites/environment/carnival_tent.png`
+- **Dimensions:** 32x32
+- **Corner alphas:** `[0, 0, 0, 0]`
+- **Depicts:** Bright crimson/gold/teal carnival banner-tent with card motif.
+- **Wire-in:** Added `carnivalTent` to `ENVIRONMENT_PROP_FILES` and placed it in Frontier decor near the Carnival Master at approximately tile `(160.4, 91.2)`.
+
+### T3.3 Osric and Sable Portraits
+
+- **Idea id:** Tier 3.3
+- **Osric source:** `assets/reference/provided_pixel_art/codex_round9_osric_pearl_keeper_source.png`
+- **Osric drop path:** `assets/sprites/npcs/generated/osric-pearl-keeper.png`
+- **Osric dimensions:** 211x384, corners `[0, 0, 0, 0]`
+- **Osric depicts:** Aged pearl keeper in sea-foam/white robes holding a large pearl.
+- **Sable source:** `assets/reference/provided_pixel_art/codex_round9_sable_coral_warden_source.png`
+- **Sable drop path:** `assets/sprites/npcs/generated/sable-coral-warden.png`
+- **Sable dimensions:** 182x384, corners `[0, 0, 0, 0]`
+- **Sable depicts:** Younger coral warden in coral/bronze/kelp tones with coral-branch staff.
+- **Wire-in:** Added `osric-pearl-keeper` and `sable-coral-warden` to `GENERATED_NPC_FILES`, replacing the earlier unwired 32x40 placeholder files with full generated portrait sources.
+
+### Tier 3 Cache Bust
+
+- Bumped `js/assets.js` internal import tags to `20260524-r9-tier3-art`.
+- Bumped `js/game.js` imports for `world.js` and `listeningTile.js` to `20260524-r9-tier3-art`.
+- Bumped `js/main.js` asset/game imports to `20260524-r9-tier3-art`.
+- Bumped `index.html` stylesheet and module script tags to `20260524-r9-tier3-art`.
+
+### Tier 3 Verification
+
+- `node --check` passed for `js/assets.js`, `js/game.js`, `js/world.js`, `js/listeningTile.js`, and `js/main.js`.
+- Python alpha/dimension check passed:
+  - `assets/sprites/npcs/generated/osric-pearl-keeper.png` -> 211x384, corners `[0, 0, 0, 0]`.
+  - `assets/sprites/npcs/generated/sable-coral-warden.png` -> 182x384, corners `[0, 0, 0, 0]`.
+  - `assets/sprites/environment/carnival_tent.png` -> 32x32, corners `[0, 0, 0, 0]`.
+  - `assets/sprites/environment/listening_tile_glyph.png` -> 14x14, corners `[0, 0, 0, 0]`.
+- Temporary module verification page `tmp/round9/verify-tier3.html` imported the real tier-3 modules and reported PASS for:
+  - Osric/Sable generated NPC variants loaded.
+  - Carnival tent 32x32 and listening glyph 14x14 loaded.
+  - Frontier decor contains the carnival prop.
+  - All three Submerged listening tiles carry the glyph image.
+- Verification screenshot written to `tmp/round9/tier3-verify.png` for local review; not staged.

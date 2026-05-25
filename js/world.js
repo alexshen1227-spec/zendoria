@@ -2498,6 +2498,7 @@ export class World {
         if (this.realmId === 'frontier') {
             pushProp('deadTree', 64.4, 41.5, { scale: 0.9, blocking: true, footprintW: 12, footprintH: 6 });
             pushProp('deadTree', 101.0, 35.6, { scale: 0.84, blocking: true, footprintW: 12, footprintH: 6 });
+            pushProp('carnivalTent', 160.4, 91.2, { scale: 1, sortY: 91 * TILE + 14 });
 
             pushProp('canyonMesa', 80.0, 16.0, { scale: 0.18 });
             pushProp('canyonCave', 66.4, 21.4, { scale: 0.18 });

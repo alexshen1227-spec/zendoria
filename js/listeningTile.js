@@ -18,13 +18,14 @@ const COLOR_ARC = '#ffd88a';        // warm-gold gather color
 const COLOR_INNER_DOT = '#8effec';
 
 export class ListeningTile {
-    constructor(definition) {
+    constructor(definition, assets = null) {
         this.id = definition.id;
         this.memoryTitle = (definition.title || 'MEMORY').toUpperCase();
         this.memoryBody = (definition.body || '').toUpperCase();
         // Place by tile-pixel coords like LoreStone does.
         this.cx = Math.round(definition.x);
         this.cy = Math.round(definition.y);
+        this.glyphImage = assets?.environmentProps?.listeningTileGlyph || null;
         this.read = false;
         this.glowTimer = Math.random() * Math.PI * 2;
 
@@ -86,6 +87,13 @@ export class ListeningTile {
         ctx.beginPath();
         ctx.ellipse(this.cx, this.cy + 2, 10, 3, 0, 0, Math.PI * 2);
         ctx.fill();
+
+        if (this.glyphImage) {
+            ctx.save();
+            ctx.globalAlpha *= this.read ? 0.35 : 0.72;
+            ctx.drawImage(this.glyphImage, this.cx - 7, this.cy - 7);
+            ctx.restore();
+        }
 
         const pulse = Math.sin(this.glowTimer * 1.6) * 0.5 + 0.5;
 

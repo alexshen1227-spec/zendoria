@@ -1,6 +1,6 @@
-import { PixelFont } from './pixelText.js?v=20260524-r9-tier2-art';
-import { loadImage, SpriteSheet } from './sprite.js?v=20260524-r9-tier2-art';
-import { ENEMY_CONFIGS } from './enemy.js?v=20260524-r9-tier2-art';
+import { PixelFont } from './pixelText.js?v=20260524-r9-tier3-art';
+import { loadImage, SpriteSheet } from './sprite.js?v=20260524-r9-tier3-art';
+import { ENEMY_CONFIGS } from './enemy.js?v=20260524-r9-tier3-art';
 
 const ENVIRONMENT_PROP_FILES = {
     pineTall: 'assets/sprites/environment/foliage_prop_00.png',
@@ -33,6 +33,8 @@ const ENVIRONMENT_PROP_FILES = {
     tropicsRuins: 'assets/sprites/biomes/tropics_ruins.png',
     tropicsRuinWall: 'assets/sprites/biomes/tropics_ruin_wall.png',
     tropicsPalmGlow: 'assets/sprites/biomes/tropics_palm_glow.png',
+    carnivalTent: 'assets/sprites/environment/carnival_tent.png',
+    listeningTileGlyph: 'assets/sprites/environment/listening_tile_glyph.png',
 };
 
 const NPC_VARIANT_CONFIGS = {
@@ -126,6 +128,8 @@ const GENERATED_NPC_FILES = {
     'arwen-cartographer-submerged': 'assets/sprites/npcs/generated/arwen-cartographer.png',
     'vess-quiet-keeper': 'assets/sprites/npcs/generated/vess-quiet-keeper.png',
     'carnival-master-fortune': 'assets/sprites/npcs/generated/carnival-master.png',
+    'osric-pearl-keeper': 'assets/sprites/npcs/generated/osric-pearl-keeper.png',
+    'sable-coral-warden': 'assets/sprites/npcs/generated/sable-coral-warden.png',
 };
 
 // Round 5 — snap partial-alpha edge pixels to either 0 or 255 alpha.

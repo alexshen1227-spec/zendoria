@@ -2,7 +2,7 @@ import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260
 import { Input } from './input.js?v=20260418-polish-pass2';
 import { Player } from './player.js?v=20260524-r9-tier2-art';
 import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
-import { World } from './world.js?v=20260524-r8-pit-carnival';
+import { World } from './world.js?v=20260524-r9-tier3-art';
 import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260524-r9-tier2-art';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260524-r5-weapons';
 import { Boat } from './boat.js?v=20260418-polish-pass2';
@@ -13,7 +13,7 @@ import { Pillar } from './pillar.js?v=20260416-pillars-boss';
 import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260416-openworld';
 import { AetherFont } from './aetherFont.js?v=20260418-aether-font';
 import { Mnemoforge } from './mnemoforge.js?v=20260418-singularity';
-import { ListeningTile } from './listeningTile.js?v=20260523-r8-lh-hour';
+import { ListeningTile } from './listeningTile.js?v=20260524-r9-tier3-art';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -1468,7 +1468,7 @@ export class Game {
             ? savedRealmState.listenedMemoryIds
             : null;
         this.listeningTiles = (this.world.listeningTileSpawns || []).map((def) => {
-            const tile = new ListeningTile(def);
+            const tile = new ListeningTile(def, this.assets);
             if (savedMemoryIds && savedMemoryIds.includes(tile.id)) tile.setRead(true);
             return tile;
         });

@@ -1,5 +1,5 @@
-import { loadGameAssets } from './assets.js?v=20260524-r9-tier2-art';
-import { Game } from './game.js?v=20260524-r9-tier2-art';
+import { loadGameAssets } from './assets.js?v=20260524-r9-tier3-art';
+import { Game } from './game.js?v=20260524-r9-tier3-art';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {
