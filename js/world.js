@@ -3232,6 +3232,21 @@ export class World {
             ctx.fillStyle = `rgba(111, 255, 213, ${0.08 + glow * 0.14})`;
             ctx.fillRect(x + 4, y + 5, 5, 5);
         }
+        // Tropical bloom — a small magenta or yellow flower on rare tiles.
+        if (noise % 13 === 7) {
+            ctx.fillStyle = noise & 1 ? '#ff6fc0' : '#ffe06f';
+            ctx.fillRect(x + 7, y + 6, 1, 1);
+            ctx.fillRect(x + 7, y + 7, 1, 1);
+            ctx.fillStyle = '#3e9657';
+            ctx.fillRect(x + 7, y + 8, 1, 1);
+        }
+        // Tiny ladybug-like dot — pure delight pixel, 1-in-29.
+        if (noise % 29 === 11) {
+            ctx.fillStyle = '#cc2030';
+            ctx.fillRect(x + 12, y + 8, 1, 1);
+            ctx.fillStyle = '#3d1414';
+            ctx.fillRect(x + 13, y + 8, 1, 1);
+        }
     }
 
     _drawDriftmerePath(ctx, x, y, noise, time) {
