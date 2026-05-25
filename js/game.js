@@ -3,6 +3,7 @@ import { Input } from './input.js?v=20260525-r11-antigravity-juice';
 import { Player } from './player.js?v=20260525-r11-antigravity-juice';
 import { Camera } from './camera.js?v=20260525-r11-antigravity-juice';
 import { World } from './world.js?v=20260525-r11-antigravity-juice';
+import { CinematicRunner } from './cinematic.js?v=20260525-r11-antigravity-juice';
 import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r11-antigravity-juice';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r11-antigravity-juice';
 import { Boat } from './boat.js?v=20260525-r11-antigravity-juice';
@@ -153,6 +154,8 @@ export class Game {
 
         this.input = new Input();
         this.camera = new Camera();
+        this.cinematic = new CinematicRunner(this.camera);
+        this.firstWardenHallRitualSeen = false;
 
         this.saveKey = 'zendoria-save-v1';
         this.settingsKey = 'zendoria-settings-v1';
@@ -688,12 +691,15 @@ export class Game {
         this.lastTime = now;
 
         if (!this.started) {
+            if (this.ambientSynth) this._stopAmbientSynth();
             this._updateTitleInput();
             this.input.endFrame();
             this._render();
             requestAnimationFrame((time) => this._loop(time));
             return;
         }
+
+        this._updateAmbientSynth(dt);
 
         if (this.deathState) {
             this._updateDeathState(dt);
@@ -849,6 +855,7 @@ export class Game {
         // across save/load.
         this.dayCycleTime = DAY_PHASE_DURATION; // start of DAY phase
         this.screenShake = 0;
+        this.firstWardenHallRitualSeen = false;
 
         // Ouroboros Tremor — ambient world-event. Every ~2–5 minutes the
         // World-Coil Wormp stirs, the ground shudders, and Boneglass shards
@@ -1934,8 +1941,9 @@ export class Game {
     _startNewGame() {
         this._resetRunUnlocks();
         this._resetSession();
-        this._enterGameplay();
+        this._enterGameplay(true);
         this._saveGame();
+        this._startOpeningCinematic();
     }
 
     _loadFromMenu() {
@@ -1956,14 +1964,16 @@ export class Game {
         }
     }
 
-    _enterGameplay() {
+    _enterGameplay(isCinematic = false) {
         this.started = true;
         this.paused = false;
         if (this.overlay) this.overlay.classList.add('hidden');
         if (this.pauseOverlay) this.pauseOverlay.classList.add('hidden');
         this._stopTitleVoice();
-        this._stopTitleMusic();
-        this._startRealmMusic();
+        if (!isCinematic) {
+            this._stopTitleMusic();
+            this._startRealmMusic();
+        }
     }
 
     _stopTitleVoice() {
@@ -2284,6 +2294,7 @@ export class Game {
         // If the player had the boat, they must have beaten the worm at some
         // point — fold that implication in for saves made before this fix landed.
         if (this.hasBoat) this.bossDefeated.sandworm = true;
+        this.firstWardenHallRitualSeen = !!save.firstWardenHallRitualSeen;
         // Round 8 — Tidewarden recognition flag. Older saves treat this as
         // false (the still room didn't exist when they saved).
         this.tidewardenEcho = !!save.tidewardenEcho;
@@ -2401,6 +2412,26 @@ export class Game {
     }
 
     _update(dt) {
+        if (this.cinematic && this.cinematic.active) {
+            this.cinematic.update(dt);
+            if (this.input.wasPressed('Space') ||
+                this.input.wasPressed('Enter') ||
+                this.input.wasPressed('NumpadEnter')) {
+                this.cinematic.skipCurrent();
+            }
+            return;
+        }
+
+        // Check for Warden Hall ritual row reveal post-Tidewarden
+        if (this.currentRealmId === 'submerged' &&
+            this.bossDefeated?.tidewarden &&
+            !this.firstWardenHallRitualSeen &&
+            this.player && this.player.cy >= 50 * TILE) {
+            this.firstWardenHallRitualSeen = true;
+            this._saveGame();
+            this._startWardenHallRitualCinematic();
+        }
+
         // Update visual HUD properties
         if (this.weaponIconPulse > 0) this.weaponIconPulse = Math.max(0, this.weaponIconPulse - dt * 4);
         if (this.hpDamageFlash > 0) this.hpDamageFlash = Math.max(0, this.hpDamageFlash - dt * 4.5);
@@ -2614,8 +2645,7 @@ export class Game {
                 this.importantToast = 'THE TIDEWARDEN AWAKENS';
                 this.importantToastTimer = 3.2;
                 this.screenShake = Math.max(this.screenShake, 1.4);
-                this._playBeep(160, 0.5, 'sawtooth', 0.22);
-                this._playBeep(90, 0.8, 'sine', 0.18);
+                this._playBossAwakeningCrescendo();
             }
             // Harvest goliath swing FX
             if (typeof enemy.consumeSwingFx === 'function') {
@@ -4144,10 +4174,7 @@ export class Game {
                     body: baseBody + shroudExtension,
                     timer: 11.0,
                 };
-                // Soft, warm chime — slightly longer than a regular lore beep
-                this._playBeep(440, 0.22, 'sine', 0.06);
-                this._playBeep(660, 0.30, 'sine', 0.05);
-                this._playBeep(880, 0.42, 'sine', 0.04);
+                this._playCinematicSwell(2.0);
                 this._saveGame();
             }
         }
@@ -6003,9 +6030,18 @@ export class Game {
             ruins:     { r: 100, g: 170, b: 210, a: 0.18 },
         };
         const tint = tints[biome.key] || tints.driftmere;
+        
+        // Blend the biome tint with the current day palette for subtle grading (Lighthouse restraint)
+        const p = this._currentDayPalette();
+        const blendFactor = 0.15;
+        const r = Math.round(tint.r * (1 - blendFactor) + p.r * blendFactor);
+        const g = Math.round(tint.g * (1 - blendFactor) + p.g * blendFactor);
+        const b = Math.round(tint.b * (1 - blendFactor) + p.b * blendFactor);
+        const a = tint.a + 0.03 * p.nightFactor;
+
         ctx.save();
         ctx.globalCompositeOperation = 'multiply';
-        ctx.fillStyle = `rgba(${tint.r}, ${tint.g}, ${tint.b}, ${tint.a})`;
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
         ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
         ctx.restore();
     }
@@ -8834,6 +8870,15 @@ export class Game {
         this.endingPageTimer += dt;
         this.endingFadeIn = Math.min(1, this.endingFadeIn + dt * 0.9);
 
+        // Update camera and particles to allow panning and drifting background motes
+        this.camera.update(dt);
+        this._updateParticles(dt);
+        
+        // Emit ambient biome particles during ending credits
+        if (this.currentRealmId === 'submerged') {
+            this._emitAmbientBiomeParticles(dt);
+        }
+
         const advance = (
             this.input.wasPressed('Enter') ||
             this.input.wasPressed('Space') ||
@@ -8855,6 +8900,10 @@ export class Game {
                     this.endingPage = 0;
                     this.endingPageTimer = 0;
                     this.endingFadeIn = 0;
+
+                    // Trigger credits camera pan starting at Tidewarden chamber (18, 50) and moving to ritual row (18, 62)
+                    this.camera.snap({ cx: 18 * TILE, cy: 50 * TILE }, this.world.pixelW, this.world.pixelH);
+                    this.camera.panToCenter(18 * TILE, 62 * TILE, 35.0, 'linear');
                 }
             }
         } else if (this.endingState === 'credits') {
@@ -8943,8 +8992,9 @@ export class Game {
         if (!font) return;
         const fade = this.endingFadeIn;
 
-        // Black-fill backdrop (fade-in).
-        ctx.fillStyle = `rgba(4, 10, 14, ${0.92 + 0.08 * fade})`;
+        // Black-fill backdrop (fade-in, translucent during credits for background visibility).
+        const maxAlpha = this.endingState === 'credits' ? 0.72 : 1.00;
+        ctx.fillStyle = `rgba(4, 10, 14, ${(maxAlpha * fade).toFixed(3)})`;
         ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
 
         // Cyan vignette at corners — aether residue.
@@ -9130,6 +9180,7 @@ export class Game {
             hasBoat: this.hasBoat,
             hasLevelUpAbility: this.hasLevelUpAbility,
             bossDefeated: { ...(this.bossDefeated || {}) },
+            firstWardenHallRitualSeen: !!this.firstWardenHallRitualSeen,
             // Round 8 — Lighthouse Turn 1. Tidewarden recognition flag,
             // set when all 3 memories in the still room have been heard.
             // Modifies Phase-2 volley telegraph subtly. Per-tile read
@@ -9955,7 +10006,7 @@ export class Game {
         });
     }
 
-    _playDeathSound() {
+     _playDeathSound() {
         const audio = this.deathSound;
         if (!audio || !this.settings.soundEnabled) return;
 
@@ -9973,6 +10024,7 @@ export class Game {
         } catch (error) {
             console.warn('Zendoria death sound play failed:', error);
         }
+        this._synthesizePlayerDeathChord();
     }
 
     _stopDeathSound() {
@@ -10029,6 +10081,394 @@ export class Game {
         if (this.audioFadeHandles[key]) {
             cancelAnimationFrame(this.audioFadeHandles[key]);
             this.audioFadeHandles[key] = 0;
+        }
+    }
+
+    _ensureAudioCtx() {
+        if (!this.audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            this.audioCtx = new Ctx();
+        }
+        if (this.audioCtx.state === 'suspended') {
+            this.audioCtx.resume().catch(() => {});
+        }
+    }
+
+    _playCinematicSwell(duration = 2.0) {
+        if (!this.settings.soundEnabled || this.settings.quietUi) return;
+        try {
+            this._ensureAudioCtx();
+            const ctx = this.audioCtx;
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            
+            // Shimmering minor/major ambient chord swell (A major/minor)
+            const freqs = [220, 275, 330, 440]; // A3, C#4, E4, A4
+            const masterAmp = ctx.createGain();
+            masterAmp.gain.setValueAtTime(0, now);
+            masterAmp.gain.linearRampToValueAtTime(0.12, now + duration * 0.7);
+            masterAmp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            
+            masterAmp.connect(ctx.destination);
+            
+            freqs.forEach((f, idx) => {
+                const osc = ctx.createOscillator();
+                osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+                osc.frequency.setValueAtTime(f, now);
+                // Pitch swell upward
+                osc.frequency.exponentialRampToValueAtTime(f * 1.33, now + duration);
+                
+                const amp = ctx.createGain();
+                amp.gain.setValueAtTime(0.02, now);
+                
+                osc.connect(amp).connect(masterAmp);
+                osc.start(now);
+                osc.stop(now + duration + 0.1);
+            });
+        } catch (_) {}
+    }
+
+    _playBossAwakeningCrescendo() {
+        if (!this.settings.soundEnabled || this.settings.quietUi) return;
+        try {
+            this._ensureAudioCtx();
+            const ctx = this.audioCtx;
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const duration = 2.8;
+
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            const amp = ctx.createGain();
+
+            osc1.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(55, now); // A1
+            osc1.frequency.exponentialRampToValueAtTime(330, now + duration); // E4
+
+            osc2.type = 'square';
+            osc2.frequency.setValueAtTime(55.5, now);
+            osc2.frequency.exponentialRampToValueAtTime(330.5, now + duration);
+
+            amp.gain.setValueAtTime(0.001, now);
+            amp.gain.linearRampToValueAtTime(0.18, now + duration * 0.85);
+            amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(120, now);
+            filter.frequency.exponentialRampToValueAtTime(1800, now + duration);
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(amp).connect(ctx.destination);
+
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + duration + 0.1);
+            osc2.stop(now + duration + 0.1);
+        } catch (_) {}
+    }
+
+    _synthesizePlayerDeathChord() {
+        if (!this.settings.soundEnabled || this.settings.quietUi) return;
+        try {
+            this._ensureAudioCtx();
+            const ctx = this.audioCtx;
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const duration = 1.8;
+            
+            const rootFreqs = [220.00, 261.63, 329.63, 440.00]; // A3, C4, E4, A4 (A minor chord)
+            
+            const masterAmp = ctx.createGain();
+            masterAmp.gain.setValueAtTime(0.12, now);
+            masterAmp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            masterAmp.connect(ctx.destination);
+            
+            rootFreqs.forEach((freq, idx) => {
+                const osc = ctx.createOscillator();
+                osc.type = idx % 2 === 0 ? 'sawtooth' : 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+                osc.frequency.exponentialRampToValueAtTime(freq * 0.4, now + duration);
+                
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(800, now);
+                filter.frequency.exponentialRampToValueAtTime(120, now + duration);
+                
+                osc.connect(filter).connect(masterAmp);
+                osc.start(now);
+                osc.stop(now + duration + 0.1);
+            });
+        } catch (_) {}
+    }
+
+    _initAmbientSynth() {
+        if (!this.settings.soundEnabled || this.ambientSynth) return;
+        try {
+            this._ensureAudioCtx();
+            const ctx = this.audioCtx;
+            if (!ctx) return;
+
+            const oscA = ctx.createOscillator();
+            const oscB = ctx.createOscillator();
+            const gainA = ctx.createGain();
+            const gainB = ctx.createGain();
+
+            oscA.type = 'sine';
+            oscB.type = 'triangle';
+
+            gainA.gain.setValueAtTime(0, ctx.currentTime);
+            gainB.gain.setValueAtTime(0, ctx.currentTime);
+
+            oscA.connect(gainA).connect(ctx.destination);
+            oscB.connect(gainB).connect(ctx.destination);
+
+            oscA.start();
+            oscB.start();
+
+            this.ambientSynth = {
+                oscA,
+                oscB,
+                gainA,
+                gainB,
+                lastBiomeKey: null
+            };
+        } catch (_) {}
+    }
+
+    _stopAmbientSynth() {
+        if (!this.ambientSynth) return;
+        try {
+            const synth = this.ambientSynth;
+            this.ambientSynth = null;
+            
+            const ctx = this.audioCtx;
+            if (ctx) {
+                synth.gainA.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+                synth.gainB.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+                setTimeout(() => {
+                    try { synth.oscA.stop(); } catch (_) {}
+                    try { synth.oscB.stop(); } catch (_) {}
+                }, 500);
+            } else {
+                try { synth.oscA.stop(); } catch (_) {}
+                try { synth.oscB.stop(); } catch (_) {}
+            }
+        } catch (_) {}
+    }
+
+    _updateAmbientSynth(dt) {
+        if (!this.settings.soundEnabled || this.settings.quietUi) {
+            if (this.ambientSynth) this._stopAmbientSynth();
+            return;
+        }
+
+        if (!this.ambientSynth) {
+            this._initAmbientSynth();
+        }
+
+        if (!this.ambientSynth || !this.player || !this.world) return;
+
+        try {
+            const ctx = this.audioCtx;
+            const synth = this.ambientSynth;
+            
+            const biome = this.world.getBiomeInfoAtWorld(this.player.cx, this.player.cy);
+            const key = biome.key || 'driftmere';
+
+            let baseFreqA = 80;
+            let baseFreqB = 120;
+            let targetGainA = 0;
+            let targetGainB = 0;
+
+            const masterMultiplier = this.settings.quietUi ? 0 : 0.45;
+
+            if (key === 'driftmere') {
+                baseFreqA = 75 + Math.sin(this.gameTime * 0.4) * 3;
+                baseFreqB = 115 + Math.cos(this.gameTime * 0.25) * 4;
+                targetGainA = (0.012 + Math.sin(this.gameTime * 0.3) * 0.004) * masterMultiplier;
+                targetGainB = (0.008 + Math.cos(this.gameTime * 0.2) * 0.002) * masterMultiplier;
+            } else if (key === 'desert' || key === 'canyon' || key === 'steppe') {
+                baseFreqA = 170 + Math.sin(this.gameTime * 1.1) * 15;
+                baseFreqB = 280 + Math.cos(this.gameTime * 0.75) * 25;
+                targetGainA = (0.007 + Math.sin(this.gameTime * 0.6) * 0.003) * masterMultiplier;
+                targetGainB = (0.005 + Math.cos(this.gameTime * 0.8) * 0.002) * masterMultiplier;
+            } else if (key === 'tropics') {
+                baseFreqA = 60 + Math.sin(this.gameTime * 0.15) * 1.5;
+                baseFreqB = 90 + Math.cos(this.gameTime * 0.2) * 2;
+                targetGainA = (0.014 + Math.sin(this.gameTime * 0.1) * 0.002) * masterMultiplier;
+                targetGainB = 0.007 * masterMultiplier;
+                
+                if (Math.random() < dt * 0.28) {
+                    this._playBeep(440 + Math.random() * 440, 0.15, 'sine', 0.005);
+                }
+            } else if (key === 'ruins') {
+                baseFreqA = 50;
+                baseFreqB = 100 + Math.sin(this.gameTime * 0.08) * 1;
+                targetGainA = (0.016 + Math.sin(this.gameTime * 0.12) * 0.003) * masterMultiplier;
+                targetGainB = (0.008 + Math.cos(this.gameTime * 0.1) * 0.002) * masterMultiplier;
+            } else {
+                baseFreqA = 80;
+                baseFreqB = 120;
+                targetGainA = 0.005 * masterMultiplier;
+                targetGainB = 0.003 * masterMultiplier;
+            }
+
+            synth.oscA.frequency.setValueAtTime(baseFreqA, ctx.currentTime);
+            synth.oscB.frequency.setValueAtTime(baseFreqB, ctx.currentTime);
+
+            synth.gainA.gain.setTargetAtTime(targetGainA, ctx.currentTime, 0.3);
+            synth.gainB.gain.setTargetAtTime(targetGainB, ctx.currentTime, 0.3);
+
+        } catch (_) {}
+    }
+
+    _startOpeningCinematic() {
+        this.cinematic.play({
+            id: 'opening',
+            shots: [
+                // Shot 1 (0-3s): wide camera above Driftmere waters
+                { cx: 16 * TILE, cy: 48 * TILE, duration: 3.0, hold: 0.0 },
+                // Shot 2 (3-6s): drift toward Starfall Camp
+                { cx: 26 * TILE, cy: 34 * TILE, duration: 3.0, hold: 0.0 },
+                // Shot 3 (6-9s): pan toward warped crystal patch
+                { cx: 17 * TILE, cy: 41 * TILE, duration: 3.0, hold: 0.0 },
+                // Shot 4 (9-12s): settle on Driftwalker at shoreline
+                { cx: 24 * TILE, cy: 38 * TILE, duration: 3.0, hold: 0.0 }
+            ],
+            skippable: true,
+            releaseTarget: this.player,
+            releaseBlend: 0.6,
+            onComplete: () => {
+                this._crossfadeTitleToGameMusic(2200);
+            }
+        });
+    }
+
+    _startWardenHallRitualCinematic() {
+        this._fadeOutGameMusic();
+        this._playWardenHallMusicSwell();
+
+        // Coordinates:
+        // BONE MASK STONE: x = 14*TILE, y = 62*TILE (232, 1006)
+        // memorial shrine: x = 18*TILE, y = 62*TILE (296, 1006)
+        // LIRIEN STELE: x = 24*TILE, y = 62*TILE (392, 1006)
+        // chest: x = 28*TILE, y = 62*TILE (456, 1006)
+        this.cinematic.play({
+            id: 'warden-hall-ritual',
+            shots: [
+                { cx: 14 * TILE + 8, cy: 62 * TILE + 8, duration: 1.5, hold: 0.5 },
+                { cx: 18 * TILE + 8, cy: 62 * TILE + 8, duration: 1.5, hold: 0.5 },
+                { cx: 24 * TILE + 8, cy: 62 * TILE + 8, duration: 1.5, hold: 0.5 },
+                { cx: 28 * TILE + 8, cy: 62 * TILE + 8, duration: 1.5, hold: 0.5 }
+            ],
+            skippable: true,
+            releaseTarget: this.player,
+            releaseBlend: 0.8,
+            onComplete: () => {
+                this._stopWardenHallMusicSwell();
+                this._startRealmMusic();
+            }
+        });
+    }
+
+    _setupAudioSourceNode(audio) {
+        this._ensureAudioCtx();
+        const ctx = this.audioCtx;
+        if (!ctx) return;
+        
+        if (!audio._sourceNode) {
+            audio._sourceNode = ctx.createMediaElementSource(audio);
+            audio._gainNode = ctx.createGain();
+            audio._gainNode.gain.value = 1.0;
+            
+            audio._filterNode = ctx.createBiquadFilter();
+            audio._filterNode.type = 'lowpass';
+            audio._filterNode.frequency.value = 20000;
+            
+            audio._sourceNode.connect(audio._filterNode).connect(audio._gainNode).connect(ctx.destination);
+        }
+    }
+
+    _playWardenHallMusicSwell() {
+        if (!this.settings.soundEnabled) return;
+        
+        try {
+            const audio = this.titleMusic;
+            if (!audio) return;
+
+            this._setupAudioSourceNode(audio);
+            
+            audio.playbackRate = 0.55;
+            audio.loop = true;
+            audio.currentTime = 0;
+            audio.muted = false;
+            
+            const ctx = this.audioCtx;
+            if (ctx && audio._filterNode && audio._gainNode) {
+                const now = ctx.currentTime;
+                
+                audio._filterNode.frequency.setValueAtTime(150, now);
+                audio._filterNode.frequency.exponentialRampToValueAtTime(1000, now + 5.0);
+                
+                audio._gainNode.gain.setValueAtTime(0.01, now);
+                audio._gainNode.gain.linearRampToValueAtTime(0.35, now + 5.0);
+            } else {
+                audio.volume = 0.35;
+            }
+            
+            audio.play().catch(() => {});
+        } catch (_) {}
+    }
+
+    _stopWardenHallMusicSwell() {
+        try {
+            const audio = this.titleMusic;
+            if (!audio) return;
+            
+            const ctx = this.audioCtx;
+            if (ctx && audio._gainNode) {
+                audio._gainNode.gain.setTargetAtTime(0, ctx.currentTime, 0.5);
+                setTimeout(() => {
+                    try {
+                        audio.pause();
+                        audio.playbackRate = 1.0;
+                        if (audio._filterNode) audio._filterNode.frequency.value = 20000;
+                        if (audio._gainNode) audio._gainNode.gain.value = 1.0;
+                    } catch (_) {}
+                }, 1000);
+            } else {
+                audio.pause();
+                audio.playbackRate = 1.0;
+            }
+        } catch (_) {}
+    }
+
+    _crossfadeTitleToGameMusic(duration = 2000) {
+        if (!this.settings.soundEnabled) return;
+        
+        const titleAudio = this.titleMusic;
+        if (titleAudio && !titleAudio.paused) {
+            this._fadeAudio('titleMusic', titleAudio, 0, duration, {
+                pauseOnComplete: true,
+                resetOnComplete: true,
+                restoreVolume: 0,
+            });
+            this.titleMusicStarted = false;
+        }
+
+        const gameAudio = this.gameMusic;
+        if (gameAudio) {
+            gameAudio.muted = false;
+            this._cancelAudioFade('gameMusic');
+            gameAudio.volume = 0;
+            try {
+                gameAudio.play().then(() => {
+                    this._fadeAudio('gameMusic', gameAudio, 0.48, duration, { restoreVolume: 0.48 });
+                }).catch(() => {});
+            } catch (_) {}
         }
     }
 }
