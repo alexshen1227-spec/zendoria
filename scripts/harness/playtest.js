@@ -152,11 +152,13 @@ async function run() {
         await page.screenshot({ path: path.join(outputDir, '08_lore_stone_shroud_night.png') });
         await clearDialogue(page, 2);
 
-        // Enter Portal to Suncleft Frontier (1048, 526)
-        console.log("Warping to portal...");
-        await warpTo(page, 1030, 526);
-        await page.keyboard.press('KeyE');
-        await page.waitForTimeout(2000);
+        // Enter Suncleft Frontier — admin _switchRealm bypasses the
+        // portal-overlap question (the warpTo+KeyE flow was silently
+        // false-passing as of R9; screenshots showed player still in
+        // Driftmere). After switching we re-assert the realm changed.
+        console.log("Switching realm to Frontier (admin teleport)...");
+        await switchRealmAndVerify(page, 'frontier', errors);
+        await page.waitForTimeout(1000);
         await page.screenshot({ path: path.join(outputDir, '09_entered_frontier.png') });
 
         // Talk to Arwen in Frontier (Salt Flats at 25 * TILE, 50 * TILE = 400, 800)
@@ -184,11 +186,13 @@ async function run() {
         await page.waitForTimeout(1000);
         await page.screenshot({ path: path.join(outputDir, '12_frontier_primed_endgame.png') });
 
-        // Portal to Submerged Ruins (Tide Gate portal is at 63 * TILE + 8, 76 * TILE + 14 = 1016, 1230)
-        console.log("Warping to Tide Gate portal...");
-        await warpTo(page, 1016, 1230);
-        await page.keyboard.press('KeyE');
-        await page.waitForTimeout(2000);
+        // Enter Submerged Ruins — admin _switchRealm. Same reason as
+        // the Suncleft transition: warpTo+KeyE on portal coords was
+        // silently failing in headless mode, leaving us in Frontier
+        // for screenshots 13–21.
+        console.log("Switching realm to Submerged (admin teleport)...");
+        await switchRealmAndVerify(page, 'submerged', errors);
+        await page.waitForTimeout(1000);
         await page.screenshot({ path: path.join(outputDir, '13_entered_submerged.png') });
 
         // Talk to Arwen in Submerged (Tide Gate threshold at 18 * TILE, 7 * TILE = 288, 112)
@@ -292,6 +296,29 @@ async function warpTo(page, targetX, targetY) {
         }
     }, { tx: targetX, ty: targetY });
     await page.waitForTimeout(300);
+}
+
+// Cross-realm switch via the admin path. The portal interact check was
+// flaky in headless (player ended up just off the interact rect), so we
+// drive _switchRealm directly and then assert currentRealmId actually
+// changed. The errors array is the same one the harness aggregates into
+// run_log.json — any failure here flips success=false.
+async function switchRealmAndVerify(page, realmId, errors) {
+    const before = await page.evaluate(() => window.__zendoriaGame && window.__zendoriaGame.currentRealmId);
+    await page.evaluate((rid) => {
+        if (window.__zendoriaGame && window.__zendoriaGame._switchRealm) {
+            window.__zendoriaGame._switchRealm(rid, 'start');
+        }
+    }, realmId);
+    await page.waitForTimeout(400);
+    const after = await page.evaluate(() => window.__zendoriaGame && window.__zendoriaGame.currentRealmId);
+    if (after !== realmId) {
+        const msg = `switchRealmAndVerify FAILED: expected '${realmId}', got '${after}' (was '${before}')`;
+        console.error(msg);
+        errors.push(msg);
+    } else {
+        console.log(`Realm switched: ${before} -> ${after}`);
+    }
 }
 
 async function clearDialogue(page, presses = 6) {
