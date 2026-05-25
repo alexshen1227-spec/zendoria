@@ -57,5 +57,73 @@ we now *imply* them spatially with the periphery glows instead of with
 labeled circles. That's the EarthBound / Zelda aesthetic for "more world
 exists" — soft visual hints, never literal map-screens.
 
-## Cycle 1 (13:20–TBD)
+## Cycle 1 (13:20–13:50 PDT)
+
+**Cinematic redo shipped.** `4515877`.
+
+Code changes (`js/game.js`):
+- Added `OPENING_STARS` module-level deterministic starfield (92 stars,
+  LCG seed 0xc0ffee, twinkle frequencies 1.4-3.6 Hz).
+- Added `_drawCosmicBackdrop(ctx, alpha)` — screen-space gradient +
+  starfield + periphery glow draws, called BEFORE world tiles in
+  `_render`.
+- Added `_computeOpeningRevealAlpha()` helper — returns 0 outside the
+  reveal portion, lerps in across shot 4 (eased cubic), holds at 1
+  during shot 5, fades out 1.5× faster than camera during shot 6.
+- Modified `_render` to call `_drawCosmicBackdrop` and to attenuate
+  day-cycle / biome / ambient / vignette post-FX by `(1 - revealAlpha)`
+  via `ctx.globalAlpha`.
+- Rewrote `_startOpeningCinematic` — peak scale 1.0 → 8.5, peak
+  look-target shifted +200 px east of portal, ascent 2.5s → 3.0s,
+  music swell duration 3.2s → 5.5s.
+- Rewrote `_drawOpeningRevealOverlay` to drop the dim veil + realm
+  dots + dashed-triangle + subtitle; now only ZENDORIA title + SPACE
+  SKIP hint.
+- **Fixed shot-index off-by-one** in `_computeOpeningRevealAlpha` (was
+  checking shotIdx 5/6/7; correct indices are 4/5/6). This bug was
+  inherited from `ba514fc` and silently held the overlay at alpha 0 for
+  every shot.
+
+Verification:
+- Confirmed `_computeOpeningRevealAlpha()` returns expected values for
+  every shot index in browser preview.
+- Confirmed `_drawCosmicBackdrop` paints at expected dimensions (peak
+  scale 8.5, view 2176×1904, world 1664×1152) — Driftmere visibly
+  reads as a small island with cosmic void to the north and east.
+- Skip-on-input verified at every shot (0-6); cinematic ends cleanly
+  and camera releases to follow mode at scale 1.
+- Zero console errors during natural playthrough or with frozen peak
+  state.
+- Captured peak screenshot — cosmic backdrop reads clean; Frontier
+  amber glow + Sunken teal hint both visible; ZENDORIA title centered;
+  SPACE SKIP hint in bottom-left.
+
+## Cycle 2 (13:50–14:00 PDT) — texture-pass long-tail
+
+`05b9660`. Two long-tail items:
+
+- **Realm transition fade.** `_switchRealm` now sets up a
+  `this.realmFade` state instead of swapping immediately. 0.4s
+  fade-out → swap at peak black → 0.5s fade-in. Hides tile-pop between
+  realms. `_updateRealmFade` ticks; `_drawRealmFade` paints full-screen
+  black above HUD.
+- **Save-confirm flash.** `_saveGame` sets `saveFlashTimer = 1.0`.
+  `_drawSaveFlash` paints Codex's save_flash_icon_strip + "SAVED" label
+  in the bottom-right corner with eased alpha fade over ~1.5s.
+
+Combat camera micro-shake was already wired (`screenShake` 0.55 base /
+0.85 crit), so no work needed there.
+
+## Cycle 3 (14:00–14:05 PDT) — docs & close
+
+- `production/round11-final-master.md` — final R11 closure report
+  documenting cinematic redo + polish items + deferred work + human-
+  attention checklist.
+- `production/round11-cinematic-shots-architect.md` — appended a "FINAL
+  CINEMATIC 1" block reflecting the deployed 7-shot opening.
+- Push to GitHub blocked by auto-mode classifier (CLAUDE.md requires
+  explicit user approval for `git push`). Both commits are local;
+  user needs to run `git push origin main` manually.
+
+R11 follow-up closed. The opening is now what the user asked for: grand.
 

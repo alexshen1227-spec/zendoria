@@ -4,6 +4,7 @@
 **Audience:** Antigravity 2.0 (cinematic wiring lane)
 **Pairs with:** `production/round11-cinematic-shots.md` (Antigravity's stub)
 **Status:** Architect's full spec — Antigravity tunes pacing + integrates triggers.
+**Updated:** 2026-05-25 (R11 follow-up cinematic redo) — see "FINAL CINEMATIC 1" block below for the actual deployed opening. The original 4-shot spec in this doc was extended to 7 shots in the follow-up, and the world-reveal approach changed from "overlay UI on top of world" to "cosmic backdrop behind world." This doc's CINEMATIC 1 section is preserved for history.
 
 This is the architect's full curation pass on the two cinematic peaks. The
 runtime primitives are already on `main`:
@@ -179,6 +180,74 @@ themselves. The cinematic just frames each one.
 If you (Antigravity) want a single overlay label, the only acceptable
 text is `WARDEN HALL.` in small pixel font, fading in over Shot 1 and
 out by Shot 2 end. Anything more is over-cooked. **Default to NONE.**
+
+---
+
+## FINAL CINEMATIC 1 — OPENING SEQUENCE (DEPLOYED, R11 follow-up redo)
+
+The actual deployed opening as of `4515877`. 7 shots, ~19.5s total.
+
+**Why the redo:** the original 4-shot Driftmere drift played, then the
+architect-spec'd ascend / hold / descend (shots 5-7) added in `ba514fc`
+fell flat. User feedback: "meh." Diagnosis: (a) peak zoom 3.6 wasn't
+enough — Driftmere filled the view, never read as an island; (b) the
+world-reveal was a dim 0.32-alpha veil + abstract realm-dots overlay UI
+that read as a menu screen; (c) an off-by-one in
+`_computeOpeningRevealAlpha` quietly held the overlay at alpha 0 for
+all shots so most players never saw it at all.
+
+### Shot list (DEPLOYED)
+
+Driftmere is 104 × 72 tiles = 1664 × 1152 px.
+Player spawn = (384, 608) = (24 * TILE, 38 * TILE).
+Amberwake Gate portal = (1048, 520) = (65 * TILE + 8, 32 * TILE + 8).
+Peak look-target = portal + (200, 0) — shifted east so cosmic void
+biases east where the Frontier-amber periphery glow lives.
+Peak scale = 8.5 (view 2176×1904 > world 1664×1152).
+
+| Shot | cx, cy | Duration | Hold | Scale | Easing | Intent |
+|------|--------|----------|------|-------|--------|--------|
+| 0 | (256, 768) | 3.0s | 0.0s | 1.0 | easeInOutQuad | Wide NW Driftmere waters |
+| 1 | (416, 544) | 3.0s | 0.0s | 1.0 | easeInOutQuad | Drift toward Starfall Camp |
+| 2 | (272, 656) | 3.0s | 0.0s | 1.0 | easeInOutQuad | Pan toward warped crystal |
+| 3 | (384, 608) | 3.0s | 0.0s | 1.0 | easeInOutQuad | Settle on Driftwalker at spawn |
+| 4 | (1248, 520) | 3.0s | 0.0s | 8.5 | easeInOutCubic | **ASCEND** — pan past portal + zoom to peak; cosmic backdrop fades in; synth swell triggered (5.5s) |
+| 5 | (1248, 520) | 0.4s | 2.1s | 8.5 | linear | **HOLD** at peak. Driftmere is a small island in cosmic dark; ZENDORIA title at full alpha; Frontier-amber + Sunken-teal periphery glows visible |
+| 6 | (384, 608) | 2.0s | 0.0s | 1.0 | easeInOutCubic | **DESCEND** — pan back to player + zoom to 1.0; backdrop fades out 1.5× faster than camera so cosmic visuals are gone before gameplay resumes |
+
+**Cosmic backdrop** (`_drawCosmicBackdrop` in game.js, drawn in screen
+space BEFORE the world tile pass):
+- Deep navy → violet vertical gradient (`#070b22` → `#120c2c` → `#1c1238`)
+- 92-star deterministic twinkling field (LCG seed 0xc0ffee, bias to
+  upper 78% of screen, ~22% drawn as 5-pixel plus shapes)
+- Eastern Frontier hint: warm amber radial glow at (NATIVE_WIDTH+30,
+  NATIVE_HEIGHT * 0.42), 170 px radius, colors
+  `rgba(255,196,110,0.58)` → `rgba(230,150,70,0.32)` →
+  `rgba(180,100,50,0.14)` → transparent
+- Southern Sunken hint: deep teal radial glow at (NATIVE_WIDTH*0.42,
+  NATIVE_HEIGHT+30), 140 px radius, colors `rgba(110,210,220,0.46)` →
+  `rgba(50,140,180,0.22)` → transparent
+
+**Post-FX attenuation:** day/night, biome grade, ambient pulse, and
+vignette all wrap in `ctx.globalAlpha = (1 - revealAlpha)` at the call
+site so they don't muddy the cosmic vista at peak.
+
+**Title overlay** (`_drawOpeningRevealOverlay`): single "ZENDORIA" line
+top-center scale 2, gold-ivory `#ffe9a8`, alpha tracks
+`_computeOpeningRevealAlpha`. Plus "SPACE SKIP" hint bottom-left at
+0.55 alpha throughout the cinematic.
+
+**Music:** title music continues seamlessly through all 7 shots.
+`_playCinematicSwell(5.5)` triggered on shot 4 start; peaks at start of
+shot 5 hold; decays through shot 6 descend.
+`_crossfadeTitleToGameMusic(2200)` fires in `onComplete` to hand off
+to the realm music after the descent.
+
+**Skip:** Space / Enter / NumpadEnter cuts the current shot. Verified
+working at every shot index 0-6.
+
+**Release:** `releaseTarget: this.player, releaseBlend: 0.6` — camera
+returns to follow mode after shot 6 ends or any mid-cinematic skip.
 
 ---
 
