@@ -47,4 +47,7 @@
   - `node --check js/player.js`
   - `node --check js/assets.js`
   - `node src/combat/__tests__/round10_echo_shardfang.test.mjs` -> PASS
-- Chest/world pickup hook is pending until Antigravity releases `js/game.js` and Claude Code releases `js/world.js`.
+- After Antigravity's `game.js` claim release, the chest pickup hook landed in the integration commit:
+  - `game.js` now includes `world.echoShardfangChestSpawn` in weapon chest creation.
+  - `_activateWeaponChest` routes `PLAYER_WEAPON_UPGRADES.echoShardfang` through `player.grantWeaponUpgrade(...)`.
+  - `game.js` imports `player.js`, `enemy.js`, and `world.js` at `20260525-r10-codex-echo`.
