@@ -1726,6 +1726,23 @@ export class World {
             // tells the player something inside knows them already.
             { id: 'lore-submerged-18', x: 17 * TILE + 8, y: 47 * TILE + 14, title: 'STILL STONE',
               body: 'THE MASTERS TAUGHT IN SILENCE ONCE. WHAT SPEAKS HERE IS NOT THE PAST. IT IS WHAT REFUSED TO FALL AWAY.' },
+            // Round 10 — Architect. THE LIRIEN STELE. Sits in the southern
+            // depth of Warden Hall, east of the memorial shrine. The
+            // Tidewarden physically stands between the player and this
+            // depth during her fight, so this stone is functionally
+            // post-Tidewarden by access alone — no flag gate required.
+            // R8 set up the Lirien chain in two stones (shroud-01 the
+            // voice, shroud-02 the name) but never wrote her response
+            // to the player having killed the Fourth Master. This is it,
+            // first-person, in Lirien's own voice — the Fifth Master
+            // speaks to the player as Lirien, not as a name written by
+            // a keeper. Compassion for her sister-Master, not vengeance.
+            // Lighthouse pattern: one stone, one moment, in a place the
+            // player already discovered. Pairs east-to-west with the
+            // memorial shrine: the Master who never sat, and the Master
+            // who fell.
+            { id: 'lore-submerged-19', x: 24 * TILE + 8, y: 62 * TILE + 14, title: 'LIRIEN STELE',
+              body: 'I HAVE A NAME NOW. IT WAS GIVEN LATE. THE FOURTH GAVE IT FIRST. SHE FELL BY YOUR HAND. I AM NOT ANGRY. SHE WAS TIRED. SHE TAUGHT YOU TO LISTEN. THANK YOU FOR THE QUIET.' },
         ];
 
         // Round 8 — Lighthouse Turn 1. Three listening tiles inside the
