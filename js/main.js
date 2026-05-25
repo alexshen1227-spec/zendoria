@@ -1,5 +1,5 @@
-import { loadGameAssets } from './assets.js?v=20260525-r10-codex-echo';
-import { Game } from './game.js?v=20260525-r10-codex-echo';
+import { loadGameAssets } from './assets.js?v=20260525-r10-npc-fix';
+import { Game } from './game.js?v=20260525-r10-npc-fix';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {

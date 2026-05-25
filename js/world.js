@@ -328,8 +328,13 @@ export class World {
                 title: 'Wayfinder',
                 promptLabel: 'NYRA',
                 variant: 'ember-guide',
-                x: 61 * TILE,
-                y: 30 * TILE,
+                // Round 10 hotfix — was (61, 30), 4 tiles west / 2 tiles north
+                // of the Amberwake Gate portal at (65, 32). Too close;
+                // blocked the portal approach. Moved well west into open
+                // ground so the gate vicinity reads as a portal, not an NPC
+                // staging area.
+                x: 54 * TILE,
+                y: 28 * TILE,
                 effect: {
                     type: 'buff',
                     buffId: 'swift',
@@ -406,8 +411,13 @@ export class World {
                 title: 'Tide Cartographer',
                 promptLabel: 'TOVIN',
                 variant: 'drift-scout',
-                x: 67 * TILE,
-                y: 31 * TILE,
+                // Round 10 hotfix — was (67, 31), only 2 tiles east + 1 north
+                // of the Amberwake Gate portal at (65, 32). His collider sat
+                // inside the portal interaction ring. Moved south-east so he
+                // still reads as "the cartographer who waits at the gate"
+                // but the portal itself is clear.
+                x: 69 * TILE,
+                y: 36 * TILE,
                 effect: {
                     type: 'quest',
                     once: true,
@@ -533,31 +543,15 @@ export class World {
                     ],
                 },
             },
-            {
-                id: 'marn-gate-watcher',
-                name: 'Marn',
-                title: 'Gate Watcher',
-                promptLabel: 'MARN',
-                variant: 'drift-scout',
-                x: 63 * TILE,
-                y: 36 * TILE,
-                effect: {
-                    type: 'buff',
-                    buffId: 'ward',
-                    buffName: 'WATCHERS WARD',
-                    duration: 40,
-                    cooldown: 80,
-                },
-                dialog: {
-                    ready: [
-                        'I count the ones who go through and the ones who come back. The numbers do not match.',
-                        'Take a watchers ward. It will not stop the worst. It will let you see the worst coming.',
-                    ],
-                    cooldown: [
-                        'My eyes are tired. Walk back in {cooldown} seconds and I will look again.',
-                    ],
-                },
-            },
+            // Round 10 hotfix — Marn (gate-watcher, drift-scout variant) DELETED.
+            // No generated NPC PNG existed for marn-gate-watcher in
+            // assets.js GENERATED_NPC_FILES, so the sprite fell back to the
+            // Elara idle base + a drift-scout tint — visually a blue Elara
+            // clone standing 2 tiles from the Amberwake Gate. Watchers Ward
+            // buff was redundant with Suri (might) + Eamon (xp) + Tovin's
+            // route ward, so removing him loses no unique mechanic. If a
+            // future round wants a gate-watcher NPC here, generate a proper
+            // sprite first.
             {
                 id: 'fenn-moon-ferrier',
                 name: 'Fenn',
@@ -1044,8 +1038,13 @@ export class World {
                 title: 'Tropic Herbalist',
                 promptLabel: 'ILA',
                 variant: 'glow-warden',
-                x: 69 * TILE,
-                y: 64 * TILE,
+                // Round 10 hotfix — was (69, 64), directly on the south-west
+                // route from the tropics entry (72, 63) to the Sunken Relic
+                // Chest (63, 74). Her collider blocked the natural path.
+                // Moved east into the deeper tropics so she's still findable
+                // by exploration but no longer in the chest-run corridor.
+                x: 76 * TILE,
+                y: 67 * TILE,
                 effect: { type: 'heal', cooldown: 46, toast: 'HERBAL DRAUGHT RESTORED YOU' },
                 dialog: {
                     ready: [
