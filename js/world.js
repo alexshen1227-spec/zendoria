@@ -3095,6 +3095,22 @@ export class World {
         }
         ctx.fillStyle = `rgba(195, 255, 214, ${0.08 + glint * 0.08})`;
         ctx.fillRect(x + 2, y + 3, TILE - 5, 1);
+        // Small wildflower scatter — every ~17 tiles a tiny pink dot.
+        // Sells "this island is alive."
+        if (noise % 17 === 4) {
+            ctx.fillStyle = '#ff8fb8';
+            ctx.fillRect(x + 4, y + 6, 1, 1);
+            ctx.fillStyle = '#ffd6e3';
+            ctx.fillRect(x + 5, y + 5, 1, 1);
+        }
+        // Occasional clover-like cluster — three close pixels.
+        if (noise % 23 === 9) {
+            ctx.fillStyle = dark ? '#5c9270' : '#7ec991';
+            ctx.fillRect(x + 9, y + 8, 1, 1);
+            ctx.fillRect(x + 10, y + 7, 1, 1);
+            ctx.fillRect(x + 11, y + 8, 1, 1);
+            ctx.fillRect(x + 10, y + 9, 1, 1);
+        }
     }
 
     _drawDesertSand(ctx, x, y, row, col, noise) {
