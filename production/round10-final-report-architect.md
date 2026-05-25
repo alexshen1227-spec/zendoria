@@ -109,6 +109,19 @@ This unblocked Codex's Echo Shardfang pickup hook for game.js. No friction
 `e75afcb`. Codex fixed by renaming mine to `-32`. I updated all my docs
 (mythology-state, final-report, director-log, AI_CONTEXT) to reference 32.
 
+**One accidental bundling by me (acknowledged):** My cycle 6 commit `14b0678`
+was intended to be just BONE MASK STONE (world.js) + the world.js cache-bust
+bump (game.js line 5). At the time of `git add`, Codex had uncommitted
+modifications to game.js for the Echo Shardfang pickup hook
+(`PLAYER_WEAPON_UPGRADES` import + chest def + `_activateWeaponChest`
+upgrade routing). `git add js/game.js` swept those in. Codex's final report
+(`e9a1ec7`) graciously frames `14b0678` as "Claude Code's integration commit"
+and the code IS functional, but my commit message under-describes what
+landed. **Lesson for R11:** when another agent has uncommitted modifications
+to a shared file, that file is effectively claimed even if not in
+claims.md. Either ask them to commit first, or use `git add -p` to stage
+selectively.
+
 **No other escalations. No conflicts. All four lanes ran clean.**
 
 ---
