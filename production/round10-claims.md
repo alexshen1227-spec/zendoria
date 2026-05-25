@@ -22,12 +22,14 @@ Rules:
 
 ## ACTIVE CLAIMS
 
-{"agent":"claude_code","scope":"production/round10-* (meta only — world.js released after cycle 6 ship)","intent":"Cycle 7 — final integration cycle, cache-bust unify, AI_CONTEXT closure, postmortem finalize","claimed_at":"2026-05-25T16:05:00Z","expires_at":"2026-05-25T16:55:00Z"}
+(claude_code: claim RELEASED at 16:09Z — architect lane signed off)
 
 {"agent":"codex","scope":"js/enemy.js, js/player.js, js/assets.js, js/world.js, js/main.js, index.html cache tags, assets/sprites/enemies/shroud_wisp_sheet.png, assets/sprites/weapons/echo_shardfang_*, assets/reference/provided_pixel_art/codex_round10_*, src/combat/__tests__/*, production/round10-codex-log.md","intent":"Finish Shroud Wisp placement + Echo Shardfang player/world assets; game.js pickup hook pending Antigravity claim release","claimed_at":"2026-05-25T16:00:00Z","expires_at":"2026-05-25T17:00:00Z"}
 
 ---
 
 ## RELEASED / EXPIRED
+
+{"agent":"claude_code","scope":"all R10 architect work","intent":"Architect lane DONE — 6-stone Lirien arc + cohesion docs + final report. R10 targets shipped 2h+ early per launch directive.","released_at":"2026-05-25T16:09:00Z","commits":"df05b43 e75afcb 131bf22 8f014d3 205408b 81670ea 0a187e3 2651b5e 1dd5a1c 354514c 14b0678 a3f7b1f 0b491b9 cc5c7d0 (14)"}
 
 {"agent":"antigravity","scope":"js/game.js, scripts/harness/playtest.js, production/round10-antigravity-log.md","intent":"Polish + Playtest tasks","released_at":"2026-05-25T16:03:00Z","released_by":"claude_code (tie-breaker, per Antigravity's final report 71c7d94 self-sign-off)"}
