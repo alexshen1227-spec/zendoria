@@ -1,6 +1,6 @@
-import { PixelFont } from './pixelText.js?v=20260525-r9-claude-final';
-import { loadImage, SpriteSheet } from './sprite.js?v=20260525-r9-claude-final';
-import { ENEMY_CONFIGS } from './enemy.js?v=20260525-r9-claude-final';
+import { PixelFont } from './pixelText.js?v=20260525-polish-marathon';
+import { loadImage, SpriteSheet } from './sprite.js?v=20260525-polish-marathon';
+import { ENEMY_CONFIGS } from './enemy.js?v=20260525-polish-marathon';
 
 const ENVIRONMENT_PROP_FILES = {
     pineTall: 'assets/sprites/environment/foliage_prop_00.png',
@@ -772,7 +772,6 @@ export async function loadGameAssets() {
         tombstoneRaw,
         deathQuitRaw,
         deathReloadRaw,
-        worldMapImage,
         pillarSheetImage,
         sandwormSheetImage,
         ...runtimeImages
@@ -812,7 +811,6 @@ export async function loadGameAssets() {
         loadImage('assets/sprites/environment/tombstone_idle_strip.png'),
         loadImage('assets/reference/provided_pixel_art/You_Died%20(Quit).png'),
         loadImage('assets/reference/provided_pixel_art/You_Died%20(Reload).png'),
-        loadImage('assets/reference/provided_pixel_art/Map.jpg'),
         loadImage('assets/sprites/pillars/pillar_sheet.png'),
         loadImage('assets/sprites/boss/sandworm_sheet.png'),
         ...enemyEntries.map(([kind, config]) => loadImage(config.src).catch((error) => {
@@ -932,7 +930,6 @@ export async function loadGameAssets() {
         tombstoneSheet,
         deathQuitImage: deathQuitRaw,
         deathReloadImage: deathReloadRaw,
-        worldMapImage,
         pillarSheet: new SpriteSheet(pillarSheetImage, 47, 48),
         sandwormSheet: new SpriteSheet(sandwormSheetImage, 182, 96),
         titleVoiceSrc: 'assets/audio/voice/title-intro-cornelius.mp3',

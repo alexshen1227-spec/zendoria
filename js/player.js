@@ -1,4 +1,4 @@
-import { DIR, PLAYER_FRAME_H, PLAYER_FRAME_W, PLAYER_SPEED } from './constants.js?v=20260414-no-bridge-pass2';
+import { DIR, PLAYER_FRAME_H, PLAYER_FRAME_W, PLAYER_SPEED } from './constants.js?v=20260525-polish-marathon';
 
 export const MAX_PLAYER_LEVEL = 25;
 
@@ -924,11 +924,21 @@ export class Player {
 
         this.health = Math.max(0, this.health - taken);
         this.invulnTimer = this.buffWardTimer > 0 ? 1.4 : 1.0;
-        this.damagePush = {
-            x: knockback.x,
-            y: knockback.y,
-            timer: 0.14,
-        };
+        // Keep the bigger knockback if one is still in flight — a Goliath AOE
+        // followed by a Blightworm bite shouldn't have the bite cancel the
+        // heavier shove.
+        const incomingMag = Math.hypot(knockback.x, knockback.y);
+        const prev = this.damagePush;
+        const prevMag = prev ? Math.hypot(prev.x || 0, prev.y || 0) * Math.max(prev.timer || 0, 0) : 0;
+        if (prevMag > incomingMag) {
+            prev.timer = Math.max(prev.timer || 0, 0.14);
+        } else {
+            this.damagePush = {
+                x: knockback.x,
+                y: knockback.y,
+                timer: 0.14,
+            };
+        }
         // Any incoming damage resets the combo chain.
         this.comboCount = 0;
         this.comboTimer = 0;

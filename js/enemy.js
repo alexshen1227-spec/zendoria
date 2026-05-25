@@ -1,4 +1,4 @@
-import { DIR } from './constants.js?v=20260414-no-bridge-pass2';
+import { DIR } from './constants.js?v=20260525-polish-marathon';
 
 let NEXT_ENEMY_ID = 1;
 

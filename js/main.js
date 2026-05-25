@@ -1,5 +1,5 @@
-import { loadGameAssets } from './assets.js?v=20260525-r9-claude-final';
-import { Game } from './game.js?v=20260525-r9-claude-final';
+import { loadGameAssets } from './assets.js?v=20260525-polish-marathon';
+import { Game } from './game.js?v=20260525-polish-marathon';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {

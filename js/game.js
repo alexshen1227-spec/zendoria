@@ -1,19 +1,19 @@
-import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260414-no-bridge-pass2';
-import { Input } from './input.js?v=20260418-polish-pass2';
-import { Player } from './player.js?v=20260524-r9-tier2-art';
-import { Camera } from './camera.js?v=20260414-no-bridge-pass2';
-import { World } from './world.js?v=20260525-r9-claude-final';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260524-r9-tier2-art';
-import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260524-r5-weapons';
-import { Boat } from './boat.js?v=20260418-polish-pass2';
-import { Tombstone } from './tombstone.js?v=20260523-aether-polish';
-import { Portal } from './portal.js?v=20260523-endgame';
-import { TreasureChest } from './treasureChest.js?v=20260415-level-up-chest';
-import { Pillar } from './pillar.js?v=20260416-pillars-boss';
-import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r9-claude-final';
-import { AetherFont } from './aetherFont.js?v=20260418-aether-font';
-import { Mnemoforge } from './mnemoforge.js?v=20260418-singularity';
-import { ListeningTile } from './listeningTile.js?v=20260525-r9-claude-final';
+import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-polish-marathon';
+import { Input } from './input.js?v=20260525-polish-marathon';
+import { Player } from './player.js?v=20260525-polish-marathon';
+import { Camera } from './camera.js?v=20260525-polish-marathon';
+import { World } from './world.js?v=20260525-polish-marathon';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-polish-marathon';
+import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-polish-marathon';
+import { Boat } from './boat.js?v=20260525-polish-marathon';
+import { Tombstone } from './tombstone.js?v=20260525-polish-marathon';
+import { Portal } from './portal.js?v=20260525-polish-marathon';
+import { TreasureChest } from './treasureChest.js?v=20260525-polish-marathon';
+import { Pillar } from './pillar.js?v=20260525-polish-marathon';
+import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-polish-marathon';
+import { AetherFont } from './aetherFont.js?v=20260525-polish-marathon';
+import { Mnemoforge } from './mnemoforge.js?v=20260525-polish-marathon';
+import { ListeningTile } from './listeningTile.js?v=20260525-polish-marathon';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -21,7 +21,7 @@ import {
     SKILL_COLUMNS,
     xpToNextLevel,
     PLAYER_WEAPONS,
-} from './player.js?v=20260524-r9-tier2-art';
+} from './player.js?v=20260525-polish-marathon';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
@@ -982,6 +982,12 @@ export class Game {
                 );
                 instance.health = Math.max(1, Math.min(instance.maxHealth, enemy.health));
                 instance.facingLeft = !!enemy.facingLeft;
+                // Restore boss-specific state if present (segment HP / phase /
+                // transition timer). Without this the boss heals on reload.
+                if (enemy.state && typeof instance.restoreState === 'function') {
+                    try { instance.restoreState(enemy.state); }
+                    catch (_) { /* tolerate older save shapes */ }
+                }
                 return instance;
             });
     }
@@ -1279,14 +1285,24 @@ export class Game {
     }
 
     _serializeEnemies(enemies = this.enemies) {
-        return enemies.map((enemy) => ({
-            kind: enemy.kind,
-            alive: enemy.isAlive(),
-            x: enemy.x,
-            y: enemy.y,
-            health: enemy.health,
-            facingLeft: enemy.facingLeft,
-        }));
+        return enemies.map((enemy) => {
+            const base = {
+                kind: enemy.kind,
+                alive: enemy.isAlive(),
+                x: enemy.x,
+                y: enemy.y,
+                health: enemy.health,
+                facingLeft: enemy.facingLeft,
+            };
+            // Bosses (Sandworm, Tidewarden) own per-fight state — segment HP,
+            // phase, transition timer. Round-trip it so a mid-fight reload
+            // doesn't silently reset the boss to Phase 1 / full segments.
+            if (typeof enemy.serializeState === 'function') {
+                try { base.state = enemy.serializeState(); }
+                catch (_) { /* tolerate older boss code */ }
+            }
+            return base;
+        });
     }
 
     _serializeSpawnNodes() {
@@ -2285,7 +2301,9 @@ export class Game {
             this.realmStates[this.currentRealmId] = {
                 enemies: save.enemies,
                 enemySpawnNodes: [],
-                npcStates: [],
+                // npcStates is an object keyed by NPC id everywhere else; an
+                // empty array slips past truthy checks but breaks lookups.
+                npcStates: {},
             };
         }
 
@@ -2439,6 +2457,10 @@ export class Game {
         if (this._lighthouseQuietTimer <= 0) {
             this.player.update(dt, this.input, this.world);
         }
+        // Polish marathon — footstep dust + ambient drift particles. Cheap
+        // pool entries that make every biome feel inhabited.
+        this._emitFootstepDust(dt);
+        this._emitAmbientBiomeParticles(dt);
         this._updateFogOfWar(dt);
         if (this.ridingBoat && this.boat) {
             this.boat.x = this.player.x + 2;
@@ -5264,6 +5286,86 @@ export class Game {
         }
     }
 
+    // Footstep dust — small puffs at the player's feet on each step while
+    // moving. Cadence keyed to a 220ms timer so it doesn't drown the
+    // particle pool. Skipped on water tiles, while riding the boat, and
+    // while dashing (the dash already has its own trail FX).
+    _emitFootstepDust(dt) {
+        if (!this.player || !this.player.moving) {
+            this._footstepDustTimer = 0;
+            return;
+        }
+        if (this.ridingBoat || (this.player.dashTimer != null && this.player.dashTimer > 0)) return;
+        this._footstepDustTimer = (this._footstepDustTimer || 0) - dt;
+        if (this._footstepDustTimer > 0) return;
+        this._footstepDustTimer = 0.22; // ~4.5 steps/sec
+
+        const biome = this.world.getBiomeInfoAtWorld(this.player.cx, this.player.cy);
+        const palette = {
+            driftmere: ['#9bd6a6', '#bce3a8'],
+            desert:    ['#e8c98a', '#d6a96a'],
+            canyon:    ['#c47b58', '#b06340'],
+            salt:      ['#dbe9f2', '#bfd0e0'],
+            tropics:   ['#92c79b', '#cfe3a8'],
+            burnt:     ['#7c4434', '#a05a3a'],
+            steppe:    ['#bea36a', '#a98c52'],
+            ruins:     ['#5b7484', '#7a93a8'],
+        };
+        const colors = palette[biome.key] || palette.driftmere;
+
+        this._spawnParticles(this.player.cx, this.player.y + this.player.h - 2, {
+            count: 2,
+            angle: -Math.PI / 2,
+            spread: Math.PI * 0.55,
+            minSpeed: 8,
+            maxSpeed: 18,
+            life: 0.32,
+            gravity: -40,
+            friction: 0.86,
+            colors,
+            size: 2,
+            shrink: true,
+        });
+    }
+
+    // Ambient biome particles — a constant low-density drift that varies per
+    // biome (sand for desert, leaves for tropics, glints for salt flats,
+    // motes for ruins). Spawns 1-2 per second around the camera viewport.
+    _emitAmbientBiomeParticles(dt) {
+        if (this.paused || this.dialog || this.deathState) return;
+        this._ambientParticleTimer = (this._ambientParticleTimer || 0) - dt;
+        if (this._ambientParticleTimer > 0) return;
+        this._ambientParticleTimer = 0.55 + Math.random() * 0.35;
+        const biome = this.world.getBiomeInfoAtWorld(this.player.cx, this.player.cy);
+        const margin = 24;
+        const x = this.camera.x + Math.random() * (NATIVE_WIDTH + margin * 2) - margin;
+        const y = this.camera.y + Math.random() * (NATIVE_HEIGHT + margin * 2) - margin;
+
+        const recipes = {
+            desert: { colors: ['#f4d589', '#e3b56b'], vx: 18, vy: 4, life: 1.6, size: 1 },
+            canyon: { colors: ['#d18a64', '#a8593a'], vx: 12, vy: 2, life: 1.6, size: 1 },
+            salt:   { colors: ['#ffffff', '#cfe6ff'], vx: -6, vy: -4, life: 2.2, size: 1 },
+            tropics:{ colors: ['#7fe2a2', '#9bd6a0'], vx: -8, vy: 6, life: 2.4, size: 1 },
+            ruins:  { colors: ['#7fe5ff', '#a0d9ff'], vx: 0, vy: -8, life: 2.8, size: 1 },
+            steppe: { colors: ['#caa86a', '#a37c44'], vx: 16, vy: 2, life: 1.8, size: 1 },
+            burnt:  { colors: ['#ff8a4a', '#c44b1a'], vx: 4, vy: -10, life: 1.6, size: 1 },
+            driftmere: { colors: ['#9beadf', '#b0c4ff'], vx: 4, vy: -4, life: 2.4, size: 1 },
+        };
+        const r = recipes[biome.key] || recipes.driftmere;
+        this.particles.push({
+            x, y,
+            vx: r.vx + (Math.random() * 2 - 1) * 6,
+            vy: r.vy + (Math.random() * 2 - 1) * 6,
+            gravity: 0,
+            friction: 1.0,
+            life: r.life * (0.7 + Math.random() * 0.6),
+            maxLife: r.life,
+            color: r.colors[(Math.random() * r.colors.length) | 0],
+            size: r.size,
+            shrink: false,
+        });
+    }
+
     _spawnParticles(x, y, opts = {}) {
         const count = opts.count || 6;
         const baseAngle = opts.angle;
@@ -5299,8 +5401,14 @@ export class Game {
     }
 
     _spawnEnemyProjectile(proj) {
-        // proj = { originX, originY, dirX, dirY, speed, damage }
+        // proj = { originX, originY, dirX, dirY, speed, damage,
+        //          life?, kind?, radius? }
+        // Each enemy tunes its own life / kind / radius — sundust stones travel
+        // 1.55s, sentinel bolts 2.1s, ink bolts 2.4s. Falling back to a
+        // hardcoded 1.6s `enemyArrow` erased that tuning and made Tidewarden
+        // volleys disappear mid-flight.
         const angle = Math.atan2(proj.dirY, proj.dirX);
+        const life = proj.life != null ? proj.life : 1.6;
         this.projectiles.push({
             x: proj.originX,
             y: proj.originY,
@@ -5308,10 +5416,11 @@ export class Game {
             vy: proj.dirY * proj.speed,
             angle,
             damage: proj.damage,
-            life: 1.6,
-            maxLife: 1.6,
+            life,
+            maxLife: life,
+            radius: proj.radius != null ? proj.radius : 5,
             friendly: false,
-            kind: 'enemyArrow',
+            kind: proj.kind || 'enemyArrow',
         });
     }
 
@@ -5639,6 +5748,56 @@ export class Game {
             }
             ctx.restore();
         }
+    }
+
+    // Per-biome color grade. One full-screen translucent quad with `multiply`
+    // composites a soft uniform wash that pulls every sprite into the same
+    // color family without retouching art. Modeled on the Hyper Light Drifter
+    // / Death's Door technique.
+    _drawBiomeColorGrade(ctx) {
+        if (!this.world || !this.player) return;
+        const biome = this.world.getBiomeInfoAtWorld(this.player.cx, this.player.cy);
+        const tints = {
+            driftmere: { r: 200, g: 224, b: 200, a: 0.10 },
+            desert:    { r: 255, g: 218, b: 150, a: 0.13 },
+            canyon:    { r: 235, g: 160, b: 120, a: 0.14 },
+            salt:      { r: 215, g: 232, b: 250, a: 0.10 },
+            tropics:   { r: 170, g: 230, b: 190, a: 0.12 },
+            burnt:     { r: 235, g: 130, b: 90,  a: 0.15 },
+            steppe:    { r: 220, g: 195, b: 140, a: 0.11 },
+            ruins:     { r: 100, g: 170, b: 210, a: 0.18 },
+        };
+        const tint = tints[biome.key] || tints.driftmere;
+        ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = `rgba(${tint.r}, ${tint.g}, ${tint.b}, ${tint.a})`;
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+        ctx.restore();
+    }
+
+    // Static vignette — soft radial fade-to-black at the edges. Frames the
+    // viewport and focuses the eye dead center without crushing pixel
+    // detail. Pre-baked once on first call into an offscreen canvas so we
+    // pay the gradient build cost zero times per frame after that.
+    _drawVignette(ctx) {
+        if (this.settings && this.settings.reducedMotion) return; // gentle out for motion-sensitive
+        if (!this._vignetteCanvas) {
+            const c = document.createElement('canvas');
+            c.width = NATIVE_WIDTH;
+            c.height = NATIVE_HEIGHT;
+            const v = c.getContext('2d');
+            const cx = NATIVE_WIDTH / 2;
+            const cy = NATIVE_HEIGHT / 2;
+            const inner = NATIVE_HEIGHT * 0.42;
+            const outer = NATIVE_HEIGHT * 0.78;
+            const g = v.createRadialGradient(cx, cy, inner, cx, cy, outer);
+            g.addColorStop(0, 'rgba(0, 0, 0, 0)');
+            g.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
+            v.fillStyle = g;
+            v.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+            this._vignetteCanvas = c;
+        }
+        ctx.drawImage(this._vignetteCanvas, 0, 0);
     }
 
     _drawLowHealthVignette(ctx) {
@@ -5986,6 +6145,8 @@ export class Game {
         // Day/night color overlay sits above the world but BELOW the HUD so
         // HUD text stays unmuddied. The HUD has its own dark backings.
         if (this.started) this._drawDayCycleOverlay(ctx);
+        if (this.started) this._drawBiomeColorGrade(ctx);
+        if (this.started) this._drawVignette(ctx);
         if (this.started) this._drawLowHealthVignette(ctx);
         // Off-screen waypoint arrow points toward the current quest focus
         // when the focus is outside the camera viewport. Five of six humans
@@ -7484,8 +7645,12 @@ export class Game {
     _waypointLabel() {
         // Label that goes next to the off-screen arrow so the player knows
         // *what* it's pointing at, not just a direction. Synced with the
-        // current quest focus.
-        if (!this.hasTalkedToElara) return 'ELARA';
+        // current quest focus — including the realm we're in. Elara lives
+        // in Driftmere, so when we're elsewhere the label should point at
+        // the way home (the return portal), not at Elara directly.
+        if (!this.hasTalkedToElara) {
+            return this.currentRealmId === 'driftmere' ? 'ELARA' : 'DRIFTMERE';
+        }
         if (this.bossDefeated?.sandworm && !this.hasBoat) {
             return this.currentRealmId === 'driftmere' ? 'BOATMAN' : 'DRIFTMERE';
         }
@@ -7511,6 +7676,16 @@ export class Game {
         // Suppress while menus / dialogs / death are up so it doesn't clash.
         if (this.dialog || this.rewardPopup || this.worldMapOpen
             || this.deathState || this.skillTreeOpen || this.paused) return;
+        // Suppress when Elara's in-world ELARA marker is already drawing —
+        // _currentQuestFocus offsets her position by -6, which can flip the
+        // off-screen test true while the marker is still visible, so both
+        // would draw and produce a "double ELARA" near the screen edge.
+        if (this.elara && !this.hasTalkedToElara) {
+            const elaraSx = this.elara.cx - this.camera.x;
+            const elaraSy = this.elara.y - this.camera.y;
+            if (elaraSx >= -8 && elaraSx <= NATIVE_WIDTH + 8
+                && elaraSy >= -8 && elaraSy <= NATIVE_HEIGHT + 8) return;
+        }
 
         const sx = focus.x - this.camera.x;
         const sy = focus.y - this.camera.y;
@@ -7640,9 +7815,13 @@ export class Game {
                     lx = Math.round(ax - gap - boxW);
                     ly = Math.round(ay - boxH / 2);
                 }
-                // Clamp inside the screen edges so we never spill off.
+                // Clamp inside the screen edges so we never spill off — and
+                // push below the HUD panel band (top ~60 px) so the label
+                // never clashes with the LOCATION / OBJECTIVE columns.
+                const HUD_BAND = 64;
                 const clampedX = Math.max(2, Math.min(NATIVE_WIDTH - boxW - 2, lx));
-                const clampedY = Math.max(2, Math.min(NATIVE_HEIGHT - boxH - 2, ly));
+                let clampedY = Math.max(2, Math.min(NATIVE_HEIGHT - boxH - 2, ly));
+                if (clampedY < HUD_BAND) clampedY = HUD_BAND;
                 ctx.fillStyle = `rgba(7, 11, 19, ${(0.82 + pulse * 0.10).toFixed(3)})`;
                 ctx.fillRect(clampedX, clampedY, boxW, boxH);
                 ctx.strokeStyle = `rgba(255, 222, 138, ${(0.50 + pulse * 0.30).toFixed(3)})`;
@@ -7934,7 +8113,12 @@ export class Game {
             const toastH = 4 + lines.length * lineH;
             const toastX = Math.round((NATIVE_WIDTH - toastWidth) / 2);
             const beaconActive = this.hasLevelUpAbility && this.player.skillPoints > 0;
-            const toastY = beaconActive ? 72 : (this.hasLevelUpAbility ? 56 : 42);
+            // Push toast below the HUD panel. The HUD top-right column with
+            // OBJECTIVE / RETURN / ESC MENU lines can grow to 4-5 lines on
+            // multi-line objectives, so anchor below the worst-case height.
+            // 68 leaves clearance for the ESC MENU line + a small visual gap.
+            const hudBottom = 68;
+            const toastY = beaconActive ? Math.max(hudBottom + 8, 78) : (this.hasLevelUpAbility ? Math.max(hudBottom, 64) : hudBottom);
             ctx.fillStyle = 'rgba(7, 11, 19, 0.82)';
             ctx.fillRect(toastX, toastY, toastWidth, toastH);
             lines.forEach((line, i) => {
