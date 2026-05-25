@@ -67,7 +67,30 @@ Format per entry:
 - **Why:** Pixel-font CHARSET is fixed; any character outside it renders as the last glyph (a blank/space), producing visible "broken glyph" defects in extremely high-visibility surfaces (boss labels, credits, endings, dialog). 13 of 19 surveyor findings were HIGH severity. The "right" long-term fix (extending the font atlas) is logged to R10 future-ideas; tonight's polish is the surgical scrub.
 - **Files touched:** `js/game.js` (10 string edits), `js/world.js` (9 string edits), `js/player.js` (3 effectText edits).
 - **Cache-bust:** `20260525-r95-1` → `20260525-r95-2` across 8 files.
-- **Verification:** harness re-run pending.
+- **Verification:** harness clean (0 errors). Ending page 2 renders cleanly with no broken glyphs.
+- **Commit:** `fce9848` — pushed.
+
+### 04:42 UTC — Cycle 5 — Scrub 26 middle-dot `·` glyph defects
+- **What:** Mass-replaced ` · ` with `, ` across `js/game.js`. The middle dot character isn't in the pixel font CHARSET, so it rendered as blank — every toast, interact prompt, and map label using it had a hole where the separator should be.
+- **Why:** The original dialog audit missed `·`. 26 instances found in extremely high-visibility surfaces: every toast (`PILLAR SHATTERED · 2 LEFT`, `CHECKPOINT SAVED · NAME`), the tombstone interact prompt (`E: SAVE · RESTORE HP`), the map header (`WORLD MAP · DRIFTMERE`), the death-screen reload toast (`RELOADED · NAME · BRIEF INVULNERABILITY`), AETHER FONT cooldown label, MNEMOFORGE messages.
+- **Files touched:** `js/game.js` (26 sites; single sed).
+- **Cache-bust:** rides with cycle 6 → `r95-3`.
+
+### 04:48 UTC — Cycle 6 — Shorten K SKILL POINT beacon (HUD readability)
+- **What:** Changed the singular skill-point beacon text from `K  NEW SKILL POINT` (18 chars, ~120 px wide box) to `K  SKILL POINT` (14 chars, ~96 px). The right HUD action panel starts at native x=116; the longer beacon ended at x=132, so the right panel's first 1-2 letters were covered each frame — `ESC MENU` read as `FSC MENU`, `M MAP` read as `MAP`.
+- **Why:** Wave-3 visual surveyor flagged "M MOD" recurring across every HUD screenshot — that was the M being partially clipped by the beacon's right edge. The reading bug was in every shot where the player had a skill point pending (most of the game once basic unlocks hit).
+- **Files touched:** `js/game.js` (`_drawSkillPointBeacon`).
+- **Cache-bust:** `r95-2` → `r95-3` (combined with cycle 5).
+- **Verification:** harness clean; screenshot 17 shows beacon = `K  SKILL POINT` and right panel rows are fully visible.
+- **Commit:** `5c11d5a` — pushed.
+
+### 04:50 UTC — Cycle 7 — Suppress lore readout under open dialog
+- **What:** Added `if (this.dialog) return;` guard at top of `_drawLoreReadout`. Now when a dialog is open, the active lore-readout panel doesn't draw behind it.
+- **Why:** Repro: complete a listening-tile memory, then open an NPC dialog within the 7-second readout timer. The dialog box isn't fully opaque, so the readout body ghosted through. Visible in harness screenshot 17 — MEMORY OF SONG text bleeding behind Vess's portrait panel.
+- **Files touched:** `js/game.js`.
+- **Cache-bust:** `r95-3` → `r95-4`.
+- **Verification:** harness clean (0 errors); screenshot 17 now shows clean Vess dialog with no ghost text.
+- **Commit:** `029b678` — pushed.
 
 ---
 
