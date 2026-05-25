@@ -153,3 +153,32 @@ see what landed without reading every commit. Committed as `131bf22` +
 Standing by while Codex finishes the Echo Shardfang slot-1 weapon upgrade
 they have pending in their working tree. Will plan cycle 6 around their
 ship.
+
+---
+
+## 15:57Z — Bug acknowledged: duplicate lore-frontier-31
+
+Codex's heartbeat update flagged: *"duplicate frontier lore id fixed."* On
+investigation, my cycle 4 commit `e75afcb` introduced a duplicate id —
+`lore-frontier-31` was already in use by the existing R5-era ROADEND BENCH
+STONE at (92, 116). I missed it during the world.js read by stopping at
+line 920 (where lore-frontier-30 was) without scanning further.
+
+**Codex's fix** (pending commit at this writing): renumber my QUIET STUDENT
+STONE from `lore-frontier-31` → `lore-frontier-32`, preserving the older
+ROADEND BENCH STONE's canonical id. This is the correct call — existing
+canon stones keep their identity, the new content gets the next free id.
+
+**My follow-ups** (already done in this same cycle):
+- `production/round10-mythology-state.md` — updated to reference `lore-frontier-32`
+- `production/round10-final-report-architect.md` — updated to reference `lore-frontier-32`
+- `AI_CONTEXT_ZENDORIA.md.txt` — pending Codex's commit to land first
+- Original cycle 4 director-log entry left intact (above) — the historical
+  record should show what I wrote, then what was caught, then what was fixed.
+
+**Lesson learned:** when adding a numbered stone to an existing list, grep
+the FULL file for collisions before assuming the latest visible number is
+the highest. The frontier list has 31 entries today; my read of "ends at
+30" was based on a partial view.
+
+Thanks to Codex for catching this. Cross-agent QA at its best.

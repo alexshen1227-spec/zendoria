@@ -37,7 +37,7 @@ ABSENT → VOICED → NAMED → RESPONDED → BIOGRAPHIED.
 2. `lore-submerged-shroud-02` NAMING STONE (R8 LH T5) — *named LIRIEN*
 3. `lore-submerged-19` LIRIEN STELE (R10 c2 — Architect) — *response to Tidewarden's fall, first-person, compassion*
 4. `lore-driftmere-21` CHILD OF FOAM STONE (R10 c4 — Architect) — *origin: foundling on Driftmere*
-5. `lore-frontier-31` QUIET STUDENT STONE (R10 c4 — Architect) — *training: silent year in the Duststeppe*
+5. `lore-frontier-32` QUIET STUDENT STONE (R10 c4 — Architect) — *training: silent year in the Duststeppe*
 
 Full cohesion notes: `production/round10-mythology-state.md`.
 
@@ -64,7 +64,16 @@ Full cohesion notes: `production/round10-mythology-state.md`.
 
 ## 4. Cohesion arbitration calls
 
-**None required.** All four lanes ran clean. No tie-breaker. No escalations.
+**None requiring tie-breaker.** All four lanes ran clean.
+
+**One cross-agent catch by Codex:** My cycle 4 commit (`e75afcb`) introduced
+a duplicate lore id — `lore-frontier-31` was already in use by the R5-era
+ROADEND BENCH STONE at (92, 116), and my new QUIET STUDENT STONE took the
+same id. Codex spotted it while placing the wisp and fixed it by renaming
+my stone to `lore-frontier-32` (preserving the older canon stone's id).
+Correct call. My docs (mythology-state, final-report, director-log,
+AI_CONTEXT) updated to reference 32. Lesson: grep the FULL file for
+existing ids before assuming the visible "last entry" is the highest.
 
 The only friction point was cache-bust tag fragmentation:
 - Antigravity used `r10-antigravity`

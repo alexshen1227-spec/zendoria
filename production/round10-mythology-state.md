@@ -36,7 +36,7 @@ In intended reading order (player may discover in any sequence):
    The Fourth Master met her at the Tide Gate. This was long before names."*
    → **Origin:** Lirien is a Driftmere foundling.
 
-2. **`lore-frontier-31` QUIET STUDENT STONE** (R10 c4)
+2. **`lore-frontier-32` QUIET STUDENT STONE** (R10 c4)
    *"One of them walked the Duststeppe alone. She would not speak for a year.
    The wind taught her what the Masters could not. The quiet was hers
    before it was hers by name."*
