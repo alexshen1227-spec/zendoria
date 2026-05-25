@@ -949,6 +949,16 @@ export class Game {
         this.weaponIconPulse = 0;
         this.hpDamageFlash = 0;
         this.visualMana = 0;
+        // R11 cinematic-redo: realm-transition fade. When a portal triggers
+        // _switchRealm, we play a 0.4s black fade-out, do the swap at peak,
+        // then 0.5s fade-in. Shape:
+        //   { phase: 'out' | 'in', t, outDuration, inDuration,
+        //     targetRealmId, arrivalKey }
+        // Null when no transition in flight.
+        this.realmFade = null;
+        // Save-confirm flash: brief HUD-corner indicator after _saveGame.
+        // Set to 1.0 when a save lands, decays to 0 over ~1.5s.
+        this.saveFlashTimer = 0;
         this.levelUpAnim = null;
         this.levelUpFlash = 0;
         this.levelUpRings = [];
@@ -1740,13 +1750,50 @@ export class Game {
     }
 
     _switchRealm(targetRealmId, arrivalKey) {
-        this._loadRealm(targetRealmId, arrivalKey);
-        this.toast = `${this.world.realmLabel} REACHED`;
-        this.toastTimer = 1.8;
-        this.objectiveTimer = 5;
-        this._playBeep(720, 0.12, 'triangle', 0.16);
-        this._startRealmMusic();
-        this._saveGame();
+        // R11 cinematic-redo: defer the actual realm swap to the peak of a
+        // 0.4s fade-to-black, then play a 0.5s fade-in. Hides the instant
+        // tile-pop and feels closer to "stepping through a doorway."
+        // If a fade is already in flight, replace it (last portal wins).
+        this.realmFade = {
+            phase: 'out',
+            t: 0,
+            outDuration: 0.4,
+            inDuration: 0.5,
+            targetRealmId,
+            arrivalKey,
+        };
+    }
+
+    _updateRealmFade(dt) {
+        if (!this.realmFade) return;
+        this.realmFade.t += dt;
+        if (this.realmFade.phase === 'out' && this.realmFade.t >= this.realmFade.outDuration) {
+            // Execute the swap at full black so the player never sees the
+            // tile-pop. Originally lived in _switchRealm directly.
+            this._loadRealm(this.realmFade.targetRealmId, this.realmFade.arrivalKey);
+            this.toast = `${this.world.realmLabel} REACHED`;
+            this.toastTimer = 1.8;
+            this.objectiveTimer = 5;
+            this._playBeep(720, 0.12, 'triangle', 0.16);
+            this._startRealmMusic();
+            this._saveGame();
+            this.realmFade.phase = 'in';
+            this.realmFade.t = 0;
+        } else if (this.realmFade.phase === 'in' && this.realmFade.t >= this.realmFade.inDuration) {
+            this.realmFade = null;
+        }
+    }
+
+    _drawRealmFade(ctx) {
+        if (!this.realmFade) return;
+        let alpha;
+        if (this.realmFade.phase === 'out') {
+            alpha = Math.min(1, this.realmFade.t / this.realmFade.outDuration);
+        } else {
+            alpha = Math.max(0, 1 - this.realmFade.t / this.realmFade.inDuration);
+        }
+        ctx.fillStyle = `rgba(0, 0, 0, ${alpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
     }
 
     _updateTitleInput() {
@@ -2467,6 +2514,21 @@ export class Game {
             this._saveGame();
             this._startWardenHallRitualCinematic();
         }
+
+        // R11 cinematic-redo: tick the realm-fade BEFORE the rest of the
+        // update so that during fade-out the world is frozen (we return
+        // below) and during fade-in the world ticks normally under the
+        // shrinking black overlay. The fade swaps the world at peak black.
+        this._updateRealmFade(dt);
+        if (this.realmFade && this.realmFade.phase === 'out') {
+            // Freeze the world while we fade out. Player input still
+            // tracked elsewhere; nothing to gate here.
+            return;
+        }
+
+        // Save-confirm flash decay. Set to 1.0 by _saveGame; decays to 0
+        // over ~1.5s. Drawn in the HUD corner.
+        if (this.saveFlashTimer > 0) this.saveFlashTimer = Math.max(0, this.saveFlashTimer - dt / 1.5);
 
         // Update visual HUD properties
         if (this.weaponIconPulse > 0) this.weaponIconPulse = Math.max(0, this.weaponIconPulse - dt * 4);
@@ -6662,7 +6724,53 @@ export class Game {
         // Without this, the canvas just freezes silently and players think
         // the game has hung. Source: P0-1 from 2026-04-26 playtest meta.
         if (this.paused && this.started) this._drawPausedIndicator(ctx);
+        // R11 cinematic-redo: save-confirm flash. Drawn ABOVE HUD, BELOW
+        // realm fade so the flash is hidden behind the fade if both fire
+        // at the same time (a tombstone save + immediate portal entry).
+        if (this.saveFlashTimer > 0) this._drawSaveFlash(ctx);
+        // R11 cinematic-redo: realm transition fade. Drawn ABOVE
+        // everything so the swap is hidden behind full black at peak.
+        if (this.realmFade) this._drawRealmFade(ctx);
         this._drawFrame(ctx);
+    }
+
+    // R11 cinematic-redo: save-confirm flash. Tiny icon + label in the
+    // top-right HUD corner that fades out over ~1.5s. Tells the player a
+    // save actually landed instead of forcing them to guess. The icon
+    // comes from Codex's save_flash_icon_strip (16×16, 2 frames — the
+    // first is the active flash, the second is unused here).
+    _drawSaveFlash(ctx) {
+        if (this.saveFlashTimer <= 0) return;
+        const t = this.saveFlashTimer; // 1.0 → 0
+        // Pop in fast, decay slow. Peak alpha 1 at t=0.625 and above.
+        const alpha = Math.min(1, t * 1.6);
+        const strip = this.assets?.saveFlashIconStrip;
+        const font = this.assets?.pixelFont;
+        // Bottom-right corner — clear of the HUD info panels (top) and
+        // the interact prompt (bottom-center) and the SPACE SKIP hint
+        // (bottom-left). Total flash width ~36 px (icon + "SAVED" text).
+        const label = 'SAVED';
+        const labelW = font ? font.measure(label, 1) : 30;
+        const totalW = 16 + 2 + labelW; // icon + gap + text
+        const x = NATIVE_WIDTH - totalW - 4;
+        const y = NATIVE_HEIGHT - 14;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        if (strip && typeof strip.drawFrame === 'function') {
+            // SpriteSheet.drawFrame(ctx, col, row, x, y, options). The
+            // save_flash_icon_strip is 2×1 frames; col 0 is the active
+            // flash (col 1 is the resting state we don't need here).
+            try { strip.drawFrame(ctx, 0, 0, x, y - 1); } catch (_) { /* defensive */ }
+        } else {
+            // Fallback: a tiny gold pixel block if the strip didn't load.
+            // Lighthouse: never silently drop a feedback cue.
+            ctx.fillStyle = '#ffe9a8';
+            ctx.fillRect(x + 6, y + 5, 4, 4);
+        }
+        if (font) {
+            font.draw(ctx, label, x + 18, y + 3, { color: '#ffe9a8', scale: 1 });
+        }
+        ctx.restore();
     }
 
     _drawPausedIndicator(ctx) {
@@ -9309,6 +9417,9 @@ export class Game {
     _saveGame() {
         try {
             localStorage.setItem(this.saveKey, JSON.stringify(this._snapshotGame()));
+            // R11 cinematic-redo: brief HUD-corner flash so players know the
+            // save landed. Drawn in _drawSaveFlash; decays in _update.
+            this.saveFlashTimer = 1.0;
         } catch (error) {
             console.warn('Zendoria save skipped:', error);
         }
