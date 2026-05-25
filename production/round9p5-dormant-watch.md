@@ -12,4 +12,4 @@ When the active polish queue exhausts, the operator transitions to DORMANT mode:
 
 | Time (UTC) | Mode entered | Harness result | Notes |
 |------------|--------------|----------------|-------|
-| _(filled per cycle)_ |  |  |  |
+| 05:11 | ENTERING DORMANT | n/a | Active queue exhausted after 9 polish cycles (10 commits, all pushed). Wave-5 surveyor was the last unique audit and its 4 HIGH findings were fixed in cycle 9. Final grep sweeps for em-dashes, apostrophes, +/%/·/→/[] in player-facing UPPERCASE strings all return zero. Harness re-verified clean (0 errors) 6+ times. Next harness check: ~06:11 UTC. |

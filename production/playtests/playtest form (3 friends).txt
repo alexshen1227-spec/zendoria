@@ -1,0 +1,160 @@
+══ REPORT 7: VICTOR (Alex's dad, human, no English barrier, 9/10) ══
+
+Tester: Alex's father Victor. Adult professional (works at Google's gTech division). Knows Alex made the game. Played 15-30 min on real keyboard, marked "still playing / not done yet." STRONG FAMILIAL BIAS — discount the 9/10 rating itself; treat specific findings as data.
+
+Submitted: 2026/04/27 9:38 PM MDT
+
+Form responses:
+
+Q1 Name: Victor
+Q2 Time played: 15–30 minutes
+Q3 Stop status: I'm still playing / not done yet
+Q4 First word: Pixel
+Q5 Overall: I loved it, vibe coding creativity
+Q6 Best moment: I loved talking to NPCs getting the maps and the RPG
+Q7 Worst moment: when i died and forgot to save
+Q8 Got stuck/confused: no
+Q9 Controls responsive: Yes, felt great
+Q10 Combat: Fun
+Q11 Difficulty: About right
+Q12 Understood objectives: Mostly clear
+Q13 Where confusing: mission objectives to the next level
+Q14 Read NPC dialogue: Read all of it
+Q15 NPCs that stuck out: Elnana, I loved the sound effect
+Q16 What is the game about: a warrior trying to collect items and complete missions
+Q17 Character/place stuck out: Elana
+Q18 Art rating: Really pretty
+Q19 Visually broken: (no answer)
+Q20 Audio: Sounded great
+Q21 Parts dragged: no
+Q22 Parts rushed: (no answer)
+Q23 Reminds you of: Dungeons and Dragons
+Q24 Who is it for: RPG
+Q25 Score (1-10): 9
+Q26 Recommend to friend: Yes
+Q27 Push to "really good": IF multi-player
+Q28 Bugs noticed: (no answer)
+Q29 Menu/HUD confusing: clear
+Q30 Wanted to do: jump
+Q31 Anything else: awesome game! coming from a young boy is amazing!
+Q32 Quote permission: Yes, with my name
+
+Key signals (real, despite familial bias):
+- Per-tap movement fix VALIDATED on real hardware keyboard ("Yes, felt great")
+- Combat fun, difficulty tuned right
+- Art and audio both landing
+- "Mission objectives to the next level" confusion = same finding as Mom and Cheese
+- Death/save penalty registered as worst moment (real friction, even from forgiving tester)
+- Aesthetic identity word: "Pixel"
+- D&D as reference frame (classic-fantasy-RPG positioning)
+- Marketing-quotable: "Vibe coding creativity"
+
+═══════════════════════════════════════
+
+
+══ REPORT 8: EMMETT (peer, human, casual, 7/10) ══
+
+Tester: Emmett. Peer of Alex. Played on laptop trackpad. Played less than 5 min before form submission, marked "still playing." Asked what language/library the game uses — implies he's a curious developer himself.
+
+Submitted: 2026/04/27 10:39 PM MDT
+
+Form responses:
+
+Q1 Name: Emmett
+Q2 Time played: Less than 5 minutes
+Q3 Stop status: I'm still playing / not done yet
+Q4 First word: retro
+Q5 Overall: great
+Q6 Best moment: idk
+Q7 Worst moment: the start page is kinda hard to navagate on trackpad
+Q8 Got stuck/confused: (no answer)
+Q9 Controls responsive: Mostly fine
+Q10 Combat: Fun
+Q11 Difficulty: About right
+Q12 Understood objectives: Mostly clear
+Q13 Where confusing: (no answer)
+Q14 Read NPC dialogue: Skimmed it
+Q15 NPCs that stuck out: (no answer)
+Q16 What is the game about: it was like zelda
+Q17 Character/place stuck out: (no answer)
+Q18 Art rating: Looks decent
+Q19 Visually broken: (no answer)
+Q20 Audio: Sounded great
+Q21 Parts dragged: (no answer)
+Q22 Parts rushed: (no answer)
+Q23 Reminds you of: (no answer)
+Q24 Who is it for: everyone
+Q25 Score (1-10): 7
+Q26 Recommend to friend: Maybe / depends on the friend
+Q27 Push to "really good": realistic graphics
+Q28 Bugs noticed: (no answer)
+Q29 Menu/HUD confusing: (no answer)
+Q30 Wanted to do: (no answer)
+Q31 Anything else: what language is this (if python what library)
+Q32 Quote permission: Yes, anonymously
+
+Key signals:
+- Aesthetic identity word: "retro" (third independent tester confirming pixel/retro/childhood vibe)
+- Zelda comparison (different reference than Victor's D&D — broad fantasy-adventure positioning)
+- "Everyone" as audience
+- TRACKPAD ACCESSIBILITY ISSUE — title screen hard to navigate on laptop trackpad. Real friction for non-keyboard players.
+- "Realistic graphics" suggestion — REJECT, this would destroy aesthetic identity. Casual-player projection.
+- Curious about tech stack (vanilla JavaScript + HTML5 Canvas, no library — could tell him later)
+- Played less than 5 min — engagement was shallow, possibly cut short by trackpad friction
+
+═══════════════════════════════════════
+
+
+══ REPORT 9: CHEESE (peer, human, pseudonym, 7/10) ══
+
+Tester: Cheese (clearly a pseudonym — actual name unknown). Peer of Alex. Played 5-15 min on headphones at 3/4 volume. Played enough to hand the controls to a sibling mid-session.
+
+Submitted: 2026/04/27 11:49 PM MDT
+
+Form responses:
+
+Q1 Name: Cheese
+Q2 Time played: 5–15 minutes
+Q3 Stop status: I had to stop for another reason
+Q4 First word: Cool
+Q5 Overall: Better than I could have done, gj
+Q6 Best moment: My brother taking over and dies immediately.
+Q7 Worst moment: It wasn't clear where to go in the beginning, so I had to walk around a bit.
+Q8 Got stuck/confused: (Above)
+Q9 Controls responsive: Yes, felt great
+Q10 Combat: Mixed — depends on the fight
+Q11 Difficulty: About right
+Q12 Understood objectives: Sometimes confusing
+Q13 Where confusing: (Above)
+Q14 Read NPC dialogue: Read most of it
+Q15 NPCs that stuck out: (no answer)
+Q16 What is the game about: To relieve boredom, right now about a character who follows a journey.
+Q17 Character/place stuck out: (no answer)
+Q18 Art rating: Really pretty
+Q19 Visually broken: (no answer)
+Q20 Audio: Fine
+Q21 Parts dragged: (no answer)
+Q22 Parts rushed: (no answer)
+Q23 Reminds you of: (no answer)
+Q24 Who is it for: People who finds interest in any game they play, idk
+Q25 Score (1-10): 7
+Q26 Recommend to friend: Maybe / depends on the friend
+Q27 Push to "really good": Change the sound when the NPCs are generating text, nearly broke my ears(Headphones on 3/4 Vol)
+Q28 Bugs noticed: (no answer)
+Q29 Menu/HUD confusing: (no answer)
+Q30 Wanted to do: (no answer)
+Q31 Anything else: THIS GAME IS REALLY GOOD, KEEP IMPROVING IT.
+Q32 Quote permission: Yes, with my name
+
+Key signals:
+- Aesthetic identity word: "Cool" (fourth independent tester confirming visual identity)
+- Per-tap movement fix VALIDATED again on real keyboard
+- Read most NPC dialogue — engaged with writing
+- CRITICAL AUDIO BUG: NPC dialog typewriter sound nearly hurt their ears at 3/4 headphone volume. P0 fix required (lower volume by 60-70%).
+- Same early-game objective confusion as Victor and Mom (3-of-3 humans confirming this UX gap)
+- Combat "mixed depends on the fight" — slight tuning needed
+- "Brother taking over and dies immediately" — fresh hands die instantly at progressed state. Difficulty curve spikes for new players. Implies death-respawn / handoff polish needed.
+- Marketing-quotable: "THIS GAME IS REALLY GOOD, KEEP IMPROVING IT" (caps for emphasis)
+- Marketing-quotable alt: "Better than I could have done"
+
+═══════════════════════════════════════

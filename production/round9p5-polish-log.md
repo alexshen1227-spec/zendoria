@@ -103,6 +103,24 @@ Format per entry:
 - **Verification:** harness clean (0 errors).
 - **Commit:** `b7b4d25` — pushed.
 
+### 05:09 UTC — Cycle 9 — Final glyph scrub (4 wave-5 finds)
+- **What:** Four more CHARSET defects caught by wave-5 surveyor (mnemoforge / reward / world map / shrines / chests / boss intros audit):
+  - `js/exploration.js:110` — shrine buff `'DAMAGE +1'` (the `+`) → `'DAMAGE BOOST'`.
+  - `js/exploration.js:111` — shrine buff `'SPEED +25%'` (both `+` and `%`) → `'SPEED BOOST'`.
+  - `js/game.js:6342` — mnemoforge prompt `'E: RE-TEMPER, -20% NEXT-LEVEL XP'` (`%`) → `'E: RE-TEMPER, COSTS A FIFTH OF NEXT XP'`.
+  - `js/game.js:4434` — gate-sealed pillar toast `THE GATE IS SEALED — N PILLAR(S) STILL STANDING` (em-dash in a template-string variant, missed by cycle 4) → period-form.
+- **Why:** Final pass before transitioning to DORMANT. The two shrine-buff names appear on every shrine activation (player will see them often). The mnemoforge prompt is the re-temper cost label. The pillar-count toast is shown when trying to use the Tide Gate before pillars are down — visible to anyone who walks to the gate early.
+- **Files touched:** `js/exploration.js` (2 SHRINE_KINDS entries), `js/game.js` (2 string edits).
+- **Cache-bust:** `r95-5` → `r95-6`.
+- **Verification:** harness clean. Followed by global grep sweep for any remaining `%`, `+`, `·`, `→`, `—`, `[`, `]`, `'` in player-facing UPPERCASE strings → zero matches.
+- **Commit:** `6b34a9f` — pushed.
+
+---
+
+## Going dormant @ 05:11 UTC
+
+Active queue exhausted. Polish-night verdict: every HIGH-severity surveyor finding across 5 waves has been fixed and harness-verified. Dormant-watch begins.
+
 ---
 
 ## R10 future-ideas (deferred)
@@ -137,3 +155,5 @@ _(Filled if anything breaks.)_
 | Time (UTC) | Mode | Notes |
 |------------|------|-------|
 | 04:11 | Phase 0 | Reading state, scaffolding, baseline harness queued |
+| 04:14 | ACTIVE | First cycle (harness portal fix). 9 cycles + 1 docs-only commit in this window. |
+| 05:11 | DORMANT | Polish queue exhausted. All HIGH findings fixed across waves 1-5. Harness re-verified clean. Continuing in dormant-watch mode until 15:00 UTC stop. |
