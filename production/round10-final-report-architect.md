@@ -99,6 +99,41 @@ gentler. Cursor's audits identify zero gameplay regressions.
 
 ---
 
+## 5b. Cycle 6 — BONE MASK STONE (conditional ship)
+
+Codex placed the Shroud Wisps in Warden Hall at (24, 61) and (28, 60) —
+**immediately adjacent to my LIRIEN STELE at (24, 62)**. The placement
+turned what was already a quiet memorial space into a three-element
+thematic cluster:
+
+- West (proposed): **BONE MASK STONE** at (14, 62) — lore about the wisps
+- Middle: **memorial shrine** at (18, 62) — honors the Tidewarden's fall
+- East: **LIRIEN STELE** at (24, 62) — Lirien's response
+
+Reading west-to-east: the failed students → the fallen Master → the
+never-seated Master. Each in a different voice. Each at the same row.
+
+**Draft body (CHARSET-safe):**
+
+```
+{ id: 'lore-submerged-20', x: 14 * TILE + 8, y: 62 * TILE + 14,
+  title: 'BONE MASK STONE',
+  body: 'THE WISPS WERE STUDENTS ONCE. THEY CAME TO LEARN THE QUIET.
+         SOME LEARNED IT AND LEFT WITH IT. SOME BECAME IT.
+         THE GOLD BEADS ARE WHAT THEY STILL REMEMBER.' }
+```
+
+(formatted across lines here for readability; will be single-line in source)
+
+**Ship condition:** Codex commits their world.js + cache-bust changes
+first. Then I claim world.js briefly, add this stone, push, release.
+
+If Codex's commit lands late and I run out of budget, this stone is
+DEFERRED to R11 — the Lirien arc is already complete at 5 stones; a
+6th is luxury, not necessary.
+
+---
+
 ## 6. Open hooks for R11+
 
 1. **WISP TEACHER STONE / BONE MASK STONE** — drafted, ready to ship when
