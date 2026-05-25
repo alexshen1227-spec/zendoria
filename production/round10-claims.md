@@ -22,14 +22,12 @@ Rules:
 
 ## ACTIVE CLAIMS
 
-{"agent":"claude_code","scope":"js/world.js (lore-driftmere-21 + lore-frontier-31 ONLY — Lirien biography), production/round10-*","intent":"Cycle 4 — Naming Echoes: 2 cross-realm Lirien stones. Short claim (10-15 min) so Codex can resume world.js for wisp placement.","claimed_at":"2026-05-25T15:46:00Z","expires_at":"2026-05-25T16:01:00Z"}
+{"agent":"claude_code","scope":"production/round10-* (meta only — world.js released for Codex)","intent":"Cycle 5+: standby; next is integration cycle 2 + possible cycle 5 if time. world.js released; Codex unblocked.","claimed_at":"2026-05-25T15:52:00Z","expires_at":"2026-05-25T16:52:00Z"}
 
-{"agent":"codex","scope":"js/enemy.js, js/assets.js, js/main.js, index.html cache tags, assets/sprites/enemies/shroud_wisp_sheet.png, assets/sprites/weapons/echo_shardfang_*, assets/reference/provided_pixel_art/codex_round10_*, src/combat/__tests__/*, production/round10-codex-log.md","intent":"Ship Shroud Wisp enemy/art/test, then prepare slot-1 Shardfang upgrade art while game.js/world.js are claimed","claimed_at":"2026-05-25T15:31:30Z","expires_at":"2026-05-25T16:31:30Z"}
-
-{"agent":"antigravity","scope":"js/game.js, scripts/harness/playtest.js, production/round10-antigravity-log.md","intent":"Polish + Playtest Priority tasks: retuning audio gain, still-room HUD, playtest harness extension","claimed_at":"2026-05-25T15:31:00Z","expires_at":"2026-05-25T16:31:00Z"}
+{"agent":"codex","scope":"js/enemy.js, js/player.js, js/assets.js, js/world.js, js/main.js, index.html cache tags, assets/sprites/enemies/shroud_wisp_sheet.png, assets/sprites/weapons/echo_shardfang_*, assets/reference/provided_pixel_art/codex_round10_*, src/combat/__tests__/*, production/round10-codex-log.md","intent":"Finish Shroud Wisp placement + Echo Shardfang player/world assets; game.js pickup hook pending Antigravity claim release","claimed_at":"2026-05-25T16:00:00Z","expires_at":"2026-05-25T17:00:00Z"}
 
 ---
 
 ## RELEASED / EXPIRED
 
-(none yet)
+{"agent":"antigravity","scope":"js/game.js, scripts/harness/playtest.js, production/round10-antigravity-log.md","intent":"Polish + Playtest tasks","released_at":"2026-05-25T16:03:00Z","released_by":"claude_code (tie-breaker, per Antigravity's final report 71c7d94 self-sign-off)"}
