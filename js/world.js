@@ -1,4 +1,4 @@
-import { TILE } from './constants.js?v=20260525-r95-4';
+import { TILE } from './constants.js?v=20260525-r95-5';
 
 const SOLID = new Set([0, 1, 6, 7, 8]);
 const SOLID_BOAT = new Set([2, 3, 4, 5, 6, 7, 8]);

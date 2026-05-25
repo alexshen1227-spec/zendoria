@@ -26,3 +26,18 @@ Several environment sheets are 1–2 MB each because their source images are hug
 ### 5. Settings priority comment near `_applySaveData`
 `_applySaveData` clobbers the dedicated `zendoria-settings-v1` key with the embedded `save.settings` block whenever a save loads, then re-persists. By design (saves carry their own accessibility settings) but worth a 2-line code comment to prevent future confusion. R10-trivial.
 
+### 6. Extend pixel-font CHARSET (the "right" fix vs R9.5's scrub)
+The R9.5 polish pass scrubbed ~50 broken-glyph instances (apostrophes, em-dashes, parens, `+`, `%`, `→`, `·`, square brackets, double-hyphens) by rewriting strings to use only CHARSET-safe characters (`A-Z 0-9 :.,!?-/ space`). The structural fix is to extend the pixel font atlas + the `CHARSET` constant in `js/pixelText.js` to add the missing glyphs. That would let future writing use natural English (`The Tidewarden's cloak`, `+15 XP`, `[ENTER]`, etc.) without the scrub overhead. Costs: drawing 5-10 new glyphs in `assets/ui/fonts/pixel-font.png` + extending the CHARSET string + the width metric table.
+
+### 7. Delete dead `_drawCheckpointList` function
+`js/game.js:8841-8893` defines `_drawCheckpointList` (50 LOC of canvas-side checkpoint menu rendering). Audit confirmed it's never called — the death screen + checkpoint reload list are entirely DOM-rendered now (`index.html` death-overlay + handlers at `9149`). The canvas `_drawDeathScreen` (line 8654) is an empty stub. R10 can safely delete `_drawCheckpointList` if no plans to revive a canvas-side fallback. R9.5 didn't delete it because the brief said don't-delete-files (the rule is about deleted-file noise, but dead function deletion is still a small risk).
+
+### 8. Skill tree honors `largeText` accessibility setting
+`_drawSkillTree` and `_drawSkillCell` always use `scale=1` for all text. Other surfaces (HUD, toasts) honor `settings.largeText` with `scale=1.5` or `scale=2`. Players who enable Large Text for accessibility get a fully-shrunken skill tree. At 256×224, a full 2x might not fit; consider a 1.5x scale with a tighter column layout, or surface a dedicated "large skill text" mode.
+
+### 9. Skill tree description-panel vs footer 2px buffer
+Current layout: skill columns end at y=166, description panel y=170-208, footer hints at y=210. Only 2px between panel bottom border and footer text. Works today because `_wrapPixelText(def.desc, ...).slice(0, 2)` caps wrapped lines at 2 — but if any future skill description grows, or if a 3rd line slips past the slice, it clips into the footer. Shrink `colsH` from 126 to 120 (or move panel up) to get an 8px safety gap.
+
+### 10. Harness — capture credits scroll mid-roll
+`scripts/harness/playtest.js` presses Space then waits 2000ms before screenshotting credits. By that time the credits scroll has either ended (returns to title) or is mid-roll. Currently screenshot 21 captures the title splash, not credits. Either capture at ~500ms (mid-scroll) or add an explicit credits-rendered assertion before screenshot.
+

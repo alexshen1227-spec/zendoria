@@ -1,19 +1,19 @@
-import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r95-4';
-import { Input } from './input.js?v=20260525-r95-4';
-import { Player } from './player.js?v=20260525-r95-4';
-import { Camera } from './camera.js?v=20260525-r95-4';
-import { World } from './world.js?v=20260525-r95-4';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r95-4';
-import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r95-4';
-import { Boat } from './boat.js?v=20260525-r95-4';
-import { Tombstone } from './tombstone.js?v=20260525-r95-4';
-import { Portal } from './portal.js?v=20260525-r95-4';
-import { TreasureChest } from './treasureChest.js?v=20260525-r95-4';
-import { Pillar } from './pillar.js?v=20260525-r95-4';
-import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r95-4';
-import { AetherFont } from './aetherFont.js?v=20260525-r95-4';
-import { Mnemoforge } from './mnemoforge.js?v=20260525-r95-4';
-import { ListeningTile } from './listeningTile.js?v=20260525-r95-4';
+import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r95-5';
+import { Input } from './input.js?v=20260525-r95-5';
+import { Player } from './player.js?v=20260525-r95-5';
+import { Camera } from './camera.js?v=20260525-r95-5';
+import { World } from './world.js?v=20260525-r95-5';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r95-5';
+import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r95-5';
+import { Boat } from './boat.js?v=20260525-r95-5';
+import { Tombstone } from './tombstone.js?v=20260525-r95-5';
+import { Portal } from './portal.js?v=20260525-r95-5';
+import { TreasureChest } from './treasureChest.js?v=20260525-r95-5';
+import { Pillar } from './pillar.js?v=20260525-r95-5';
+import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r95-5';
+import { AetherFont } from './aetherFont.js?v=20260525-r95-5';
+import { Mnemoforge } from './mnemoforge.js?v=20260525-r95-5';
+import { ListeningTile } from './listeningTile.js?v=20260525-r95-5';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -21,7 +21,7 @@ import {
     SKILL_COLUMNS,
     xpToNextLevel,
     PLAYER_WEAPONS,
-} from './player.js?v=20260525-r95-4';
+} from './player.js?v=20260525-r95-5';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
@@ -6412,7 +6412,7 @@ export class Game {
         if (stoneTotal > 0) {
             const stoneRead = this._getLoreReadCount();
             const realmTag = (this.world?.realmLabel || '').toUpperCase();
-            const sub = `STONES READ ${stoneRead}/${stoneTotal}` + (realmTag ? ` [${realmTag}]` : '');
+            const sub = `STONES READ ${stoneRead}/${stoneTotal}` + (realmTag ? ` IN ${realmTag}` : '');
             const sw = font.measure(sub, 1);
             const sx = Math.round((NATIVE_WIDTH - sw) / 2);
             const sy = y + 22;
@@ -8801,7 +8801,7 @@ export class Game {
             }
 
             // Page indicator + skip hint at the bottom.
-            const skip = '[ENTER] CONTINUE';
+            const skip = 'ENTER  CONTINUE';
             const sw = font.measure(skip, 1);
             font.draw(ctx, skip, Math.round((NATIVE_WIDTH - sw) / 2), NATIVE_HEIGHT - 18, { color: '#7fe5ff' });
             const pageIndicator = `${this.endingPage + 1} / ${pages.length}`;
@@ -8821,9 +8821,16 @@ export class Game {
                 if (y < -8 || y > NATIVE_HEIGHT + 4) continue;
                 const w = font.measure(line, 1);
                 const x = Math.round((NATIVE_WIDTH - w) / 2);
-                const color = line.startsWith('—') || line === 'ZENDORIA' || line === 'ROUND 4: AETHER & ENDGAME' || line.startsWith('THANK')
-                    ? '#ffe78a'
-                    : '#dffaff';
+                // Highlighted credits lines (gold). Two of these were renamed
+                // during the R9.5 charset scrub (em-dashes + ampersand removed),
+                // so this list has to be kept in sync with _endingCreditsLines.
+                const isHighlight = (
+                    line === 'ZENDORIA' ||
+                    line === 'ROUND 4: AETHER AND ENDGAME' ||
+                    line === 'A 3-AI AUTONOMOUS BUILD' ||
+                    line.startsWith('THANK')
+                );
+                const color = isHighlight ? '#ffe78a' : '#dffaff';
                 font.draw(ctx, line, x, y, { color });
             }
             // If everything has scrolled off the top, hold the final card.
@@ -8831,7 +8838,7 @@ export class Game {
                 const card = 'THANK YOU FOR PLAYING';
                 const cw = font.measure(card, 1);
                 font.draw(ctx, card, Math.round((NATIVE_WIDTH - cw) / 2), Math.round(NATIVE_HEIGHT / 2 - 6), { color: '#ffe78a' });
-                const hint = '[ENTER] RETURN TO TITLE';
+                const hint = 'ENTER  RETURN TO TITLE';
                 const hw = font.measure(hint, 1);
                 font.draw(ctx, hint, Math.round((NATIVE_WIDTH - hw) / 2), Math.round(NATIVE_HEIGHT / 2 + 12), { color: '#7fe5ff' });
             }
