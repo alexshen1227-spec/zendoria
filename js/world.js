@@ -226,6 +226,17 @@ export class World {
               body: 'OLD JEZA SALTED HER NETS HERE FOR FORTY YEARS. THE FOG STILL TASTES LIKE HER COOKING.' },
             { id: 'lore-driftmere-20', x: 56 * TILE + 8, y: 67 * TILE + 14, title: 'SHELL CIRCLE STONE',
               body: 'CHILDREN BURY SECRETS HERE UNDER COCKLESHELLS. THE ISLE KEEPS THEM. THE ISLE NEVER TELLS.' },
+            // Round 10 — Architect cycle 4. THE NAMING ECHOES. Lirien
+            // biography across realms. R8 named her in Submerged; R10
+            // cycle 2 gave her a response stele in Warden Hall; cycle 4
+            // tells where she came from. This Driftmere stone establishes
+            // origin: she washed up on this island as a child, was sent
+            // to the Masters by the keepers. Compounds with the existing
+            // canon (Fourth Master = Tidewarden was the one who received
+            // her). Quiet west-shore placement — the foam stones are not
+            // monuments, they are footnotes.
+            { id: 'lore-driftmere-21', x: 14 * TILE + 8, y: 50 * TILE + 14, title: 'CHILD OF FOAM STONE',
+              body: 'A CHILD WAS FOUND IN THE FOAM HERE. THE KEEPERS SENT HER SOUTH. THE FOURTH MASTER MET HER AT THE TIDE GATE. THIS WAS LONG BEFORE NAMES.' },
         ];
 
         this.shrineSpawns = [
@@ -916,6 +927,16 @@ export class World {
               body: 'TAMAS KEEPS THE COUNT. HE BURNS WHAT NEEDS BURNING. THE PLAIN REMEMBERS WHO HE LOST.' },
             { id: 'lore-frontier-30', x: 60 * TILE + 8, y: 110 * TILE + 14, title: 'DUSTSTEPPE WAYSTONE',
               body: 'STARLIGHT PILGRIMS WALKED THIS LINE BEFORE THE WORLD HAD A NAME FOR IT. THEIR FEET STILL ECHO ON STILL NIGHTS.' },
+            // Round 10 — Architect cycle 4. THE NAMING ECHOES (Frontier
+            // half). Compounds with lore-frontier-28 (PILGRIMS THIRD
+            // STONE) which states the Fifth was "never born" — pilgrims
+            // were wrong. She walked here. She would not speak. This
+            // stone is the player's discovery that the pilgrims missed
+            // the Fifth not because she was absent but because she had
+            // chosen the silence the Masters would never teach her.
+            // Lore loop closure across Pit + Lighthouse + Architect.
+            { id: 'lore-frontier-31', x: 74 * TILE + 8, y: 36 * TILE + 14, title: 'QUIET STUDENT STONE',
+              body: 'ONE OF THEM WALKED THE DUSTSTEPPE ALONE. SHE WOULD NOT SPEAK FOR A YEAR. THE WIND TAUGHT HER WHAT THE MASTERS COULD NOT. THE QUIET WAS HERS BEFORE IT WAS HERS BY NAME.' },
             { id: 'lore-frontier-31', x: 92 * TILE + 8, y: 116 * TILE + 14, title: 'ROADEND BENCH STONE',
               body: 'A GOOD PLACE TO SIT. IF YOU GOT THIS FAR, YOU EARNED IT. WATCH THE STEPPE BREATHE. GO BACK WHEN YOU ARE READY.' },
         ];
