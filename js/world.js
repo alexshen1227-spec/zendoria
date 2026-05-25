@@ -1767,6 +1767,32 @@ export class World {
             // who fell.
             { id: 'lore-submerged-19', x: 24 * TILE + 8, y: 62 * TILE + 14, title: 'LIRIEN STELE',
               body: 'I HAVE A NAME NOW. IT WAS GIVEN LATE. THE FOURTH GAVE IT FIRST. SHE FELL BY YOUR HAND. I AM NOT ANGRY. SHE WAS TIRED. SHE TAUGHT YOU TO LISTEN. THANK YOU FOR THE QUIET.' },
+            // Round 10 — Architect cycle 6. THE BONE MASK STONE. Codex
+            // placed two Shroud Wisps in Warden Hall at (24, 61) and
+            // (28, 60) — explicitly Lirien/Shroud-Hours-coded enemies
+            // ("students who came to learn the quiet"). Codex also placed
+            // the Echo Shardfang chest at (28, 62), beside the Lirien
+            // Stele. This stone completes the row-62 ritual ground:
+            //
+            //   (14, 62) BONE MASK STONE — the wisp students
+            //   (18, 62) memorial shrine — the Tidewarden's memorial
+            //   (24, 62) LIRIEN STELE   — Lirien's response
+            //   (28, 62) Echo Shardfang chest — the player's reward
+            //
+            // Reading west-to-east: failed students → fallen Master →
+            // never-seated Master → returning blade. Four monuments to
+            // four ways the cycle of Mastership ended for those who
+            // entered the lesson.
+            //
+            // Lore body is Lirien's third voice in the game — calm,
+            // compassionate, naming what the wisps are without judgment.
+            // Compounds cleanly with Codex's enemy mythology hook:
+            // "small Lirien/Shroud-Hours enemy" — these are her unfinished
+            // students. The gold beads in the wisp art (Codex c1 log:
+            // "warm gold memory beads") are what they still hold of who
+            // they were.
+            { id: 'lore-submerged-20', x: 14 * TILE + 8, y: 62 * TILE + 14, title: 'BONE MASK STONE',
+              body: 'THE WISPS WERE STUDENTS ONCE. THEY CAME TO LEARN THE QUIET. SOME LEARNED IT AND LEFT WITH IT. SOME BECAME IT. THE GOLD BEADS ARE WHAT THEY STILL REMEMBER.' },
         ];
 
         // Round 8 — Lighthouse Turn 1. Three listening tiles inside the

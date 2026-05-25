@@ -1,9 +1,9 @@
 import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r10-antigravity';
 import { Input } from './input.js?v=20260525-r10-antigravity';
-import { Player } from './player.js?v=20260525-r10-antigravity';
+import { Player } from './player.js?v=20260525-r10-codex-echo';
 import { Camera } from './camera.js?v=20260525-r10-antigravity';
-import { World } from './world.js?v=20260525-r10-c4-echoes';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r10-antigravity';
+import { World } from './world.js?v=20260525-r10-c6-bonemask';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r10-codex-echo';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r10-antigravity';
 import { Boat } from './boat.js?v=20260525-r10-antigravity';
 import { Tombstone } from './tombstone.js?v=20260525-r10-antigravity';
@@ -21,7 +21,8 @@ import {
     SKILL_COLUMNS,
     xpToNextLevel,
     PLAYER_WEAPONS,
-} from './player.js?v=20260525-r10-antigravity';
+    PLAYER_WEAPON_UPGRADES,
+} from './player.js?v=20260525-r10-codex-echo';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
@@ -1487,6 +1488,7 @@ export class Game {
             this.world.amberwakeSpearChestSpawn,
             this.world.aetherStaffChestSpawn,
             this.world.voidGreatswordChestSpawn,
+            this.world.echoShardfangChestSpawn,
         ];
         for (const def of weaponChestDefs) {
             if (!def) continue;
@@ -3424,9 +3426,12 @@ export class Game {
     _activateWeaponChest(chest) {
         if (!chest || chest.opened || !chest.payload) return;
         const weaponId = chest.payload;
-        const def = PLAYER_WEAPONS[weaponId];
+        const isUpgrade = !!PLAYER_WEAPON_UPGRADES[weaponId];
+        const def = PLAYER_WEAPONS[weaponId] || PLAYER_WEAPON_UPGRADES[weaponId];
         if (!def) return;
-        const wasNew = this.player.grantWeapon(weaponId, { select: true });
+        const wasNew = isUpgrade
+            ? this.player.grantWeaponUpgrade(weaponId, { select: true })
+            : this.player.grantWeapon(weaponId, { select: true });
         chest.setOpened(true);
         if (!this.weaponChestsOpened) this.weaponChestsOpened = {};
         this.weaponChestsOpened[chest.id] = true;
