@@ -1,4 +1,4 @@
-import { DIR } from './constants.js?v=20260525-r95-2';
+import { DIR } from './constants.js?v=20260525-r95-3';
 
 let NEXT_ENEMY_ID = 1;
 

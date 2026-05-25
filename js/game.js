@@ -1,19 +1,19 @@
-import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r95-2';
-import { Input } from './input.js?v=20260525-r95-2';
-import { Player } from './player.js?v=20260525-r95-2';
-import { Camera } from './camera.js?v=20260525-r95-2';
-import { World } from './world.js?v=20260525-r95-2';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r95-2';
-import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r95-2';
-import { Boat } from './boat.js?v=20260525-r95-2';
-import { Tombstone } from './tombstone.js?v=20260525-r95-2';
-import { Portal } from './portal.js?v=20260525-r95-2';
-import { TreasureChest } from './treasureChest.js?v=20260525-r95-2';
-import { Pillar } from './pillar.js?v=20260525-r95-2';
-import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r95-2';
-import { AetherFont } from './aetherFont.js?v=20260525-r95-2';
-import { Mnemoforge } from './mnemoforge.js?v=20260525-r95-2';
-import { ListeningTile } from './listeningTile.js?v=20260525-r95-2';
+import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r95-3';
+import { Input } from './input.js?v=20260525-r95-3';
+import { Player } from './player.js?v=20260525-r95-3';
+import { Camera } from './camera.js?v=20260525-r95-3';
+import { World } from './world.js?v=20260525-r95-3';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r95-3';
+import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r95-3';
+import { Boat } from './boat.js?v=20260525-r95-3';
+import { Tombstone } from './tombstone.js?v=20260525-r95-3';
+import { Portal } from './portal.js?v=20260525-r95-3';
+import { TreasureChest } from './treasureChest.js?v=20260525-r95-3';
+import { Pillar } from './pillar.js?v=20260525-r95-3';
+import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r95-3';
+import { AetherFont } from './aetherFont.js?v=20260525-r95-3';
+import { Mnemoforge } from './mnemoforge.js?v=20260525-r95-3';
+import { ListeningTile } from './listeningTile.js?v=20260525-r95-3';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -21,7 +21,7 @@ import {
     SKILL_COLUMNS,
     xpToNextLevel,
     PLAYER_WEAPONS,
-} from './player.js?v=20260525-r95-2';
+} from './player.js?v=20260525-r95-3';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
@@ -494,12 +494,12 @@ export class Game {
                         chest.setOpened(true);
                     }
                 }
-                this.toast = 'ROUND 5 WEAPONS GRANTED · 1-4 TO SWITCH';
+                this.toast = 'ROUND 5 WEAPONS GRANTED, 1-4 TO SWITCH';
                 this.toastTimer = 2.8;
             },
             grantMap: () => {
                 this.hasMap = true;
-                this.toast = 'WORLD MAP GRANTED · M TO OPEN';
+                this.toast = 'WORLD MAP GRANTED, M TO OPEN';
                 this.toastTimer = 1.8;
             },
             defeatSandworm: () => {
@@ -2742,7 +2742,7 @@ export class Game {
         this.boat.ridden = true;
         this.player.x = this.boat.x - 2;
         this.player.y = this.boat.y - 21;
-        this.toast = 'BOARDED THE ROWBOAT · E TO DISMOUNT';
+        this.toast = 'BOARDED THE ROWBOAT, E TO DISMOUNT';
         this.toastTimer = 2.2;
         this._playBeep(620, 0.08, 'triangle', 0.12);
         this._refreshEntityColliders();
@@ -2916,7 +2916,7 @@ export class Game {
             this.boat.ridden = false;
             this._refreshEntityColliders();
         }
-        this.toast = 'ROWBOAT UNLOCKED · E BY THE BOAT TO RIDE';
+        this.toast = 'ROWBOAT UNLOCKED, E BY THE BOAT TO RIDE';
         this.toastTimer = 3.2;
         this._playBeep(880, 0.14, 'triangle', 0.18);
         this._playBeep(1180, 0.2, 'sine', 0.12);
@@ -3337,7 +3337,7 @@ export class Game {
             if (npc.cooldown > 0) return;
             this.player.grantShrineBuff(effect.buffId, effect.duration);
             npc.setCooldown(effect.cooldown);
-            this.toast = `${effect.buffName || effect.buffId.toUpperCase()} · ${effect.duration}S`;
+            this.toast = `${effect.buffName || effect.buffId.toUpperCase()}, ${effect.duration}S`;
             this.toastTimer = 2.2;
             this._playBeep(840, 0.1, 'triangle', 0.14);
             this._playBeep(1120, 0.14, 'sine', 0.1);
@@ -3571,14 +3571,14 @@ export class Game {
     _activateShrine(shrine) {
         if (!shrine.ready) {
             const secs = Math.ceil(shrine.cooldown);
-            this.toast = `SHRINE RECHARGING · ${secs}S`;
+            this.toast = `SHRINE RECHARGING, ${secs}S`;
             this.toastTimer = 1.6;
             this._playBeep(280, 0.1, 'square', 0.08);
             return;
         }
         if (!shrine.activate()) return;
         this.player.grantShrineBuff(shrine.buffId, shrine.duration);
-        this.toast = `${shrine.buff} · ${shrine.duration}S`;
+        this.toast = `${shrine.buff}, ${shrine.duration}S`;
         this.toastTimer = 2.2;
         this._playBeep(840, 0.1, 'triangle', 0.14);
         this._playBeep(1120, 0.14, 'sine', 0.1);
@@ -3604,7 +3604,7 @@ export class Game {
     _activateAetherFont(font) {
         if (!font.ready) {
             const secs = Math.ceil(font.cooldown);
-            this.toast = `AETHER FONT DORMANT · ${secs}S`;
+            this.toast = `AETHER FONT DORMANT, ${secs}S`;
             this.toastTimer = 1.6;
             this._playBeep(240, 0.1, 'square', 0.08);
             return;
@@ -3644,7 +3644,7 @@ export class Game {
         const parts = ['TIDAL SURGE'];
         if (healed > 0) parts.push(`+${healed} HP`);
         if (hits > 0) parts.push(`${hits} STRUCK`);
-        this.toast = parts.join(' · ');
+        this.toast = parts.join(', ');
         this.toastTimer = 2.2;
         this.screenShake = Math.max(this.screenShake, 0.75);
         this.hitStopTimer = Math.max(this.hitStopTimer, 0.04);
@@ -3707,13 +3707,13 @@ export class Game {
     _activateMnemoforge(altar) {
         const invested = Object.values(this.player.skills).reduce((a, b) => a + (Number(b) || 0), 0);
         if (!this.hasLevelUpAbility) {
-            this.toast = 'THE SLAB IS QUIET · NO MEMORIES TO MELT';
+            this.toast = 'THE SLAB IS QUIET, NO MEMORIES TO MELT';
             this.toastTimer = 2.0;
             this._playBeep(280, 0.1, 'square', 0.06);
             return;
         }
         if (invested <= 0) {
-            this.toast = 'MNEMOFORGE · NOTHING TO UNWEAVE';
+            this.toast = 'MNEMOFORGE, NOTHING TO UNWEAVE';
             this.toastTimer = 1.8;
             this._playBeep(280, 0.1, 'square', 0.06);
             return;
@@ -3747,7 +3747,7 @@ export class Game {
         if (firstUse) costLabel = 'FREE';
         else if (taxedPoint > 0) costLabel = `-${taxedPoint} RANK TAX`;
         else costLabel = `-${taxedXp} XP`;
-        this.toast = `MNEMOFORGE · ${refunded} RANKS RETURNED · ${costLabel}`;
+        this.toast = `MNEMOFORGE, ${refunded} RANKS RETURNED, ${costLabel}`;
         this.toastTimer = 2.6;
         this.screenShake = Math.max(this.screenShake, 0.45);
         this.hitStopTimer = Math.max(this.hitStopTimer, 0.03);
@@ -4356,7 +4356,7 @@ export class Game {
         this._saveGame();
         this._playBeep(960, 0.14, 'triangle', 0.18);
         this._playBeep(1280, 0.2, 'sine', 0.12);
-        this.toast = `CHECKPOINT SAVED · ${checkpoint.label.toUpperCase()}`;
+        this.toast = `CHECKPOINT SAVED, ${checkpoint.label.toUpperCase()}`;
         this.toastTimer = 2.8;
         // Heal wave — radial burst of warm particles around the tombstone,
         // plus a soft yellow ring expanding from it. Reads as "sacred ground
@@ -5131,7 +5131,7 @@ export class Game {
             });
             if (result.stageChanged) {
                 this.toast = result.destroyed
-                    ? `PILLAR SHATTERED · ${this._pillarsRemaining()} LEFT`
+                    ? `PILLAR SHATTERED, ${this._pillarsRemaining()} LEFT`
                     : 'PILLAR CRACKED';
                 this.toastTimer = 1.8;
                 this._playBeep(result.destroyed ? 720 : 520, 0.12, 'triangle', 0.14);
@@ -6268,11 +6268,11 @@ export class Game {
             if (this._playerNearElara()) {
                 this._drawInteractPrompt(ctx, 'E: TALK TO ELARA');
             } else if (this._playerNearTombstone()) {
-                this._drawInteractPrompt(ctx, 'E: SAVE · RESTORE HP');
+                this._drawInteractPrompt(ctx, 'E: SAVE, RESTORE HP');
             } else if (this._playerNearBoatman()) {
                 const label = this.bossDefeated.sandworm
                     ? 'E: TALK TO BOATMAN'
-                    : 'E: TALK · DEFEAT SANDWORM FIRST';
+                    : 'E: TALK, DEFEAT SANDWORM FIRST';
                 this._drawInteractPrompt(ctx, label);
             } else if (nearbyNpc) {
                 this._drawInteractPrompt(ctx, this._npcInteractLabel(nearbyNpc));
@@ -6329,17 +6329,17 @@ export class Game {
             const shrine = this._getNearbyShrine();
             const nearFont = this._getNearbyAetherFont();
             if (shrine) {
-                const label = shrine.ready ? shrine.prompt : `${shrine.label} · ${Math.ceil(shrine.cooldown)}S`;
+                const label = shrine.ready ? shrine.prompt : `${shrine.label}, ${Math.ceil(shrine.cooldown)}S`;
                 this._drawInteractPrompt(ctx, label);
             } else if (nearFont) {
                 const label = nearFont.ready
                     ? nearFont.prompt
-                    : `AETHER FONT · ${Math.ceil(nearFont.cooldown)}S`;
+                    : `AETHER FONT, ${Math.ceil(nearFont.cooldown)}S`;
                 this._drawInteractPrompt(ctx, label);
             } else {
                 const altar = this._getNearbyMnemoforge();
                 if (altar) {
-                    const label = altar.used ? 'E: RE-TEMPER · -20% NEXT-LEVEL XP' : altar.prompt;
+                    const label = altar.used ? 'E: RE-TEMPER, -20% NEXT-LEVEL XP' : altar.prompt;
                     this._drawInteractPrompt(ctx, label);
                 } else {
                     const stone = this._getNearbyLoreStone();
@@ -7569,8 +7569,13 @@ export class Game {
         const pulse = Math.sin(this.gameTime * 5.2) * 0.5 + 0.5;
         // Round 6 — text was `K  /${pts} POINTS` which read visually as
         // "K slash 35 POINTS". Replaced the slash separator with a centered
-        // dot so it reads "K · 35 POINTS" (still keeps K as the hotkey hint).
-        const text = pts > 1 ? `K  ${pts} POINTS` : 'K  NEW SKILL POINT';
+        // dot so it reads "K, 35 POINTS" (still keeps K as the hotkey hint).
+        // R9.5 — singular form was "K  NEW SKILL POINT" (18 chars wide),
+        // which made the beacon end at native x=132 and overlap the right
+        // HUD panel starting at x=116. The first 1-2 letters of the right
+        // panel's "ESC MENU" + "M MAP" rows were covered, producing "FSC"
+        // and "MAP" misreads. Shortened to "K  SKILL POINT" (14 chars).
+        const text = pts > 1 ? `K  ${pts} POINTS` : 'K  SKILL POINT';
         const textW = font.measure(text, 1);
         const w = textW + 12;
         const h = 12;
@@ -8614,12 +8619,12 @@ export class Game {
         font.draw(ctx, title, Math.round((NATIVE_WIDTH - tw) / 2), 8, { color: '#ffe78a' });
 
         const subtitle = worldMode
-            ? `WORLD MAP · ${this.world.realmLabel}`
-            : `RELATIVE MAP · ${biomeInfo.label}`;
+            ? `WORLD MAP, ${this.world.realmLabel}`
+            : `RELATIVE MAP, ${biomeInfo.label}`;
         const sw = font.measure(subtitle, 1);
         font.draw(ctx, subtitle, Math.round((NATIVE_WIDTH - sw) / 2), 18, { color: biomeInfo.accent || '#dff6ff' });
 
-        const foot = worldMode ? 'M: RELATIVE VIEW · ENTER: CLOSE' : 'M: WORLD VIEW · ENTER: CLOSE';
+        const foot = worldMode ? 'M: RELATIVE VIEW, ENTER: CLOSE' : 'M: WORLD VIEW, ENTER: CLOSE';
         if (Math.floor(this.gameTime * 3) % 2) {
             const fw = font.measure(foot, 1);
             font.draw(ctx, foot, Math.round((NATIVE_WIDTH - fw) / 2), NATIVE_HEIGHT - 12, { color: '#ffe78a' });
@@ -8876,7 +8881,7 @@ export class Game {
             yCursor += 14;
         });
 
-        const foot = 'UP/DOWN TO PICK · ENTER LOADS · ESC BACK';
+        const foot = 'UP/DOWN TO PICK, ENTER LOADS, ESC BACK';
         const fw = font.measure(foot, 1);
         font.draw(ctx, foot, panelX + Math.round((panelW - fw) / 2), panelY + panelH - 12, { color: '#ffe78a' });
     }
@@ -9283,7 +9288,7 @@ export class Game {
             this.player.invulnTimer = Math.max(this.player.invulnTimer, 2.5);
             this._saveGame();
             this._enterGameplay();
-            this.toast = `RELOADED · ${payload.label.toUpperCase()} · BRIEF INVULNERABILITY`;
+            this.toast = `RELOADED, ${payload.label.toUpperCase()}, BRIEF INVULNERABILITY`;
             this.toastTimer = 3.0;
             return;
         }

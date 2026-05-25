@@ -1,5 +1,5 @@
-import { loadGameAssets } from './assets.js?v=20260525-r95-2';
-import { Game } from './game.js?v=20260525-r95-2';
+import { loadGameAssets } from './assets.js?v=20260525-r95-3';
+import { Game } from './game.js?v=20260525-r95-3';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {
