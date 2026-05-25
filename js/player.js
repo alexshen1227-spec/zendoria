@@ -1,4 +1,4 @@
-import { DIR, PLAYER_FRAME_H, PLAYER_FRAME_W, PLAYER_SPEED } from './constants.js?v=20260525-polish-marathon';
+import { DIR, PLAYER_FRAME_H, PLAYER_FRAME_W, PLAYER_SPEED } from './constants.js?v=20260525-r95-1';
 
 export const MAX_PLAYER_LEVEL = 25;
 

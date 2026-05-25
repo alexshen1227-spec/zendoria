@@ -1,19 +1,19 @@
-import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-polish-marathon';
-import { Input } from './input.js?v=20260525-polish-marathon';
-import { Player } from './player.js?v=20260525-polish-marathon';
-import { Camera } from './camera.js?v=20260525-polish-marathon';
-import { World } from './world.js?v=20260525-polish-marathon';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-polish-marathon';
-import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-polish-marathon';
-import { Boat } from './boat.js?v=20260525-polish-marathon';
-import { Tombstone } from './tombstone.js?v=20260525-polish-marathon';
-import { Portal } from './portal.js?v=20260525-polish-marathon';
-import { TreasureChest } from './treasureChest.js?v=20260525-polish-marathon';
-import { Pillar } from './pillar.js?v=20260525-polish-marathon';
-import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-polish-marathon';
-import { AetherFont } from './aetherFont.js?v=20260525-polish-marathon';
-import { Mnemoforge } from './mnemoforge.js?v=20260525-polish-marathon';
-import { ListeningTile } from './listeningTile.js?v=20260525-polish-marathon';
+import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r95-1';
+import { Input } from './input.js?v=20260525-r95-1';
+import { Player } from './player.js?v=20260525-r95-1';
+import { Camera } from './camera.js?v=20260525-r95-1';
+import { World } from './world.js?v=20260525-r95-1';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r95-1';
+import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r95-1';
+import { Boat } from './boat.js?v=20260525-r95-1';
+import { Tombstone } from './tombstone.js?v=20260525-r95-1';
+import { Portal } from './portal.js?v=20260525-r95-1';
+import { TreasureChest } from './treasureChest.js?v=20260525-r95-1';
+import { Pillar } from './pillar.js?v=20260525-r95-1';
+import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r95-1';
+import { AetherFont } from './aetherFont.js?v=20260525-r95-1';
+import { Mnemoforge } from './mnemoforge.js?v=20260525-r95-1';
+import { ListeningTile } from './listeningTile.js?v=20260525-r95-1';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -21,7 +21,7 @@ import {
     SKILL_COLUMNS,
     xpToNextLevel,
     PLAYER_WEAPONS,
-} from './player.js?v=20260525-polish-marathon';
+} from './player.js?v=20260525-r95-1';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
@@ -4673,8 +4673,13 @@ export class Game {
                 const col = starColors[s.group] || '#fff';
                 const aura = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 6);
                 aura.addColorStop(0, col);
-                aura.addColorStop(0.6, col.replace(/[\d.]+\)$/, '0.3)').replace('#', 'rgba(255,255,255,'));
-                aura.addColorStop(1, 'rgba(0,0,0,0)');
+                // Soft white inner falloff. The previous form chained
+                // .replace() with a regex expecting an rgba string but
+                // col is hex (#ffe2a0), producing the malformed
+                // 'rgba(255,255,255,ffe2a0' that crashed addColorStop
+                // every Constellation frame.
+                aura.addColorStop(0.6, 'rgba(255, 255, 255, 0.3)');
+                aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
                 ctx.fillStyle = col;
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
