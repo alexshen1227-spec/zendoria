@@ -17,5 +17,6 @@
 - Updated `scripts/harness/playtest.js` output naming scheme to use `round10-{HH}` structure.
 - Bumped cache-busting version tags from `20260525-r95-6` to `20260525-r10-antigravity` across `index.html`, `js/main.js`, `js/assets.js`, `js/camera.js`, `js/enemy.js`, `js/player.js`, and `js/world.js`.
 - Executed local Playwright playtest regression sweep (`node scripts/harness/playtest.js`), completing end-to-end to credits with zero errors.
-- Verified output screenshots and logs in `production/playtests/round10-08/`.
+- Extended the playtest harness to verify and capture a screenshot of the new R10 Lirien Stele (`lore-submerged-19`) post-Tidewarden defeat.
+- Verified output screenshots and logs in `production/playtests/round10-08/`, including the new `19b_lirien_stele_read.png`.
 - Committed and pushed all changes directly to main.

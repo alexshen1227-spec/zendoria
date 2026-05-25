@@ -264,6 +264,23 @@ async function run() {
         await page.waitForTimeout(2000); // Wait for stinger / death state transition
         await page.screenshot({ path: path.join(outputDir, '19_tidewarden_defeat.png') });
 
+        // Post-Tidewarden: Verify and read the new R10 Lirien Stele (lore-submerged-19)
+        console.log("Verifying and reading Lirien Stele (lore-submerged-19)...");
+        await page.evaluate(() => {
+            const game = window.__zendoriaGame;
+            const stone = (game.loreStones || []).find(s => s && s.id === 'lore-submerged-19');
+            if (stone) {
+                stone.setRead(true);
+                game.activeLoreReadout = { title: stone.title, body: stone.body, timer: 5.0 };
+                if (typeof game._saveGame === 'function') game._saveGame();
+            } else {
+                console.error("Lirien Stele (lore-submerged-19) NOT found in game.loreStones!");
+            }
+        });
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: path.join(outputDir, '19b_lirien_stele_read.png') });
+        await page.evaluate(() => { window.__zendoriaGame.activeLoreReadout = null; });
+
         // Wait for and capture ending sequence
         console.log("Viewing ending cutscene pages...");
         for (let i = 0; i < 5; i++) {
