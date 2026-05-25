@@ -1154,9 +1154,16 @@ export class TankEnemy extends Enemy {
 
     takeHit(direction, damage = 1, opts = {}) {
         if (!this.isTargetable()) return false;
-        // Roll block chance unless mid-swing
+        // Roll block chance unless mid-swing. Block applies on top of normal
+        // resists, not instead of them, so any future magic/physical resists
+        // on a tank still scale the damage correctly.
         if (this.aoeWindup <= 0 && this.aoeSwingTimer <= 0 && Math.random() < this.config.blockChance) {
-            const reduced = Math.max(0, Math.round(damage * (1 - this.config.blockReduction)));
+            const damageType = opts.damageType || 'physical';
+            const resist = damageType === 'magic'
+                ? (this.config.magicResist || 0)
+                : (this.config.physicalResist || 0);
+            const afterResist = damage * (1 - clamp(resist, 0, 0.85));
+            const reduced = Math.max(0, Math.round(afterResist * (1 - this.config.blockReduction)));
             this.blockTimer = this.blockTotal;
             this.flashTimer = 0.12;
             // Light knockback even on block

@@ -1643,6 +1643,13 @@ export class Game {
             // player can't cheese the fight by hopping realms.
             this._spawnSandwormBoss();
         }
+        // If we just left the realm where the sandworm fight was happening,
+        // clear the fighting/preparing state so healingBlocked unsticks. The
+        // re-entry path above will re-arm the fight if needed.
+        if (this.currentRealmId !== 'frontier'
+            && (this.bossState === 'fighting' || this.bossState === 'preparing')) {
+            this.bossState = 'none';
+        }
 
         // Submerged realm: spawn the Tidewarden boss in the Warden Hall.
         // Skip if the boss is already defeated (save state).
@@ -5034,12 +5041,14 @@ export class Game {
                 this._swordSlashPoolIndex = 0;
                 for (let i = 0; i < 4; i++) {
                     const clip = this.swordSlashSound.cloneNode(true);
-                    clip.volume = this.swordSlashSound.volume;
                     this._swordSlashPool.push(clip);
                 }
             }
             const clip = this._swordSlashPool[this._swordSlashPoolIndex];
             this._swordSlashPoolIndex = (this._swordSlashPoolIndex + 1) % this._swordSlashPool.length;
+            // Sync the pooled clip's volume to the live source so settings
+            // changes propagate (was previously frozen at first-pool-build).
+            try { clip.volume = this.swordSlashSound.volume; } catch (_) {}
             try { clip.currentTime = 0; } catch (_) { /* ignore */ }
             const p = clip.play();
             if (p && p.catch) p.catch(() => {});

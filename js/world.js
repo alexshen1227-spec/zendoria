@@ -2847,6 +2847,14 @@ export class World {
             }
         }
 
+        // Fall back to the player spawn rather than the (still colliding)
+        // seed. Returning the seed lets enemies spawn inside walls — caller
+        // expects an OPEN position. playerSpawn is the most reliable open
+        // tile in the realm.
+        if (this.playerSpawn && typeof this.playerSpawn.x === 'number'
+            && !this.collides(this.playerSpawn.x + hitboxOffsetX, this.playerSpawn.y + hitboxOffsetY, hitboxW, hitboxH)) {
+            return { x: this.playerSpawn.x, y: this.playerSpawn.y };
+        }
         return { x: entityX, y: entityY };
     }
 
@@ -3099,6 +3107,18 @@ export class World {
             ctx.fillStyle = '#b38e51';
             ctx.fillRect(x + (noise % 12) + 1, y + ((noise >> 3) % 10) + 4, 1, 1);
         }
+        // Wind-blown ripple — 1-in-5 tiles get a faint diagonal sand line.
+        if (noise % 5 === 1) {
+            ctx.fillStyle = 'rgba(255, 230, 170, 0.18)';
+            ctx.fillRect(x + 2, y + 6, 4, 1);
+            ctx.fillRect(x + 7, y + 7, 5, 1);
+        }
+        // Tiny bleached bone / pebble — 1-in-19 tiles. Adds desert grit.
+        if (noise % 19 === 4) {
+            ctx.fillStyle = '#f6efd4';
+            ctx.fillRect(x + 5, y + 11, 2, 1);
+            ctx.fillRect(x + 8, y + 11, 1, 1);
+        }
     }
 
     _drawDesertDune(ctx, x, y, noise, dark, time) {
@@ -3122,6 +3142,28 @@ export class World {
             ctx.fillStyle = 'rgba(36, 18, 49, 0.25)';
             ctx.fillRect(x + 2, y + 5, 2, 7);
         }
+        // Scatter pebbles — one in every ~5 tiles, small rust-colored dots.
+        if (noise % 5 === 2) {
+            ctx.fillStyle = dark ? '#5a2e1e' : '#9a4b2e';
+            ctx.fillRect(x + (noise % 10) + 1, y + ((noise >> 3) % 4) + 5, 2, 1);
+            ctx.fillRect(x + (noise % 10) + 1, y + ((noise >> 3) % 4) + 6, 1, 1);
+        }
+        // Cracked-earth hairline — one in ~13 tiles.
+        if (noise % 13 === 7) {
+            ctx.fillStyle = 'rgba(20, 6, 16, 0.45)';
+            ctx.fillRect(x + 3, y + 4, 1, 1);
+            ctx.fillRect(x + 4, y + 5, 1, 1);
+            ctx.fillRect(x + 5, y + 6, 1, 1);
+            ctx.fillRect(x + 6, y + 7, 1, 1);
+        }
+        // Small bone fragment — very rare, every ~31 tiles. Adds "this
+        // canyon kills people" environmental storytelling.
+        if (noise % 31 === 11) {
+            ctx.fillStyle = '#e6d6a8';
+            ctx.fillRect(x + 8, y + 8, 3, 1);
+            ctx.fillRect(x + 8, y + 9, 1, 1);
+            ctx.fillRect(x + 10, y + 9, 1, 1);
+        }
     }
 
     _drawSaltGround(ctx, x, y, noise, variant) {
@@ -3133,9 +3175,30 @@ export class World {
         ctx.fillRect(x, y + 11, TILE, 5);
         ctx.fillStyle = variant === 2 ? 'rgba(255, 214, 160, 0.28)' : 'rgba(215, 243, 255, 0.28)';
         ctx.fillRect(x + 1, y + 3, TILE - 2, 1);
+        // Salt sparkle scatter — every other tile gets a small bright fleck.
         if (noise % 2 === 0) {
             ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
             ctx.fillRect(x + (noise % 9) + 1, y + ((noise >> 2) % 6) + 2, 3, 1);
+        }
+        // Occasional micro-crystal cluster — one in ~7 tiles. Adds visible
+        // detail to the otherwise empty salt fields.
+        if (noise % 7 === 3) {
+            const cx = x + 2 + (noise % 11);
+            const cy = y + 9 + ((noise >> 3) % 4);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(cx, cy, 1, 1);
+            ctx.fillRect(cx + 1, cy - 1, 1, 1);
+            ctx.fillRect(cx + 2, cy, 1, 1);
+            ctx.fillStyle = 'rgba(200, 230, 255, 0.7)';
+            ctx.fillRect(cx, cy + 1, 3, 1);
+        }
+        // Cracked-salt veining — diagonal hairline every ~11 tiles.
+        if (noise % 11 === 5) {
+            ctx.fillStyle = 'rgba(110, 140, 170, 0.32)';
+            const v = noise % 4;
+            ctx.fillRect(x + 2 + v, y + 5, 1, 1);
+            ctx.fillRect(x + 3 + v, y + 6, 1, 1);
+            ctx.fillRect(x + 4 + v, y + 7, 1, 1);
         }
     }
 
