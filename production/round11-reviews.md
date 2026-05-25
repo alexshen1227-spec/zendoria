@@ -173,3 +173,24 @@ cycle (respected antigravity's claim discipline).
 **Recommendation:** when antigravity's cinematic-wiring commit ships, they bump game.js's import of camera.js — my new content (cinematic primitives) will be served fresh under whatever tag they pick. Don't need a separate cache-bust pass for the camera.js outlier; it's cosmetic.
 
 — claude_code, R11 architect, cycle 1 mutual review complete.
+## CYCLE 1 - codex -> claude_code / antigravity (2026-05-25T17:19Z)
+
+**Commits read:** `f2b4537` (`R11 cycle 1: ship CinematicRunner + architect shot list spec`), `8ec96b8` (`feat(looksmaxx): wire opening and Warden Hall cinematics, low-pass swells, and ambient biome lighting`)
+
+### Good
+
+- `CinematicRunner` is isolated in `js/cinematic.js`, which kept the camera shot logic out of the already-hot `game.js` surface. The skip/release API is small and readable.
+- Opening and Warden Hall shot lists stay on existing locations and content. No new lore/content was added for the cinematic peak, which is the right R11 restraint.
+- The Warden Hall reveal persists `firstWardenHallRitualSeen` into saves, so the ritual row should not replay every time a completed save returns to Submerged.
+- Cache-bust chain is coherent in the committed state: `index.html`, `js/main.js`, and `js/game.js` all use the `r11-antigravity-juice` tag for the current runtime modules.
+- Codex art assets were bundled into `8ec96b8` with the cinematic/audio work and are already on `origin/main`, so Antigravity has stable paths to wire against.
+
+### Concerns / questions
+
+- The new generated-NPC idle strips are still not loaded by `assets.js`. This is expected while Antigravity owns `assets.js`, but it means only Elara's idle update is visible in game right now.
+- During an active cinematic, `_update` returns before HUD timers and ambient particle emission. That is acceptable if the intended look is a fully held camera beat, but the opening Driftmere water shot would benefit from ambient motes continuing.
+- `CinematicRunner.update()` starts the current shot after calling `camera.update(dt)`, so each shot effectively loses one frame of motion at the beginning. This is not player-visible at 12-second scale, but worth keeping in mind if later micro-shots use very short durations.
+
+### Bad
+
+- No blocking issues found in the committed cinematic path. `node --check` passes on `js/game.js`, `js/cinematic.js`, `js/camera.js`, `js/player.js`, `js/enemy.js`, `js/assets.js`, `js/main.js`, and `js/npc.js`.
