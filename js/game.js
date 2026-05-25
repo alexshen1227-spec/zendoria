@@ -879,6 +879,9 @@ export class Game {
         this.hasReachedTropics = false;
         this.enemyKillCounts = { total: 0, kinds: {}, biomes: {} };
         this.saveTimer = 0;
+        // Run stats — total seconds the player has actually been in-game
+        // (paused / title / dialog time excluded). Surfaced on pause menu.
+        this.runStats = { secondsPlayed: 0, deaths: 0, bossKills: 0 };
 
         this.hasMap = false;
         this.hasTalkedToElara = false;
@@ -1111,6 +1114,7 @@ export class Game {
                 this._playBeep(960, 0.2, 'triangle', 0.22);
                 this._playBeep(1280, 0.3, 'sine', 0.16);
                 this.bossDefeated.sandworm = true;
+                if (this.runStats) this.runStats.bossKills = (this.runStats.bossKills || 0) + 1;
                 this._recordEnemySlain(this.sandwormBoss);
                 // Big XP payout on kill.
                 if (this.hasLevelUpAbility && this.sandwormBoss) {
@@ -1202,6 +1206,7 @@ export class Game {
 
         if (this.tidewardenBoss.state === 'dead' && !this.endingState) {
             this.bossDefeated.tidewarden = true;
+            if (this.runStats) this.runStats.bossKills = (this.runStats.bossKills || 0) + 1;
             // Big XP payout
             if (this.hasLevelUpAbility) {
                 this._awardXp(this.tidewardenBoss.xpReward || 200, this.tidewardenBoss.cx, this.tidewardenBoss.cy - 12);
@@ -2250,6 +2255,12 @@ export class Game {
         this.hasTalkedToElara = !!save.hasTalkedToElara;
         this.hasTalkedToBoatman = !!save.hasTalkedToBoatman;
         this.enemyKillCounts = this._normalizeEnemyKillCounts(save.enemyKillCounts);
+        const savedStats = save.runStats || {};
+        this.runStats = {
+            secondsPlayed: Math.max(0, Math.floor(Number(savedStats.secondsPlayed) || 0)),
+            deaths: Math.max(0, Math.floor(Number(savedStats.deaths) || 0)),
+            bossKills: Math.max(0, Math.floor(Number(savedStats.bossKills) || 0)),
+        };
         this.hasSeenEnemy = !!save.hasSeenEnemy;
         this.hasOpenedPauseMenu = !!save.hasOpenedPauseMenu;
         this.hasMap = !!save.hasMap;
@@ -2395,6 +2406,10 @@ export class Game {
         // _update runs, so the cycle pauses with the world -- no time-skip
         // exploit by sitting in a menu.
         this.dayCycleTime = (this.dayCycleTime + dt) % DAY_CYCLE_DURATION;
+        // Run stats: accumulate seconds-played alongside the day/night
+        // ticker — paused menus already bail before _update so they don't
+        // count toward play time.
+        if (this.runStats) this.runStats.secondsPlayed += dt;
         const currentShroud = this._isShroudHour();
         if (currentShroud !== this.wasShroudHour) {
             this.wasShroudHour = currentShroud;
@@ -6399,6 +6414,27 @@ export class Game {
             font.draw(ctx, sub, sx + 1, sy + 1, { color: 'rgba(0, 0, 0, 0.7)', scale: 1 });
             font.draw(ctx, sub, sx, sy, { color: '#cfe9d8', scale: 1 });
         }
+
+        // Run stats — small footer under the lore line. Shows time played
+        // (HH:MM or MM:SS), kills, deaths. Helps the player feel their
+        // progress without leaving the pause overlay.
+        if (this.runStats) {
+            const sec = Math.floor(this.runStats.secondsPlayed || 0);
+            const h = Math.floor(sec / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            const s = sec % 60;
+            const tStr = h > 0
+                ? `${h}H ${String(m).padStart(2, '0')}M`
+                : `${m}:${String(s).padStart(2, '0')}`;
+            const kills = (this.enemyKillCounts && this.enemyKillCounts.total) || 0;
+            const deaths = (this.runStats.deaths) || 0;
+            const line = `PLAYED ${tStr}   KILLS ${kills}   DEATHS ${deaths}`;
+            const lwS = font.measure(line, 1);
+            const sx2 = Math.round((NATIVE_WIDTH - lwS) / 2);
+            const sy2 = y + (stoneTotal > 0 ? 34 : 22);
+            font.draw(ctx, line, sx2 + 1, sy2 + 1, { color: 'rgba(0, 0, 0, 0.7)', scale: 1 });
+            font.draw(ctx, line, sx2, sy2, { color: '#ffd27b', scale: 1 });
+        }
     }
 
     _drawEntitiesSorted(ctx) {
@@ -8915,6 +8951,11 @@ export class Game {
             // the original body.
             lastStoneEchoed: !!this.lastStoneEchoed,
             enemyKillCounts: this._normalizeEnemyKillCounts(this.enemyKillCounts),
+            runStats: this.runStats ? {
+                secondsPlayed: Math.max(0, Math.floor(this.runStats.secondsPlayed || 0)),
+                deaths: Math.max(0, Math.floor(this.runStats.deaths || 0)),
+                bossKills: Math.max(0, Math.floor(this.runStats.bossKills || 0)),
+            } : { secondsPlayed: 0, deaths: 0, bossKills: 0 },
             gameTime: this.gameTime,
             dayCycleTime: this.dayCycleTime,
             settings: {
@@ -9016,6 +9057,7 @@ export class Game {
 
     _triggerDeath() {
         this.player.health = 0;
+        if (this.runStats) this.runStats.deaths = (this.runStats.deaths || 0) + 1;
         this.deathState = {
             phase: 'fade-in',
             timer: 0,
