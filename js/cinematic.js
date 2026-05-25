@@ -47,12 +47,20 @@
 //   - If on the last shot, skip ends the cinematic, releasing the camera.
 //
 // Shot specification (each entry in spec.shots):
-//   { cx, cy, duration, hold, easing }  — "look at" worldspace point cx,cy
-//   { x, y, duration, hold, easing }    — explicit camera origin
+//   { cx, cy, duration, hold, easing, scale, onStart }  — "look at" worldspace point
+//   { x, y, duration, hold, easing, scale, onStart }    — explicit camera origin
 //   - duration: seconds for the pan tween (Camera.panTo)
 //   - hold:     extra linger time at the destination before next shot (default 0)
 //   - easing:   one of 'linear' | 'easeInQuad' | 'easeOutQuad' |
 //               'easeInOutQuad' | 'easeInOutCubic' (default easeInOutQuad)
+//   - scale:    optional target camera zoom for this shot (default keeps
+//               current scale). scale > 1 zooms out (more world visible).
+//               When supplied, the runner tweens scale OVER `duration` in
+//               parallel with the pan, and computes pan endpoints using
+//               the FUTURE scale so the look-at target stays centered.
+//   - onStart:  optional callback fired once when this shot begins (after
+//               the pan + scale tweens are kicked off). Use for music
+//               swells, overlay fade-ins, etc.
 //
 
 export class CinematicRunner {
@@ -160,14 +168,22 @@ export class CinematicRunner {
         if (!shot) return;
         const easing = shot.easing || 'easeInOutQuad';
         const duration = Math.max(0.001, shot.duration || 1.0);
+        // Scale tween (R11-followup). Kick off BEFORE pan so panToCenter
+        // can use the future scale when solving the look-at endpoint.
+        if (shot.scale !== undefined) {
+            this.camera.setScale(shot.scale, duration, easing);
+        }
         // Two address forms: 'look at center' (cx, cy) or explicit origin (x, y).
         if (shot.cx !== undefined && shot.cy !== undefined) {
-            this.camera.panToCenter(shot.cx, shot.cy, duration, easing);
+            this.camera.panToCenter(shot.cx, shot.cy, duration, easing, null, shot.scale);
         } else if (shot.x !== undefined && shot.y !== undefined) {
             this.camera.panTo(shot.x, shot.y, duration, easing);
         }
         // If a shot has neither pair, the camera just sits still for
         // (duration + hold) — useful for "let the player breathe" beats.
+        if (typeof shot.onStart === 'function') {
+            try { shot.onStart(); } catch (err) { console.error('Cinematic shot onStart threw:', err); }
+        }
     }
 
     _advance() {

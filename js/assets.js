@@ -1,6 +1,6 @@
-import { PixelFont } from './pixelText.js?v=20260525-r10-codex-echo';
-import { loadImage, SpriteSheet } from './sprite.js?v=20260525-r10-codex-echo';
-import { ENEMY_CONFIGS } from './enemy.js?v=20260525-r10-codex-echo';
+import { PixelFont } from './pixelText.js?v=20260525-r11-followup';
+import { loadImage, SpriteSheet } from './sprite.js?v=20260525-r11-followup';
+import { ENEMY_CONFIGS } from './enemy.js?v=20260525-r11-followup';
 
 const ENVIRONMENT_PROP_FILES = {
     pineTall: 'assets/sprites/environment/foliage_prop_00.png',
@@ -123,13 +123,13 @@ const GENERATED_NPC_FILES = {
     'tamas-cinder-runner': 'assets/sprites/npcs/generated/tamas-cinder-runner.png',
     'neve-root-singer': 'assets/sprites/npcs/generated/neve-root-singer.png',
     'halden-starherd': 'assets/sprites/npcs/generated/halden-starherd.png',
-    'arwen-cartographer-driftmere': 'assets/sprites/npcs/generated/arwen-cartographer.png',
-    'arwen-cartographer-frontier': 'assets/sprites/npcs/generated/arwen-cartographer.png',
-    'arwen-cartographer-submerged': 'assets/sprites/npcs/generated/arwen-cartographer.png',
-    'vess-quiet-keeper': 'assets/sprites/npcs/generated/vess-quiet-keeper.png',
+    'arwen-cartographer-driftmere': 'assets/sprites/npcs/generated/arwen-cartographer_idle_strip.png',
+    'arwen-cartographer-frontier': 'assets/sprites/npcs/generated/arwen-cartographer_idle_strip.png',
+    'arwen-cartographer-submerged': 'assets/sprites/npcs/generated/arwen-cartographer_idle_strip.png',
+    'vess-quiet-keeper': 'assets/sprites/npcs/generated/vess-quiet-keeper_idle_strip.png',
     'carnival-master-fortune': 'assets/sprites/npcs/generated/carnival-master.png',
-    'osric-pearl-keeper': 'assets/sprites/npcs/generated/osric-pearl-keeper.png',
-    'sable-coral-warden': 'assets/sprites/npcs/generated/sable-coral-warden.png',
+    'osric-pearl-keeper': 'assets/sprites/npcs/generated/osric-pearl-keeper_idle_strip.png',
+    'sable-coral-warden': 'assets/sprites/npcs/generated/sable-coral-warden_idle_strip.png',
 };
 
 // Round 5 — snap partial-alpha edge pixels to either 0 or 255 alpha.
@@ -632,12 +632,22 @@ function fitSpriteToBox(source, boxW, boxH) {
 
 function prepareGeneratedNpcSprite(image) {
     if (!image) return null;
-    // Source PNGs already have transparent backgrounds (alpha=0 corners).
-    // Running the dark-matte flood here would fill inward through the
-    // transparent border and erase any opaque pixel where R/G/B are all
-    // below the threshold — i.e. the figure's hair, shadows, dark clothing,
-    // and outline edges. That destroyed 28-80% of every NPC's pixels.
-    // Just trim to visible bounds and let fitSpriteToBox do the rest.
+    if (image.width > 32) {
+        const frameW = 32;
+        const frameH = 40;
+        const frames = extractFramesFromStrip(image, frameW, frameH);
+        const portrait = frames[0];
+        return {
+            family: 'unique',
+            w: 32,
+            h: 40,
+            frames: frames,
+            portrait: portrait,
+            frameDuration: 0.34,
+            floatAmplitude: 0.18,
+            floatSpeed: 1.8,
+        };
+    }
     const cleaned = trimTransparentBounds(image, 1);
     return {
         family: 'unique',
@@ -776,6 +786,37 @@ export async function loadGameAssets() {
         deathReloadRaw,
         pillarSheetImage,
         sandwormSheetImage,
+        
+        // Round 11 assets
+        loreSparkleImage,
+        shroudWispDissipateImage,
+        boneShardBurstImage,
+        deathDustImage,
+        driftmereBiolumeMotesImage,
+        frontierDustMotesImage,
+        submergedCausticMotesImage,
+        sunkenCoralMotesImage,
+        aetherStaffMotesImage,
+        pickupGlowImage,
+        saveFlashIconImage,
+        
+        shardfangTrailImage,
+        amberwakeThrustFlareImage,
+        voidGreatswordSweepImage,
+        echoShardfangResonanceImage,
+        tidewardenP1WindupImage,
+        tidewardenVolleyWindupImage,
+        tidewardenAwakeningImage,
+        sandwormTailWhipWindupImage,
+        
+        chestOpenImage,
+        loreStoneGlowImage,
+        driftmereWaterFlowImage,
+        sunkenWaterFlowImage,
+        foliageSwayOverlayImage,
+        glassreachShimmerImage,
+        cinderwasteHeatShimmerImage,
+        
         ...runtimeImages
     ] = await Promise.all([
         loadImage('assets/sprites/player/driftwalker_walk_strip.png'),
@@ -817,6 +858,37 @@ export async function loadGameAssets() {
         loadImage('assets/reference/provided_pixel_art/You_Died%20(Reload).png'),
         loadImage('assets/sprites/pillars/pillar_sheet.png'),
         loadImage('assets/sprites/boss/sandworm_sheet.png'),
+        
+        // Round 11 assets
+        loadImage('assets/sprites/particles/codex_round11_lore_sparkle_strip.png'),
+        loadImage('assets/sprites/particles/codex_round11_shroud_wisp_dissipate_strip.png'),
+        loadImage('assets/sprites/particles/codex_round11_bone_shard_burst_strip.png'),
+        loadImage('assets/sprites/particles/codex_round11_death_dust_strip.png'),
+        loadImage('assets/sprites/particles/codex_round11_driftmere_biolume_motes_strip.png'),
+        loadImage('assets/sprites/particles/codex_round11_frontier_dust_motes_strip.png'),
+        loadImage('assets/sprites/particles/codex_round11_submerged_caustic_motes_strip.png'),
+        loadImage('assets/sprites/particles/codex_round11_sunken_coral_motes_strip.png'),
+        loadImage('assets/sprites/particles/codex_round11_aether_staff_motes_strip.png'),
+        loadImage('assets/sprites/particles/codex_round11_pickup_glow_strip.png'),
+        loadImage('assets/sprites/particles/codex_round11_save_flash_icon_strip.png'),
+        
+        loadImage('assets/sprites/effects/codex_round11_shardfang_trail_strip.png'),
+        loadImage('assets/sprites/effects/codex_round11_amberwake_thrust_flare_strip.png'),
+        loadImage('assets/sprites/effects/codex_round11_void_greatsword_sweep_strip.png'),
+        loadImage('assets/sprites/effects/codex_round11_echo_shardfang_resonance_strip.png'),
+        loadImage('assets/sprites/effects/codex_round11_tidewarden_p1_windup_strip.png'),
+        loadImage('assets/sprites/effects/codex_round11_tidewarden_volley_windup_strip.png'),
+        loadImage('assets/sprites/effects/codex_round11_tidewarden_awakening_strip.png'),
+        loadImage('assets/sprites/effects/codex_round11_sandworm_tail_whip_windup_strip.png'),
+        
+        loadImage('assets/sprites/environment/codex_round11_chest_open_strip.png'),
+        loadImage('assets/sprites/environment/codex_round11_lore_stone_glow_strip.png'),
+        loadImage('assets/sprites/environment/codex_round11_driftmere_water_flow_strip.png'),
+        loadImage('assets/sprites/environment/codex_round11_sunken_water_flow_strip.png'),
+        loadImage('assets/sprites/environment/codex_round11_foliage_sway_overlay_strip.png'),
+        loadImage('assets/sprites/environment/codex_round11_glassreach_shimmer_strip.png'),
+        loadImage('assets/sprites/environment/codex_round11_cinderwaste_heat_shimmer_strip.png'),
+        
         ...enemyEntries.map(([kind, config]) => loadImage(config.src).catch((error) => {
             // New enemy kinds (e.g. coralCrawler, deepveilSpecter) may not have
             // generated sprites yet; let the game boot without them by handing
@@ -938,6 +1010,34 @@ export async function loadGameAssets() {
         deathReloadImage: deathReloadRaw,
         pillarSheet: new SpriteSheet(pillarSheetImage, 47, 48),
         sandwormSheet: new SpriteSheet(sandwormSheetImage, 182, 96),
+        
+        // Round 11 sheets
+        loreSparkleStrip: new SpriteSheet(loreSparkleImage, 32, 32),
+        shroudWispDissipateStrip: new SpriteSheet(shroudWispDissipateImage, 32, 32),
+        boneShardBurstStrip: new SpriteSheet(boneShardBurstImage, 32, 32),
+        deathDustStrip: new SpriteSheet(deathDustImage, 16, 16),
+        driftmereBiolumeMotesStrip: new SpriteSheet(driftmereBiolumeMotesImage, 16, 16),
+        frontierDustMotesStrip: new SpriteSheet(frontierDustMotesImage, 16, 16),
+        submergedCausticMotesStrip: new SpriteSheet(submergedCausticMotesImage, 16, 16),
+        sunkenCoralMotesStrip: new SpriteSheet(sunkenCoralMotesImage, 16, 16),
+        aetherStaffMotesStrip: new SpriteSheet(aetherStaffMotesImage, 32, 32),
+        pickupGlowStrip: new SpriteSheet(pickupGlowImage, 16, 16),
+        saveFlashIconStrip: new SpriteSheet(saveFlashIconImage, 16, 16),
+        shardfangTrailStrip: new SpriteSheet(shardfangTrailImage, 48, 48),
+        amberwakeThrustFlareStrip: new SpriteSheet(amberwakeThrustFlareImage, 48, 32),
+        voidGreatswordSweepStrip: new SpriteSheet(voidGreatswordSweepImage, 48, 48),
+        echoShardfangResonanceStrip: new SpriteSheet(echoShardfangResonanceImage, 48, 48),
+        tidewardenP1WindupStrip: new SpriteSheet(tidewardenP1WindupImage, 48, 56),
+        tidewardenVolleyWindupStrip: new SpriteSheet(tidewardenVolleyWindupImage, 48, 56),
+        tidewardenAwakeningStrip: new SpriteSheet(tidewardenAwakeningImage, 48, 56),
+        sandwormTailWhipWindupStrip: new SpriteSheet(sandwormTailWhipWindupImage, 64, 48),
+        chestOpenStrip: new SpriteSheet(chestOpenImage, 48, 40),
+        loreStoneGlowStrip: new SpriteSheet(loreStoneGlowImage, 16, 16),
+        driftmereWaterFlowStrip: new SpriteSheet(driftmereWaterFlowImage, 16, 16),
+        sunkenWaterFlowStrip: new SpriteSheet(sunkenWaterFlowImage, 16, 16),
+        foliageSwayOverlayStrip: new SpriteSheet(foliageSwayOverlayImage, 16, 16),
+        glassreachShimmerStrip: new SpriteSheet(glassreachShimmerImage, 16, 16),
+        cinderwasteHeatShimmerStrip: new SpriteSheet(cinderwasteHeatShimmerImage, 16, 16),
         titleVoiceSrc: 'assets/audio/voice/title-intro-cornelius.mp3',
         gameMusicSrc: 'assets/audio/music/driftmere-battle-loop.mp3',
         titleMusicSrc: 'assets/audio/music/View_from_the_World_Map.mp3',

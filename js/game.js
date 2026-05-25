@@ -1,20 +1,20 @@
-import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r11-antigravity-juice';
-import { Input } from './input.js?v=20260525-r11-antigravity-juice';
-import { Player } from './player.js?v=20260525-r11-antigravity-juice';
-import { Camera } from './camera.js?v=20260525-r11-antigravity-juice';
-import { World } from './world.js?v=20260525-r11-antigravity-juice';
-import { CinematicRunner } from './cinematic.js?v=20260525-r11-antigravity-juice';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r11-antigravity-juice';
-import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r11-antigravity-juice';
-import { Boat } from './boat.js?v=20260525-r11-antigravity-juice';
-import { Tombstone } from './tombstone.js?v=20260525-r11-antigravity-juice';
-import { Portal } from './portal.js?v=20260525-r11-antigravity-juice';
-import { TreasureChest } from './treasureChest.js?v=20260525-r11-antigravity-juice';
-import { Pillar } from './pillar.js?v=20260525-r11-antigravity-juice';
-import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r11-antigravity-juice';
-import { AetherFont } from './aetherFont.js?v=20260525-r11-antigravity-juice';
-import { Mnemoforge } from './mnemoforge.js?v=20260525-r11-antigravity-juice';
-import { ListeningTile } from './listeningTile.js?v=20260525-r11-antigravity-juice';
+import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r11-followup';
+import { Input } from './input.js?v=20260525-r11-followup';
+import { Player } from './player.js?v=20260525-r11-followup';
+import { Camera } from './camera.js?v=20260525-r11-followup';
+import { World } from './world.js?v=20260525-r11-followup';
+import { CinematicRunner } from './cinematic.js?v=20260525-r11-followup';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r11-followup';
+import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r11-followup';
+import { Boat } from './boat.js?v=20260525-r11-followup';
+import { Tombstone } from './tombstone.js?v=20260525-r11-followup';
+import { Portal } from './portal.js?v=20260525-r11-followup';
+import { TreasureChest } from './treasureChest.js?v=20260525-r11-followup';
+import { Pillar } from './pillar.js?v=20260525-r11-followup';
+import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r11-followup';
+import { AetherFont } from './aetherFont.js?v=20260525-r11-followup';
+import { Mnemoforge } from './mnemoforge.js?v=20260525-r11-followup';
+import { ListeningTile } from './listeningTile.js?v=20260525-r11-followup';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -23,7 +23,7 @@ import {
     xpToNextLevel,
     PLAYER_WEAPONS,
     PLAYER_WEAPON_UPGRADES,
-} from './player.js?v=20260525-r11-antigravity-juice';
+} from './player.js?v=20260525-r11-followup';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
@@ -1483,6 +1483,7 @@ export class Game {
                 {
                     closed: this.assets.treasureChestClosedImage,
                     open: this.assets.treasureChestOpenImage,
+                    openStrip: this.assets.chestOpenStrip || null,
                 },
                 this.hasLevelUpAbility,
             )
@@ -1508,6 +1509,7 @@ export class Game {
                 {
                     closed: this.assets.treasureChestClosedImage,
                     open: this.assets.treasureChestOpenImage,
+                    openStrip: this.assets.chestOpenStrip || null,
                 },
                 opened,
             );
@@ -2419,6 +2421,12 @@ export class Game {
                 this.input.wasPressed('NumpadEnter')) {
                 this.cinematic.skipCurrent();
             }
+            // R11-followup: keep ambient particles drifting + existing
+            // particles animating during cinematics so the world reads as
+            // alive. The opening Driftmere drift lost its biolume motes
+            // when the gate blocked _emitAmbientBiomeParticles.
+            this._updateParticles(dt);
+            this._emitAmbientBiomeParticles(dt);
             return;
         }
 
@@ -2439,6 +2447,15 @@ export class Game {
             if (this.visualMana === undefined || this.visualMana === 0) this.visualMana = this.player.mana;
             this.visualMana += (this.player.mana - this.visualMana) * dt * 10;
         }
+
+        // R11-followup: drive camera.update outside the cinematic block so
+        // post-cinematic release tweens (position + scale) complete
+        // properly. Previously camera.update was only called from
+        // CinematicRunner.update; once the cinematic ended, the release
+        // tween never advanced and the camera stayed in 'cinematic' mode
+        // (making follow() a no-op until the next snap()). No-op during
+        // normal gameplay since no tween is active in follow mode.
+        if (this.camera) this.camera.update(dt);
 
         // Ending sequence takes priority over everything; world freezes.
         if (this.endingState) {
@@ -6397,7 +6414,12 @@ export class Game {
         const shakeY = this.screenShake > 0 ? Math.round((Math.random() * 2 - 1) * this.screenShake * 2 * motionScale) : 0;
 
         this.camera.begin(ctx, shakeX, shakeY);
-        this.world.drawGround(ctx, this.camera.x, this.camera.y, NATIVE_WIDTH, NATIVE_HEIGHT, this.gameTime);
+        // R11-followup: at scale > 1 (cinematic zoom-out) the visible
+        // region is bigger than NATIVE_WIDTH/HEIGHT. Pass scaled dims so
+        // tile draw covers the whole view.
+        const _viewW = NATIVE_WIDTH * this.camera.scale;
+        const _viewH = NATIVE_HEIGHT * this.camera.scale;
+        this.world.drawGround(ctx, this.camera.x, this.camera.y, _viewW, _viewH, this.gameTime);
         this.world.drawLandmarks(ctx, this.gameTime);
 
         const questFocus = this._currentQuestFocus();
@@ -6425,6 +6447,21 @@ export class Game {
         if (this.started) this._drawAmbientPulse(ctx);
         if (this.started) this._drawVignette(ctx);
         if (this.started) this._drawLowHealthVignette(ctx);
+        // R11-followup: opening cinematic world-reveal overlay. Sits
+        // above all world post-process so the realm-map caption stays
+        // legible against the zoomed-out vista. Gated by cinematic id.
+        if (this.cinematic && this.cinematic.active && this.cinematic.id === 'opening') {
+            this._drawOpeningRevealOverlay(ctx);
+        }
+        // R11-followup: during ANY cinematic, skip all HUD / interact /
+        // dialog / overlay UI so the camera reveal reads clean. The DOM
+        // dialog overlay is also hidden via _hideDialogOverlay below.
+        const inCinematic = !!(this.cinematic && this.cinematic.active);
+        if (inCinematic) {
+            this._hideDialogOverlay();
+            this._drawFrame(ctx);
+            return;
+        }
         // Off-screen waypoint arrow points toward the current quest focus
         // when the focus is outside the camera viewport. Five of six humans
         // in playtest 2026-04-28 reported "I didn't know where to go" --
@@ -6623,8 +6660,11 @@ export class Game {
     _drawEntitiesSorted(ctx) {
         const camX = this.camera.x;
         const camY = this.camera.y;
-        const viewW = NATIVE_WIDTH;
-        const viewH = NATIVE_HEIGHT;
+        // R11-followup: scale view to honor cinematic zoom-out so props
+        // that fall outside the native viewport (but inside the zoomed
+        // view) still draw during the world reveal.
+        const viewW = NATIVE_WIDTH * this.camera.scale;
+        const viewH = NATIVE_HEIGHT * this.camera.scale;
 
         const drawables = [];
 
@@ -9065,60 +9105,6 @@ export class Game {
         }
     }
 
-    _drawCheckpointList(ctx, d) {
-        const font = this.assets.pixelFont;
-
-        const panelW = 196;
-        const panelH = 132;
-        const panelX = Math.round((NATIVE_WIDTH - panelW) / 2);
-        const panelY = Math.round((NATIVE_HEIGHT - panelH) / 2);
-
-        ctx.fillStyle = 'rgba(4, 3, 6, 0.92)';
-        ctx.fillRect(panelX, panelY, panelW, panelH);
-        ctx.strokeStyle = 'rgba(210, 170, 140, 0.55)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(panelX + 0.5, panelY + 0.5, panelW - 1, panelH - 1);
-
-        const title = 'SELECT CHECKPOINT';
-        const tw = font.measure(title, 1);
-        font.draw(ctx, title, panelX + Math.round((panelW - tw) / 2), panelY + 6, { color: '#ffe0a8' });
-
-        const entries = d.checkpoints || [];
-        if (!entries.length) {
-            const msg = 'NO CHECKPOINTS FOUND.';
-            const mw = font.measure(msg, 1);
-            font.draw(ctx, msg, panelX + Math.round((panelW - mw) / 2), panelY + 52, { color: '#f1d0d0' });
-            const foot = 'ESC RETURNS';
-            const fw = font.measure(foot, 1);
-            font.draw(ctx, foot, panelX + Math.round((panelW - fw) / 2), panelY + panelH - 14, { color: '#c49b9b' });
-            return;
-        }
-
-        let yCursor = panelY + 22;
-        entries.forEach((entry, idx) => {
-            const selected = idx === d.reloadIndex;
-            if (selected) {
-                ctx.fillStyle = 'rgba(190, 90, 70, 0.35)';
-                ctx.fillRect(panelX + 6, yCursor - 1, panelW - 12, 12);
-                ctx.fillStyle = '#ffc07a';
-                ctx.fillRect(panelX + 8, yCursor + 2, 3, 5);
-            }
-            const prefix = selected ? '>' : ' ';
-            const label = `${prefix} ${entry.label || 'WAYFARER STONE'}`;
-            font.draw(ctx, label.toUpperCase(), panelX + 14, yCursor, { color: selected ? '#fff6d3' : '#d6c7b2' });
-
-            const when = this._formatTimestamp(entry.timestamp);
-            const ww = font.measure(when, 1);
-            font.draw(ctx, when, panelX + panelW - ww - 8, yCursor, { color: selected ? '#ffe0a8' : '#a39076' });
-
-            yCursor += 14;
-        });
-
-        const foot = 'UP/DOWN TO PICK, ENTER LOADS, ESC BACK';
-        const fw = font.measure(foot, 1);
-        font.draw(ctx, foot, panelX + Math.round((panelW - fw) / 2), panelY + panelH - 12, { color: '#ffe78a' });
-    }
-
     _formatTimestamp(ts) {
         if (!ts) return '---';
         const d = new Date(ts);
@@ -10006,7 +9992,7 @@ export class Game {
         });
     }
 
-     _playDeathSound() {
+    _playDeathSound() {
         const audio = this.deathSound;
         if (!audio || !this.settings.soundEnabled) return;
 
@@ -10326,6 +10312,32 @@ export class Game {
     }
 
     _startOpeningCinematic() {
+        // R11-followup: extended grand opening. The original 4-shot
+        // Driftmere drift (~12s, shots 1-4) stays as Antigravity wired
+        // it. Shots 5-7 (~6.5s) add the world-reveal extension the user
+        // asked for: rise up over the Amberwake Gate portal, hold at a
+        // wide vista, then descend back to the player. Total runtime
+        // ~18.5s. Skip works at any point.
+        //
+        // The portal sits at AMBERWAKE GATE = (65*TILE+8, 32*TILE+8) =
+        // (1048, 520). Driftmere is 104 × 72 tiles = 1664 × 1152 px.
+        //
+        // Realms are discontiguous (each is its own World coord space),
+        // so we can NOT literally pan into Frontier. Instead the peak
+        // shot pairs the zoomed-out Driftmere view with a fade-in
+        // overlay caption ("ZENDORIA — THREE REALMS AWAIT") + 3 glowing
+        // realm markers — documented as the fallback path in
+        // production/round11-followup-log.md.
+        const portalCx = 65 * TILE + 8;
+        const portalCy = 32 * TILE + 8;
+        const playerSpawnCx = 24 * TILE;
+        const playerSpawnCy = 38 * TILE;
+
+        // Reset the overlay alpha gate. The opening renderer reads
+        // this.openingOverlayAlpha to crossfade the world-reveal caption
+        // and realm markers across shots 5-7.
+        this.openingOverlayAlpha = 0;
+
         this.cinematic.play({
             id: 'opening',
             shots: [
@@ -10336,15 +10348,165 @@ export class Game {
                 // Shot 3 (6-9s): pan toward warped crystal patch
                 { cx: 17 * TILE, cy: 41 * TILE, duration: 3.0, hold: 0.0 },
                 // Shot 4 (9-12s): settle on Driftwalker at shoreline
-                { cx: 24 * TILE, cy: 38 * TILE, duration: 3.0, hold: 0.0 }
+                { cx: playerSpawnCx, cy: playerSpawnCy, duration: 3.0, hold: 0.0 },
+                // Shot 5 (12-14.5s): ASCEND over the Amberwake Gate. Pan
+                // from player toward portal AND zoom out from 1.0 → 3.6
+                // simultaneously. Feels like the camera lifts off and
+                // the world opens up. Trigger the synth swell on shot
+                // start so it peaks just as the world reveal lands.
+                {
+                    cx: portalCx, cy: portalCy,
+                    duration: 2.5, hold: 0.0,
+                    easing: 'easeInOutCubic',
+                    scale: 3.6,
+                    onStart: () => { this._playCinematicSwell(3.2); }
+                },
+                // Shot 6 (14.5-16.5s): HOLD at the peak. Wide-vista
+                // tableau of Driftmere from above. The overlay caption
+                // and three realm markers reach full alpha here.
+                {
+                    cx: portalCx, cy: portalCy,
+                    duration: 0.6, hold: 1.4,
+                    easing: 'linear',
+                    scale: 3.6
+                },
+                // Shot 7 (16.5-18.5s): DESCEND. Pan back to player +
+                // zoom back to 1.0. Overlay fades to 0 across this shot.
+                // Runner's _end then releases to player.
+                {
+                    cx: playerSpawnCx, cy: playerSpawnCy,
+                    duration: 2.0, hold: 0.0,
+                    easing: 'easeInOutCubic',
+                    scale: 1.0
+                }
             ],
             skippable: true,
             releaseTarget: this.player,
             releaseBlend: 0.6,
             onComplete: () => {
+                this.openingOverlayAlpha = 0;
                 this._crossfadeTitleToGameMusic(2200);
             }
         });
+    }
+
+    // R11-followup: world-reveal overlay rendered during the extended
+    // opening cinematic. Shots 0-4 (Driftmere drift + shoreline settle)
+    // keep alpha at 0. Shot 5 (ascend) fades alpha in, shot 6 (hold)
+    // holds full alpha. Shot 7 (descent) fades out so the caption is gone
+    // before gameplay resumes.
+    //
+    // The overlay is intentionally symbolic, not literal — Zendoria's
+    // three realms each live in their own World coord space, so a literal
+    // pan across all three is not possible without instantiating multiple
+    // World objects mid-cinematic (cost-prohibitive in this round). The
+    // symbolic 3-node map serves the Zelda / EarthBound aesthetic well:
+    // both franchises use overlaid map screens for world reveals.
+    _drawOpeningRevealOverlay(ctx) {
+        const cin = this.cinematic;
+        if (!cin || !cin.active || cin.id !== 'opening') return;
+        const shotIdx = cin.currentShot;
+        const shot = cin.shots[shotIdx];
+        if (!shot) return;
+        const shotTotal = (shot.duration || 0) + (shot.hold || 0);
+        const t = shotTotal > 0 ? Math.min(1, cin.shotElapsed / shotTotal) : 1;
+
+        let alpha = 0;
+        if (shotIdx === 5) {
+            // Ascend — fade in alpha across the shot.
+            alpha = t;
+        } else if (shotIdx === 6) {
+            // Hold — full alpha. Tiny breathing pulse on the realm dots
+            // (handled below from gameTime); base alpha is 1.
+            alpha = 1;
+        } else if (shotIdx === 7) {
+            // Descend — fade out. Fade faster than the camera scale so
+            // the caption is gone by the time the player sees gameplay.
+            alpha = Math.max(0, 1 - t * 1.4);
+        }
+        this.openingOverlayAlpha = alpha;
+        if (alpha <= 0.01) return;
+
+        const font = this.assets?.pixelFont;
+        if (!font) return;
+
+        ctx.save();
+
+        // Subtle dim background so the caption + nodes read against the
+        // bright Driftmere vista. Light dim only — we still want the
+        // player to see the world below.
+        ctx.fillStyle = `rgba(6, 10, 22, ${(alpha * 0.32).toFixed(3)})`;
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
+        // ---- Title block (top center) ----
+        const title = 'ZENDORIA';
+        const titleScale = 2;
+        const titleW = font.measure(title, titleScale);
+        const titleX = Math.round((NATIVE_WIDTH - titleW) / 2);
+        const titleY = 14;
+        ctx.globalAlpha = alpha;
+        font.draw(ctx, title, titleX, titleY, { color: '#ffe9a8', scale: titleScale });
+
+        const subtitle = 'THREE REALMS AWAIT';
+        const subW = font.measure(subtitle, 1);
+        const subX = Math.round((NATIVE_WIDTH - subW) / 2);
+        ctx.globalAlpha = alpha * 0.85;
+        font.draw(ctx, subtitle, subX, titleY + 22, { color: '#c8e0ff', scale: 1 });
+
+        // ---- Three realm nodes (lower half) ----
+        // Driftmere (player's current realm) glows brightest. The layout
+        // is a triangle: Driftmere bottom-left, Frontier bottom-right,
+        // Sunken Tropics bottom-center-below to suggest "depths."
+        const baseY = 96;
+        const realms = [
+            { x: NATIVE_WIDTH / 2 - 64, y: baseY,       label: 'DRIFTMERE', color: '#7fe5ff', isCurrent: true },
+            { x: NATIVE_WIDTH / 2 + 64, y: baseY,       label: 'FRONTIER',  color: '#f0c890', isCurrent: false },
+            { x: NATIVE_WIDTH / 2,      y: baseY + 36,  label: 'SUNKEN',    color: '#a8b8e8', isCurrent: false },
+        ];
+
+        // Connecting paths (faint dashed lines forming a triangle).
+        ctx.strokeStyle = `rgba(180, 200, 230, ${(alpha * 0.28).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(realms[0].x, realms[0].y);
+        ctx.lineTo(realms[1].x, realms[1].y);
+        ctx.lineTo(realms[2].x, realms[2].y);
+        ctx.lineTo(realms[0].x, realms[0].y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Node rendering: bigger halo on the current realm with a
+        // breathing pulse driven by gameTime.
+        const pulse = 0.85 + Math.sin(this.gameTime * 3.2) * 0.15;
+        for (const r of realms) {
+            // Halo
+            const haloR = r.isCurrent ? 8 : 5;
+            const haloAlpha = (r.isCurrent ? 0.55 * pulse : 0.30) * alpha;
+            ctx.globalAlpha = haloAlpha;
+            ctx.fillStyle = r.color;
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, haloR, 0, Math.PI * 2);
+            ctx.fill();
+            // Core
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = r.isCurrent ? '#ffffff' : r.color;
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+            // Label
+            ctx.globalAlpha = alpha * (r.isCurrent ? 0.95 : 0.7);
+            const labelW = font.measure(r.label, 1);
+            font.draw(ctx, r.label, Math.round(r.x - labelW / 2), Math.round(r.y + 10), { color: r.color, scale: 1 });
+        }
+
+        // ---- Skip hint (bottom corner) ----
+        ctx.globalAlpha = alpha * 0.55;
+        const hint = 'SPACE  SKIP';
+        font.draw(ctx, hint, 6, NATIVE_HEIGHT - 10, { color: '#7fa9c8', scale: 1 });
+
+        ctx.globalAlpha = 1;
+        ctx.restore();
     }
 
     _startWardenHallRitualCinematic() {

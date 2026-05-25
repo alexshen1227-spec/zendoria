@@ -1,5 +1,5 @@
-import { loadGameAssets } from './assets.js?v=20260525-r11-antigravity-juice';
-import { Game } from './game.js?v=20260525-r11-antigravity-juice';
+import { loadGameAssets } from './assets.js?v=20260525-r11-followup';
+import { Game } from './game.js?v=20260525-r11-followup';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {

@@ -6,9 +6,14 @@ export class TreasureChest {
         this.baseY = definition.y;
         this.closedImage = images.closed || null;
         this.openImage = images.open || null;
+        this.openStrip = images.openStrip || null;
         this.glowTimer = 0;
         this.activeTimer = 0;
         this.opened = !!opened;
+        
+        // Anim state:
+        this.openAnimTime = opened ? 99 : 0;
+        this.isOpening = false;
 
         this._syncBounds();
     }
@@ -20,11 +25,24 @@ export class TreasureChest {
     update(dt) {
         this.glowTimer += dt;
         this.activeTimer = Math.max(0, this.activeTimer - dt);
+        if (this.isOpening) {
+            this.openAnimTime += dt;
+            if (this.openAnimTime >= 0.6) { // 4 frames * 0.15s per frame
+                this.isOpening = false;
+            }
+        }
     }
 
     setOpened(opened = true) {
+        const wasClosed = !this.opened;
         this.opened = !!opened;
         this.activeTimer = 1.35;
+        if (opened && wasClosed) {
+            this.isOpening = true;
+            this.openAnimTime = 0;
+        } else if (opened) {
+            this.openAnimTime = 99;
+        }
         this._syncBounds();
     }
 
@@ -49,9 +67,8 @@ export class TreasureChest {
     }
 
     draw(ctx) {
-        const image = this._currentImage();
-        const pulse = Math.sin(this.glowTimer * 3.1) * 0.5 + 0.5;
         const activeMix = this.activeTimer > 0 ? Math.min(1, this.activeTimer / 1.35) : 0;
+        const pulse = Math.sin(this.glowTimer * 3.1) * 0.5 + 0.5;
         const glowAlpha = this.opened
             ? 0.08 + pulse * 0.05 + activeMix * 0.16
             : 0.12 + pulse * 0.09 + activeMix * 0.18;
@@ -75,6 +92,20 @@ export class TreasureChest {
         ctx.fillStyle = aura;
         ctx.fillRect(this.x - 14, this.y - 14, this.w + 28, this.h + 24);
 
+        if (this.openStrip && this.openStrip.image) {
+            let frameIdx = 0;
+            if (this.opened) {
+                if (this.isOpening) {
+                    frameIdx = Math.min(3, Math.floor(this.openAnimTime / 0.15));
+                } else {
+                    frameIdx = 3;
+                }
+            }
+            this.openStrip.drawFrame(ctx, frameIdx, 0, this.x, this.y);
+            return;
+        }
+
+        const image = this._currentImage();
         if (image) {
             ctx.drawImage(image, this.x, this.y, this.w, this.h);
             return;
@@ -93,17 +124,21 @@ export class TreasureChest {
     }
 
     _syncBounds() {
-        const image = this._currentImage();
-
-        if (image) {
-            const maxW = 76;
-            const maxH = 64;
-            const scale = Math.min(maxW / image.width, maxH / image.height);
-            this.w = Math.max(48, Math.round(image.width * scale));
-            this.h = Math.max(36, Math.round(image.height * scale));
+        if (this.openStrip) {
+            this.w = 48;
+            this.h = 40;
         } else {
-            this.w = 62;
-            this.h = 48;
+            const image = this._currentImage();
+            if (image) {
+                const maxW = 76;
+                const maxH = 64;
+                const scale = Math.min(maxW / image.width, maxH / image.height);
+                this.w = Math.max(48, Math.round(image.width * scale));
+                this.h = Math.max(36, Math.round(image.height * scale));
+            } else {
+                this.w = 62;
+                this.h = 48;
+            }
         }
 
         this.x = Math.round(this.baseX - this.w / 2);
