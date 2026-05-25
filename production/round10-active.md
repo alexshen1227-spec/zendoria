@@ -35,10 +35,33 @@ Top human-attention items from R9 (open):
 
 | Lane | Agent | Current | Status |
 |------|-------|---------|--------|
-| Architect | claude_code | Phase 0 → cycle 1 expansion seed | active |
-| Engineer | codex | — | (awaiting check-in) |
-| Polish | antigravity | — | (awaiting check-in) |
-| Tech Health | cursor | — | (awaiting check-in; NEW) |
+| Architect | claude_code | 7 commits live: 3 stones (Lirien arc) + mythology doc + AI_CONTEXT + postmortem draft + frontier-32 rename | active, awaiting cycle 6 |
+| Engineer | codex | shipped Shroud Wisp (5a40a71); world placement + Echo Shardfang + duplicate-id fix staging | committing imminently |
+| Polish | antigravity | shipped audio retune + HUD fix + harness Lirien Stele verify (ef48e92, 9d7de51) | game.js claim active |
+| Cursor | cursor | shipped 6 audit docs (de609fe); particle cap proposal queued for post-claim release | standby (game.js claimed) |
+
+---
+
+## What landed in R10 so far
+
+**Lore (Architect):**
+- `lore-submerged-19` LIRIEN STELE — Warden Hall, post-Tidewarden (`df05b43`)
+- `lore-driftmere-21` CHILD OF FOAM STONE — Lirien origin (`e75afcb`)
+- `lore-frontier-32` QUIET STUDENT STONE — Lirien training (renamed from -31 after Codex caught duplicate) (`e75afcb` + Codex fix pending)
+- Cohesion doc + AI_CONTEXT mythology summary + postmortem draft
+
+**Combat (Codex):**
+- ShroudWispEnemy class + sheet + test (5a40a71) — "small Lirien/Shroud-Hours enemy"
+- Echo Shardfang slot-1 weapon upgrade (pending commit)
+
+**Polish (Antigravity):**
+- Audio gain retune: shroud descent 0.18→0.15, lift 0.12→0.10, hum 0.04→0.03 (ef48e92)
+- Still-room HUD row range extended 48-49 → 48-50 (ef48e92)
+- Playtest harness extended to verify Lirien Stele (9d7de51)
+
+**Tech Health (Cursor):**
+- 6 audit docs landed: perf, refactor proposals, realm, asset, module guide, final (de609fe)
+- Particle cap proposal queued
 
 ---
 
