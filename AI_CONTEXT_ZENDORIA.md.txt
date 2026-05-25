@@ -422,3 +422,103 @@ R9 closed at "studio quality across the board." R10 = expansion + polish ON TOP 
 - (28, 62) Echo Shardfang chest — the returning hero
 
 Cross-agent compounding at its highest expression. Full Lirien arc + canon cohesion notes: `production/round10-mythology-state.md`.
+
+---
+
+## ROUND 11 LOOKSMAXX IN PROGRESS — 3 agents, 6h budget (started 2026-05-25T16:56Z)
+
+R11 is the *visual identity* round. No new content, no new lore, no new
+NPCs, no new weapons. Looksmaxx pass on R10's existing content: cinematic
+peaks, animation, juice, visual identity. Lighthouse restraint discipline
+because looksmaxx + no curation = over-cooked.
+
+**3-agent lineup:**
+* **Claude Code (Architect)** — cinematic primitives + shot list spec + curation + integration review + tie-breaker
+* **Codex** — animation frames + particle sprites + small-detail asset generation
+* **Antigravity 2.0** — cinematic wiring + particle/juice systems + audio polish + biome ambient lighting + texture pass
+
+**Two cinematic peaks shipped:**
+
+1. **Opening Cinematic** (`_startOpeningCinematic`) — fires on NEW GAME.
+   4 shots, 12s. Drifts across Driftmere (NW waters → Starfall Camp →
+   warped crystal → player spawn) before player gets control. Title
+   music continues, crossfades to realm music on completion. Skippable
+   (Space/Enter/NumpadEnter).
+
+2. **Warden Hall Ritual Row Reveal** (`_startWardenHallRitualCinematic`)
+   — fires once when player enters Warden Hall depth post-Tidewarden
+   (`realm=submerged + bossDefeated.tidewarden + player.cy >= 50*TILE`).
+   4 shots, 8s. Frames the R10 row-62 ritual ground: BONE MASK STONE
+   → memorial shrine → LIRIEN STELE → Echo Shardfang chest. Music dips
+   to a special biquad-lowpass swell (`_playWardenHallMusicSwell`)
+   slowing title music to 0.55x for "drifting through memory" feel.
+   Persists `firstWardenHallRitualSeen` in save data so it doesn't
+   re-fire. Skippable.
+
+**Primitives architecture (Architect lane):**
+
+- `js/camera.js` — Camera primitives: `panTo`, `panToCenter`,
+  `releaseTo`, `update`, `skipTween`, `cancelCinematic`,
+  `isCinematicActive`, `isTweenActive`. Mode state machine
+  (`'follow'` ↔ `'cinematic'`). Easing palette.
+- `js/cinematic.js` — `CinematicRunner` class. Shot sequencing,
+  lazy-start pans, advance on duration+hold, `play / skipCurrent
+  / cancel / active`, optional `releaseTarget` for auto-handoff.
+- 6-line integration block in `game.js` (Antigravity wired):
+  import + instantiate + gate `_update` on `cinematic.active` with
+  Space/Enter/NumpadEnter skip handling.
+
+**Looksmaxx pass (Polish lane — Antigravity, in `f615cc6` + `8ec96b8`):**
+
+- Per-enemy death particle palettes (shroudWisp cold, blightworm warm,
+  sunscarab orange, coralCrawler pink, deepveilSpecter purple).
+- Hit-stop scales with damage (4-8 frames).
+- Boss `pendingScreenShake` pattern (Sandworm bite/whip, Tidewarden melee).
+- Lore-stone read sparkles (14 gold particles).
+- Weapon icon pulse + cyan ring on swap.
+- HP damage flash (red/white alternating).
+- Visual mana smoothing (LERP).
+- Per-weapon slash trail arcs (per-weapon color palette).
+- Particle cap at 256.
+- HUD gradient panels (left + right).
+- Aether bolt projectile trail.
+- Ambient biome particles + caustic flag for submerged + night-mote
+  overlay during shroud hours.
+- Biome tint × day-palette blend (`blendFactor = 0.15`).
+- Audio: `_playCinematicSwell`, `_playBossAwakeningCrescendo`,
+  `_synthesizePlayerDeathChord`, `_playWardenHallMusicSwell`,
+  `_crossfadeTitleToGameMusic`.
+- Ending sequence: ambient particles continue during credits.
+
+**Animation pass (Codex lane — 28 sprite/particle/effect strips):**
+
+- NPC idles: Elara (replaced), Vess, Arwen, Osric, Sable.
+- Particles: lore sparkle, shroud wisp dissipate, bone shard burst,
+  death dust, driftmere biolume motes, frontier dust motes, submerged
+  caustic motes, sunken coral motes, aether staff motes, pickup glow,
+  save flash icon.
+- Effects: Shardfang trail, Amberwake thrust flare, Void Greatsword
+  sweep, Echo Shardfang resonance, Tidewarden p1/volley/awakening
+  windups, Sandworm tail whip windup.
+- Environment: chest open, lore stone glow, driftmere water flow,
+  sunken water flow, foliage sway overlay, glassreach shimmer,
+  cinderwaste heat shimmer.
+
+**Coordination files:** `production/round11-claims.md`, `-active.md`,
+`-heartbeat.md`, `-reviews.md`, `-cinematic-shots.md` (Antigravity's
+stub), `-cinematic-shots-architect.md` (claude_code's detail spec),
+`-texture-curation.md`, `-director-log.md`, `-codex-log.md`,
+`-antigravity-log.md`, `-codex-final.md`.
+
+**Constraints (UNCHANGED):** Vanilla JS ES modules + Canvas 2D ONLY.
+No npm, no bundlers, no TypeScript. All UI text UPPERCASE. Cache-bust
+tag bumped in importer + index.html + main.js for every JS edit. Do
+NOT touch nested `/zendoria/` skeleton. Tone: Zelda/Earthbound/Secret
+of Mana. Looksmaxx amplifies existing identity, doesn't change it.
+
+**Commit + push aggressive.** User authorized for R11. Live site
+reflects state within ~2 min.
+
+Architect final report: `production/round11-claude_code-final.md`.
+Codex final handoff: per `production/round11-codex-log.md` (committed in
+`57f1a1b`).
