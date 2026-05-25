@@ -28,6 +28,34 @@ import {
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
 const MAX_CHECKPOINTS = 6;
+
+// R11 cinematic-redo: deterministic starfield for the opening world-reveal.
+// Generated once at module load with a fixed LCG seed so positions never
+// shift between runs. Drawn in screen space behind the world during the
+// peak shots so Driftmere reads as a small island floating in cosmic dark.
+const OPENING_STARS = (() => {
+    let s = 0xc0ffee;
+    const rng = () => {
+        s = (s * 1664525 + 1013904223) | 0;
+        return (s >>> 0) / 4294967296;
+    };
+    const out = [];
+    for (let i = 0; i < 92; i++) {
+        out.push({
+            x: Math.floor(rng() * NATIVE_WIDTH),
+            // Bias stars toward the upper 78% — keeps the southern
+            // Sunken-hint glow uncluttered.
+            y: Math.floor(rng() * NATIVE_HEIGHT * 0.78),
+            b: 0.65 + rng() * 0.5,         // base brightness (a touch higher
+                                            // so even minimum-twinkle stars
+                                            // read on the gradient)
+            tw: 1.4 + rng() * 2.2,         // twinkle frequency
+            p: rng() * Math.PI * 2,        // phase offset
+            big: rng() < 0.22 ? 1 : 0,     // ~22% of stars draw as a plus
+        });
+    }
+    return out;
+})();
 const DEATH_FADE_DURATION = 2.4; // seconds of slow fade in to "YOU DIED"
 const DEATH_OUTFADE_DURATION = 0.8;
 const DEATH_OPTIONS = ['quit', 'reload'];
@@ -6405,6 +6433,18 @@ export class Game {
             return;
         }
 
+        // R11 cinematic-redo: cosmic backdrop for the opening world-reveal.
+        // Drawn BEFORE the world so tiles render on top — outside world bounds
+        // (visible at the high-zoom peak shots) the backdrop shows through and
+        // sells the "island floating in space" feel. Alpha computed per-shot
+        // by _computeOpeningRevealAlpha() (0 during the 4-shot Driftmere
+        // drift, lerps in during shot 5 ascent, full during shot 6 hold,
+        // lerps out during shot 7 descent).
+        const _revealAlpha = this._computeOpeningRevealAlpha();
+        if (_revealAlpha > 0.001) {
+            this._drawCosmicBackdrop(ctx, _revealAlpha);
+        }
+
         // Reduced Motion accessibility setting: damp camera shake to 25% of
         // its natural amplitude so the world still pulses with weight but
         // doesn't trigger motion sensitivity. We damp rather than zero out
@@ -6442,14 +6482,36 @@ export class Game {
 
         // Day/night color overlay sits above the world but BELOW the HUD so
         // HUD text stays unmuddied. The HUD has its own dark backings.
-        if (this.started) this._drawDayCycleOverlay(ctx);
-        if (this.started) this._drawBiomeColorGrade(ctx);
-        if (this.started) this._drawAmbientPulse(ctx);
-        if (this.started) this._drawVignette(ctx);
+        // R11 cinematic-redo: attenuate these in-world post-FX by
+        // (1 - revealAlpha) during the opening world-reveal so the cosmic
+        // backdrop reads clean at peak. They were designed for gameplay
+        // and muddy the cosmic vista at full strength. ctx.globalAlpha
+        // multiplies the alpha of every subsequent fillStyle/drawImage,
+        // including draws inside the function (the inner ctx.save() snapshots
+        // the multiplier, so it carries through the function's own save/restore).
+        const _postFxMul = 1 - _revealAlpha;
+        if (this.started && _postFxMul > 0.01) {
+            if (_postFxMul < 0.999) {
+                ctx.save();
+                ctx.globalAlpha = _postFxMul;
+                this._drawDayCycleOverlay(ctx);
+                this._drawBiomeColorGrade(ctx);
+                this._drawAmbientPulse(ctx);
+                this._drawVignette(ctx);
+                ctx.restore();
+            } else {
+                this._drawDayCycleOverlay(ctx);
+                this._drawBiomeColorGrade(ctx);
+                this._drawAmbientPulse(ctx);
+                this._drawVignette(ctx);
+            }
+        }
         if (this.started) this._drawLowHealthVignette(ctx);
-        // R11-followup: opening cinematic world-reveal overlay. Sits
-        // above all world post-process so the realm-map caption stays
-        // legible against the zoomed-out vista. Gated by cinematic id.
+        // R11 cinematic-redo: opening cinematic title + skip hint. Sits
+        // above the cosmic backdrop and the world so the title reads
+        // against either layer. The dim veil + abstract realm dots from the
+        // prior implementation are GONE — the cosmic backdrop carries the
+        // grandness on its own. Gated by cinematic id.
         if (this.cinematic && this.cinematic.active && this.cinematic.id === 'opening') {
             this._drawOpeningRevealOverlay(ctx);
         }
@@ -10312,30 +10374,39 @@ export class Game {
     }
 
     _startOpeningCinematic() {
-        // R11-followup: extended grand opening. The original 4-shot
-        // Driftmere drift (~12s, shots 1-4) stays as Antigravity wired
-        // it. Shots 5-7 (~6.5s) add the world-reveal extension the user
-        // asked for: rise up over the Amberwake Gate portal, hold at a
-        // wide vista, then descend back to the player. Total runtime
-        // ~18.5s. Skip works at any point.
+        // R11 cinematic-redo: grand opening. The original 4-shot Driftmere
+        // drift (12s, shots 1-4) is preserved. Shots 5-7 (~7s) rise above
+        // the Amberwake Gate portal, hold at a high cosmic vista, and
+        // descend back to the player. Total runtime ~19s. Skip works at
+        // any point. Peak zoom is 7.0 (view 1792×1568 px > Driftmere 1664×1152),
+        // so the island truly reads as small in the cosmic void.
         //
-        // The portal sits at AMBERWAKE GATE = (65*TILE+8, 32*TILE+8) =
-        // (1048, 520). Driftmere is 104 × 72 tiles = 1664 × 1152 px.
+        // The previous redo used scale 3.6 — too low; the island filled
+        // the screen. Plus a dim veil + abstract UI realm dots over the
+        // world, which read as a menu. This version replaces both: full
+        // zoom-out and a screen-space cosmic backdrop (deep gradient,
+        // starfield, eastern Frontier-amber glow, southern Sunken-teal
+        // glow) painted BEHIND the world. See _drawCosmicBackdrop.
         //
         // Realms are discontiguous (each is its own World coord space),
-        // so we can NOT literally pan into Frontier. Instead the peak
-        // shot pairs the zoomed-out Driftmere view with a fade-in
-        // overlay caption ("ZENDORIA — THREE REALMS AWAIT") + 3 glowing
-        // realm markers — documented as the fallback path in
-        // production/round11-followup-log.md.
+        // so we still can NOT pan literally into Frontier or Sunken.
+        // Instead the periphery glows imply them spatially. Zelda /
+        // EarthBound use the same soft-hint approach for "more world."
         const portalCx = 65 * TILE + 8;
         const portalCy = 32 * TILE + 8;
         const playerSpawnCx = 24 * TILE;
         const playerSpawnCy = 38 * TILE;
+        // Peak scale 8.5 — Driftmere is 1664 px wide; view at scale 8.5 is
+        // 2176 px wide, so 30%+ of the screen is cosmic void around the
+        // island. Anything less and the island still fills the view.
+        const PEAK_SCALE = 8.5;
+        // Shift peak look-target east of the portal so the cosmic void
+        // bias lands on the east side, where the Frontier-amber glow lives.
+        // Tells the story "the warm land is THAT way."
+        const PEAK_LOOK_OFFSET_X = 200;
 
-        // Reset the overlay alpha gate. The opening renderer reads
-        // this.openingOverlayAlpha to crossfade the world-reveal caption
-        // and realm markers across shots 5-7.
+        // Reset the overlay alpha gate. Read by _drawOpeningRevealOverlay
+        // for the ZENDORIA title and skip hint.
         this.openingOverlayAlpha = 0;
 
         this.cinematic.play({
@@ -10349,30 +10420,31 @@ export class Game {
                 { cx: 17 * TILE, cy: 41 * TILE, duration: 3.0, hold: 0.0 },
                 // Shot 4 (9-12s): settle on Driftwalker at shoreline
                 { cx: playerSpawnCx, cy: playerSpawnCy, duration: 3.0, hold: 0.0 },
-                // Shot 5 (12-14.5s): ASCEND over the Amberwake Gate. Pan
-                // from player toward portal AND zoom out from 1.0 → 3.6
-                // simultaneously. Feels like the camera lifts off and
-                // the world opens up. Trigger the synth swell on shot
-                // start so it peaks just as the world reveal lands.
+                // Shot 5 (12-15s): ASCEND. Pan from player past portal
+                // (look-target shifted +200 px east) and zoom out 1.0 → 8.5
+                // in parallel. Synth swell triggered here, peaks at start
+                // of hold (shot 6). Cosmic backdrop alpha lerps 0→1.
                 {
-                    cx: portalCx, cy: portalCy,
-                    duration: 2.5, hold: 0.0,
+                    cx: portalCx + PEAK_LOOK_OFFSET_X, cy: portalCy,
+                    duration: 3.0, hold: 0.0,
                     easing: 'easeInOutCubic',
-                    scale: 3.6,
-                    onStart: () => { this._playCinematicSwell(3.2); }
+                    scale: PEAK_SCALE,
+                    onStart: () => { this._playCinematicSwell(5.5); }
                 },
-                // Shot 6 (14.5-16.5s): HOLD at the peak. Wide-vista
-                // tableau of Driftmere from above. The overlay caption
-                // and three realm markers reach full alpha here.
+                // Shot 6 (15-17.5s): HOLD at peak. Driftmere is a small
+                // island in the void with cosmic dark above and east;
+                // backdrop at full alpha; ZENDORIA title fades in.
                 {
-                    cx: portalCx, cy: portalCy,
-                    duration: 0.6, hold: 1.4,
+                    cx: portalCx + PEAK_LOOK_OFFSET_X, cy: portalCy,
+                    duration: 0.4, hold: 2.1,
                     easing: 'linear',
-                    scale: 3.6
+                    scale: PEAK_SCALE
                 },
-                // Shot 7 (16.5-18.5s): DESCEND. Pan back to player +
-                // zoom back to 1.0. Overlay fades to 0 across this shot.
-                // Runner's _end then releases to player.
+                // Shot 7 (17.5-19.5s): DESCEND. Pan back to player + zoom
+                // back to 1.0 in parallel. Backdrop fades out 1.5× faster
+                // than the camera so cosmic visuals are gone before the
+                // player can move. Runner's _end then releases camera to
+                // follow.
                 {
                     cx: playerSpawnCx, cy: playerSpawnCy,
                     duration: 2.0, hold: 0.0,
@@ -10390,120 +10462,156 @@ export class Game {
         });
     }
 
-    // R11-followup: world-reveal overlay rendered during the extended
-    // opening cinematic. Shots 0-4 (Driftmere drift + shoreline settle)
-    // keep alpha at 0. Shot 5 (ascend) fades alpha in, shot 6 (hold)
-    // holds full alpha. Shot 7 (descent) fades out so the caption is gone
-    // before gameplay resumes.
+    // R11 cinematic-redo: cosmic backdrop alpha for the opening cinematic.
+    // Returns 0 outside the reveal portion (shots 0-4) or when the runner
+    // isn't on the opening cinematic at all. Lerps in across shot 5 (ascend),
+    // holds at 1 across shot 6 (peak), lerps out faster than the camera
+    // across shot 7 (descend) so cosmic visuals are gone before gameplay
+    // resumes. Same shape as the title-overlay alpha — they share a curve
+    // by design (visuals + caption move together).
+    _computeOpeningRevealAlpha() {
+        const cin = this.cinematic;
+        if (!cin || !cin.active || cin.id !== 'opening') return 0;
+        const shotIdx = cin.currentShot;
+        const shot = cin.shots[shotIdx];
+        if (!shot) return 0;
+        const total = (shot.duration || 0) + (shot.hold || 0);
+        const t = total > 0 ? Math.min(1, cin.shotElapsed / total) : 1;
+        // Shots are 0-indexed. The 4-shot Driftmere drift is indices 0-3;
+        // ascend / hold / descend are 4 / 5 / 6. (The "Shot N" comments
+        // in _startOpeningCinematic use 1-based numbering, so "Shot 5"
+        // is index 4 etc.)
+        if (shotIdx === 4) {
+            // Ascent — ease cubic so the cosmic feel arrives a touch
+            // before the camera reaches peak (matches the 'lift off' sense).
+            const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+            return eased;
+        }
+        if (shotIdx === 5) return 1;
+        if (shotIdx === 6) {
+            // Descent — fade out 1.5× faster than camera so we're back to
+            // gameplay grade well before the player can act.
+            return Math.max(0, 1 - t * 1.5);
+        }
+        return 0;
+    }
+
+    // R11 cinematic-redo: screen-space cosmic backdrop. Drawn between the
+    // canvas clear and the world-tile pass. Outside world bounds (visible
+    // at peak zoom 7) the backdrop shows through and Driftmere reads as
+    // an island floating in cosmic dark. Inside world bounds the tiles
+    // overwrite this anyway, so the world stays bright.
     //
-    // The overlay is intentionally symbolic, not literal — Zendoria's
-    // three realms each live in their own World coord space, so a literal
-    // pan across all three is not possible without instantiating multiple
-    // World objects mid-cinematic (cost-prohibitive in this round). The
-    // symbolic 3-node map serves the Zelda / EarthBound aesthetic well:
-    // both franchises use overlaid map screens for world reveals.
+    // No abstract UI dots, no realm labels — the cosmic feel + soft
+    // periphery glows do all the implying. Composition reference: Zelda
+    // OOT title/credit map screens; EarthBound's overworld pan-outs.
+    _drawCosmicBackdrop(ctx, alpha) {
+        ctx.save();
+
+        // 1. Deep cosmic gradient — navy at top fades to violet at bottom.
+        // The two-color stop gives the void a subtle "horizon glow" so it
+        // doesn't read as flat black.
+        const sky = ctx.createLinearGradient(0, 0, 0, NATIVE_HEIGHT);
+        sky.addColorStop(0,    '#070b22');
+        sky.addColorStop(0.55, '#120c2c');
+        sky.addColorStop(1,    '#1c1238');
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
+        // 2. Starfield. Deterministic positions (see OPENING_STARS at top
+        // of file). Each star twinkles independently. Big stars draw a
+        // 3-pixel plus shape; small stars are single dots. Composite is
+        // 'lighter' so stars add through the gradient warmly.
+        ctx.globalCompositeOperation = 'lighter';
+        for (const s of OPENING_STARS) {
+            const tw = 0.5 + Math.sin(this.gameTime * s.tw + s.p) * 0.5;
+            const a = alpha * s.b * (0.55 + tw * 0.45);
+            ctx.fillStyle = `rgba(225, 232, 255, ${a.toFixed(3)})`;
+            if (s.big) {
+                ctx.fillRect(s.x,     s.y - 1, 1, 1);
+                ctx.fillRect(s.x - 1, s.y,     1, 1);
+                ctx.fillRect(s.x,     s.y,     1, 1);
+                ctx.fillRect(s.x + 1, s.y,     1, 1);
+                ctx.fillRect(s.x,     s.y + 1, 1, 1);
+            } else {
+                ctx.fillRect(s.x, s.y, 1, 1);
+            }
+        }
+        ctx.globalCompositeOperation = 'source-over';
+
+        // 3. Eastern Frontier hint — warm amber radial glow off the right
+        // edge of the screen. Implies "another land to the east" without
+        // a label. Bright core sits just off-canvas; falloff covers most
+        // of the eastern void at peak scale 8.5 (~30% of screen is void).
+        const grdE = ctx.createRadialGradient(
+            NATIVE_WIDTH + 30, NATIVE_HEIGHT * 0.42, 6,
+            NATIVE_WIDTH + 30, NATIVE_HEIGHT * 0.42, 170,
+        );
+        grdE.addColorStop(0,    'rgba(255, 196, 110, 0.58)');
+        grdE.addColorStop(0.35, 'rgba(230, 150, 70, 0.32)');
+        grdE.addColorStop(0.65, 'rgba(180, 100, 50, 0.14)');
+        grdE.addColorStop(1,    'rgba(0, 0, 0, 0)');
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = grdE;
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
+        // 4. Southern Sunken hint — deep teal radial glow off the bottom
+        // edge. Implies "deeps to the south." Smaller than Frontier glow
+        // because the void below the island at peak is narrower than the
+        // east void (Driftmere extends further south than west).
+        const grdS = ctx.createRadialGradient(
+            NATIVE_WIDTH * 0.42, NATIVE_HEIGHT + 30, 6,
+            NATIVE_WIDTH * 0.42, NATIVE_HEIGHT + 30, 140,
+        );
+        grdS.addColorStop(0,    'rgba(110, 210, 220, 0.46)');
+        grdS.addColorStop(0.45, 'rgba(50, 140, 180, 0.22)');
+        grdS.addColorStop(1,    'rgba(0, 0, 0, 0)');
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = grdS;
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
+        ctx.restore();
+    }
+
+    // R11 cinematic-redo: minimal title + skip hint overlay for the
+    // opening cinematic. The grand visual is carried by the cosmic
+    // backdrop in _drawCosmicBackdrop — this function ONLY paints the
+    // ZENDORIA title block during the peak and the SPACE-SKIP hint.
+    //
+    // No dim veil (was muddying the world), no abstract realm dots, no
+    // realm labels, no dashed-triangle UI. The cosmic feel + the
+    // periphery glows imply the wider world; text says "ZENDORIA" once
+    // and gets out of the way.
     _drawOpeningRevealOverlay(ctx) {
         const cin = this.cinematic;
         if (!cin || !cin.active || cin.id !== 'opening') return;
-        const shotIdx = cin.currentShot;
-        const shot = cin.shots[shotIdx];
-        if (!shot) return;
-        const shotTotal = (shot.duration || 0) + (shot.hold || 0);
-        const t = shotTotal > 0 ? Math.min(1, cin.shotElapsed / shotTotal) : 1;
-
-        let alpha = 0;
-        if (shotIdx === 5) {
-            // Ascend — fade in alpha across the shot.
-            alpha = t;
-        } else if (shotIdx === 6) {
-            // Hold — full alpha. Tiny breathing pulse on the realm dots
-            // (handled below from gameTime); base alpha is 1.
-            alpha = 1;
-        } else if (shotIdx === 7) {
-            // Descend — fade out. Fade faster than the camera scale so
-            // the caption is gone by the time the player sees gameplay.
-            alpha = Math.max(0, 1 - t * 1.4);
-        }
+        const alpha = this._computeOpeningRevealAlpha();
         this.openingOverlayAlpha = alpha;
-        if (alpha <= 0.01) return;
 
         const font = this.assets?.pixelFont;
         if (!font) return;
 
         ctx.save();
 
-        // Subtle dim background so the caption + nodes read against the
-        // bright Driftmere vista. Light dim only — we still want the
-        // player to see the world below.
-        ctx.fillStyle = `rgba(6, 10, 22, ${(alpha * 0.32).toFixed(3)})`;
-        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
-
-        // ---- Title block (top center) ----
-        const title = 'ZENDORIA';
-        const titleScale = 2;
-        const titleW = font.measure(title, titleScale);
-        const titleX = Math.round((NATIVE_WIDTH - titleW) / 2);
-        const titleY = 14;
-        ctx.globalAlpha = alpha;
-        font.draw(ctx, title, titleX, titleY, { color: '#ffe9a8', scale: titleScale });
-
-        const subtitle = 'THREE REALMS AWAIT';
-        const subW = font.measure(subtitle, 1);
-        const subX = Math.round((NATIVE_WIDTH - subW) / 2);
-        ctx.globalAlpha = alpha * 0.85;
-        font.draw(ctx, subtitle, subX, titleY + 22, { color: '#c8e0ff', scale: 1 });
-
-        // ---- Three realm nodes (lower half) ----
-        // Driftmere (player's current realm) glows brightest. The layout
-        // is a triangle: Driftmere bottom-left, Frontier bottom-right,
-        // Sunken Tropics bottom-center-below to suggest "depths."
-        const baseY = 96;
-        const realms = [
-            { x: NATIVE_WIDTH / 2 - 64, y: baseY,       label: 'DRIFTMERE', color: '#7fe5ff', isCurrent: true },
-            { x: NATIVE_WIDTH / 2 + 64, y: baseY,       label: 'FRONTIER',  color: '#f0c890', isCurrent: false },
-            { x: NATIVE_WIDTH / 2,      y: baseY + 36,  label: 'SUNKEN',    color: '#a8b8e8', isCurrent: false },
-        ];
-
-        // Connecting paths (faint dashed lines forming a triangle).
-        ctx.strokeStyle = `rgba(180, 200, 230, ${(alpha * 0.28).toFixed(3)})`;
-        ctx.lineWidth = 1;
-        ctx.setLineDash([2, 3]);
-        ctx.beginPath();
-        ctx.moveTo(realms[0].x, realms[0].y);
-        ctx.lineTo(realms[1].x, realms[1].y);
-        ctx.lineTo(realms[2].x, realms[2].y);
-        ctx.lineTo(realms[0].x, realms[0].y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Node rendering: bigger halo on the current realm with a
-        // breathing pulse driven by gameTime.
-        const pulse = 0.85 + Math.sin(this.gameTime * 3.2) * 0.15;
-        for (const r of realms) {
-            // Halo
-            const haloR = r.isCurrent ? 8 : 5;
-            const haloAlpha = (r.isCurrent ? 0.55 * pulse : 0.30) * alpha;
-            ctx.globalAlpha = haloAlpha;
-            ctx.fillStyle = r.color;
-            ctx.beginPath();
-            ctx.arc(r.x, r.y, haloR, 0, Math.PI * 2);
-            ctx.fill();
-            // Core
+        // Title: ZENDORIA. Only during the reveal shots (5-7); during the
+        // 4-shot Driftmere drift the screen stays uncluttered. Title sits
+        // top-center, scale 2, warm gold-ivory. No subtitle.
+        if (alpha > 0.01) {
+            const title = 'ZENDORIA';
+            const titleScale = 2;
+            const titleW = font.measure(title, titleScale);
+            const titleX = Math.round((NATIVE_WIDTH - titleW) / 2);
+            const titleY = 12;
             ctx.globalAlpha = alpha;
-            ctx.fillStyle = r.isCurrent ? '#ffffff' : r.color;
-            ctx.beginPath();
-            ctx.arc(r.x, r.y, 1.6, 0, Math.PI * 2);
-            ctx.fill();
-            // Label
-            ctx.globalAlpha = alpha * (r.isCurrent ? 0.95 : 0.7);
-            const labelW = font.measure(r.label, 1);
-            font.draw(ctx, r.label, Math.round(r.x - labelW / 2), Math.round(r.y + 10), { color: r.color, scale: 1 });
+            font.draw(ctx, title, titleX, titleY, { color: '#ffe9a8', scale: titleScale });
         }
 
-        // ---- Skip hint (bottom corner) ----
-        ctx.globalAlpha = alpha * 0.55;
-        const hint = 'SPACE  SKIP';
-        font.draw(ctx, hint, 6, NATIVE_HEIGHT - 10, { color: '#7fa9c8', scale: 1 });
+        // Skip hint sits in the bottom-left across the entire cinematic
+        // (shots 1-7). Same hint the previous build had — players who
+        // want past the opening can read it at any moment.
+        ctx.globalAlpha = 0.55;
+        font.draw(ctx, 'SPACE  SKIP', 6, NATIVE_HEIGHT - 10, { color: '#7fa9c8', scale: 1 });
 
         ctx.globalAlpha = 1;
         ctx.restore();
