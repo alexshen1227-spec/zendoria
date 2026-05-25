@@ -766,6 +766,7 @@ export class Game {
         }
 
         this.gameTime += dt;
+        this.dtLastFrame = dt;
         this._update(dt);
         this._render();
 
@@ -4342,6 +4343,29 @@ export class Game {
         this._playBeep(1280, 0.2, 'sine', 0.12);
         this.toast = `CHECKPOINT SAVED · ${checkpoint.label.toUpperCase()}`;
         this.toastTimer = 2.8;
+        // Heal wave — radial burst of warm particles around the tombstone,
+        // plus a soft yellow ring expanding from it. Reads as "sacred ground
+        // restored my strength."
+        if (this.tombstone) {
+            const px = this.tombstone.cx != null ? this.tombstone.cx : this.player.cx;
+            const py = (this.tombstone.cy != null ? this.tombstone.cy : this.player.cy) - 4;
+            this._spawnParticles(px, py, {
+                count: 22,
+                spread: Math.PI * 2,
+                minSpeed: 35,
+                maxSpeed: 110,
+                friction: 0.9,
+                gravity: -40,
+                life: 0.9,
+                colors: ['#ffe78a', '#fff6d3', '#ffd27b', '#ffffff'],
+                size: 2,
+                shrink: true,
+            });
+            // Expanding ring tracked in damageNumbers slot? No — push to a
+            // dedicated short-lived ring buffer.
+            this._tombstoneRings = this._tombstoneRings || [];
+            this._tombstoneRings.push({ x: px, y: py, t: 0, life: 0.6 });
+        }
     }
 
     _activateTreasureChest() {
@@ -5683,6 +5707,30 @@ export class Game {
         }
     }
 
+    // Tombstone save rings — expanding warm halo for ~0.6 s. Visual
+    // confirmation that the save / heal happened. Updates inline at draw
+    // time since the ring count is tiny (1-2 at most).
+    _drawTombstoneRings(ctx) {
+        if (!this._tombstoneRings || this._tombstoneRings.length === 0) return;
+        const dt = this.dtLastFrame || 0.016;
+        for (let i = this._tombstoneRings.length - 1; i >= 0; i--) {
+            const ring = this._tombstoneRings[i];
+            ring.t += dt;
+            if (ring.t >= ring.life) { this._tombstoneRings.splice(i, 1); continue; }
+            const p = ring.t / ring.life;
+            const radius = 6 + p * 28;
+            const alpha = (1 - p) * 0.6;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(255, 220, 130, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(ring.x, ring.y, radius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+    }
+
     _drawDamageNumbers(ctx) {
         if (!this.damageNumbers || this.damageNumbers.length === 0) return;
         const font = this.assets.pixelFont;
@@ -5757,6 +5805,26 @@ export class Game {
             }
             ctx.restore();
         }
+    }
+
+    // Ambient world breathing pulse. Every ~4 seconds, fade an extremely
+    // faint white veil for 220 ms. Subliminal — players don't see it
+    // consciously but the world reads as "alive" rather than static.
+    // Disabled when reducedMotion is on.
+    _drawAmbientPulse(ctx) {
+        if (this.settings && (this.settings.reducedMotion || this.settings.motionSickness)) return;
+        const period = 4.2;
+        const phase = (this.gameTime % period) / period;
+        // Pulse window in the last 220ms of each cycle.
+        if (phase < 0.94) return;
+        const t = (phase - 0.94) / 0.06; // 0..1 over the pulse window
+        const wave = Math.sin(t * Math.PI); // 0 -> 1 -> 0
+        const alpha = wave * 0.035; // very subtle
+        ctx.save();
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+        ctx.restore();
     }
 
     // Per-biome color grade. One full-screen translucent quad with `multiply`
@@ -6149,12 +6217,14 @@ export class Game {
         this._drawLevelUpRings(ctx);
         this._drawXpPopups(ctx);
         this._drawDamageNumbers(ctx);
+        this._drawTombstoneRings(ctx);
         this.camera.end(ctx);
 
         // Day/night color overlay sits above the world but BELOW the HUD so
         // HUD text stays unmuddied. The HUD has its own dark backings.
         if (this.started) this._drawDayCycleOverlay(ctx);
         if (this.started) this._drawBiomeColorGrade(ctx);
+        if (this.started) this._drawAmbientPulse(ctx);
         if (this.started) this._drawVignette(ctx);
         if (this.started) this._drawLowHealthVignette(ctx);
         // Off-screen waypoint arrow points toward the current quest focus
@@ -7640,7 +7710,16 @@ export class Game {
         const textW = font.measure(label, 1);
         const boxW = textW + 10;
         const boxX = Math.round(this.elara.cx - boxW / 2);
-        const boxY = Math.round(this.elara.y - 16);
+        let boxY = Math.round(this.elara.y - 16);
+        // Don't render the marker into the HUD band — when Elara is near the
+        // top of the camera viewport, the world-space marker would otherwise
+        // clip behind the LOCATION / OBJECTIVE panels. Drop the marker by a
+        // safe amount in world coords; if she sits above the visible area
+        // we already suppress via the camera bounds elsewhere.
+        const screenY = boxY - this.camera.y;
+        if (screenY < 64) {
+            boxY = this.camera.y + 64;
+        }
         const pulse = Math.sin(this.gameTime * 5.5) * 0.5 + 0.5;
 
         ctx.fillStyle = `rgba(7, 11, 19, ${0.72 + pulse * 0.08})`;
