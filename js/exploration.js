@@ -107,8 +107,8 @@ export class LoreStone {
 }
 
 const SHRINE_KINDS = {
-    might: { label: 'SHRINE OF MIGHT',  buff: 'DAMAGE +1',      color: '#ff9a70', buffId: 'might', duration: 25 },
-    swift: { label: 'SHRINE OF SWIFTNESS', buff: 'SPEED +25%',  color: '#8effec', buffId: 'swift', duration: 25 },
+    might: { label: 'SHRINE OF MIGHT',  buff: 'DAMAGE BOOST',   color: '#ff9a70', buffId: 'might', duration: 25 },
+    swift: { label: 'SHRINE OF SWIFTNESS', buff: 'SPEED BOOST',  color: '#8effec', buffId: 'swift', duration: 25 },
     ward:  { label: 'SHRINE OF WARD',   buff: 'LONGER I-FRAMES', color: '#dff6ff', buffId: 'ward',  duration: 25 },
 };
 

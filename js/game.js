@@ -1,19 +1,19 @@
-import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r95-5';
-import { Input } from './input.js?v=20260525-r95-5';
-import { Player } from './player.js?v=20260525-r95-5';
-import { Camera } from './camera.js?v=20260525-r95-5';
-import { World } from './world.js?v=20260525-r95-5';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r95-5';
-import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r95-5';
-import { Boat } from './boat.js?v=20260525-r95-5';
-import { Tombstone } from './tombstone.js?v=20260525-r95-5';
-import { Portal } from './portal.js?v=20260525-r95-5';
-import { TreasureChest } from './treasureChest.js?v=20260525-r95-5';
-import { Pillar } from './pillar.js?v=20260525-r95-5';
-import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r95-5';
-import { AetherFont } from './aetherFont.js?v=20260525-r95-5';
-import { Mnemoforge } from './mnemoforge.js?v=20260525-r95-5';
-import { ListeningTile } from './listeningTile.js?v=20260525-r95-5';
+import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r95-6';
+import { Input } from './input.js?v=20260525-r95-6';
+import { Player } from './player.js?v=20260525-r95-6';
+import { Camera } from './camera.js?v=20260525-r95-6';
+import { World } from './world.js?v=20260525-r95-6';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r95-6';
+import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r95-6';
+import { Boat } from './boat.js?v=20260525-r95-6';
+import { Tombstone } from './tombstone.js?v=20260525-r95-6';
+import { Portal } from './portal.js?v=20260525-r95-6';
+import { TreasureChest } from './treasureChest.js?v=20260525-r95-6';
+import { Pillar } from './pillar.js?v=20260525-r95-6';
+import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r95-6';
+import { AetherFont } from './aetherFont.js?v=20260525-r95-6';
+import { Mnemoforge } from './mnemoforge.js?v=20260525-r95-6';
+import { ListeningTile } from './listeningTile.js?v=20260525-r95-6';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -21,7 +21,7 @@ import {
     SKILL_COLUMNS,
     xpToNextLevel,
     PLAYER_WEAPONS,
-} from './player.js?v=20260525-r95-5';
+} from './player.js?v=20260525-r95-6';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
@@ -4431,7 +4431,7 @@ export class Game {
             if (pillarsTotal === 0 || pillarsDown < pillarsTotal) {
                 const remaining = Math.max(0, pillarsTotal - pillarsDown);
                 this.toast = remaining > 0
-                    ? `THE GATE IS SEALED — ${remaining} PILLAR${remaining === 1 ? '' : 'S'} STILL STANDING`
+                    ? `THE GATE IS SEALED. ${remaining} PILLAR${remaining === 1 ? '' : 'S'} STILL STANDING.`
                     : 'THE GATE IS SEALED';
                 this.toastTimer = 2.4;
                 this._playBeep(220, 0.14, 'square', 0.14);
@@ -6339,7 +6339,7 @@ export class Game {
             } else {
                 const altar = this._getNearbyMnemoforge();
                 if (altar) {
-                    const label = altar.used ? 'E: RE-TEMPER, -20% NEXT-LEVEL XP' : altar.prompt;
+                    const label = altar.used ? 'E: RE-TEMPER, COSTS A FIFTH OF NEXT XP' : altar.prompt;
                     this._drawInteractPrompt(ctx, label);
                 } else {
                     const stone = this._getNearbyLoreStone();
