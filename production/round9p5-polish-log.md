@@ -92,6 +92,17 @@ Format per entry:
 - **Verification:** harness clean (0 errors); screenshot 17 now shows clean Vess dialog with no ghost text.
 - **Commit:** `029b678` — pushed.
 
+### 04:57 UTC — Cycle 8 — Bracket scrub + credits color match
+- **What:** Three small fixes from wave-4 audit:
+  - PAUSED overlay `STONES READ N/M [REALM]` → `STONES READ N/M IN REALM` (brackets not in CHARSET; players saw 'invisible-but-spaced' gaps).
+  - Cutscene + credits skip hint `[ENTER] CONTINUE` / `[ENTER] RETURN TO TITLE` → `ENTER  CONTINUE` / `ENTER  RETURN TO TITLE` (same bracket issue).
+  - Credits-line color highlight check compared against stale strings (`'— A 3-AI AUTONOMOUS BUILD —'` and `'ROUND 4: AETHER & ENDGAME'`) that no longer exist post-cycle-4 scrub. Two lines were silently rendering in default cyan instead of intended gold. Rebuilt as a Set-style `isHighlight` matching the current strings + maintenance comment.
+- **Why:** Wave-4 visual surveyor flagged brackets as blank-glyph defects in highly visible surfaces (PAUSED is opened often, cutscene + credits are end-game key moments). The credits color regression was a side-effect of my own cycle-4 string edits — caught it in the same audit pass.
+- **Files touched:** `js/game.js` (3 edits), `production/round10-future-ideas.md` (appended 5 R10 items).
+- **Cache-bust:** `r95-4` → `r95-5`.
+- **Verification:** harness clean (0 errors).
+- **Commit:** `b7b4d25` — pushed.
+
 ---
 
 ## R10 future-ideas (deferred)
