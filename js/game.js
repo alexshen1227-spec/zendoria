@@ -9343,6 +9343,23 @@ export class Game {
         const hasStaff = this.player.hasWeapon && this.player.hasWeapon('aetherStaff');
         const y = (hasStaff ? 60 : 54);
 
+        // Looksmaxx (Agent 3, R12): outer additive glow + a slow drifting
+        // "available" sparkle behind the beacon — pull the eye toward the
+        // skill point without being intrusive.
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = `rgba(255, 222, 138, ${0.06 + pulse * 0.08})`;
+        ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
+        // Three slow-moving sparkles inside the beacon backing.
+        for (let i = 0; i < 3; i++) {
+            const phase = (this.gameTime * 0.35 + i * 0.34) % 1;
+            const sx = x + 2 + phase * (w - 4);
+            const sy = y + 2 + Math.sin(this.gameTime * 4 + i) * 1.5;
+            ctx.fillStyle = `rgba(255, 250, 200, ${0.35 + pulse * 0.45})`;
+            ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+        }
+        ctx.restore();
+
         ctx.fillStyle = `rgba(41, 25, 10, ${0.75 + pulse * 0.15})`;
         ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
         ctx.fillStyle = `rgba(255, 231, 138, ${0.35 + pulse * 0.45})`;
