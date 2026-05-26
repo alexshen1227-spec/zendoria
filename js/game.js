@@ -8130,7 +8130,20 @@ export class Game {
             // Reduced motion: drop the bright full-screen flash intensity so
             // the level-up still reads but no longer overwhelms the eye.
             const flashIntensity = this.settings.reducedMotion ? 0.15 : 0.55;
-            ctx.fillStyle = `rgba(255, 244, 184, ${this.levelUpFlash * flashIntensity})`;
+            // Looksmaxx (Agent 3, R12): flash now has a radial bias from
+            // center so it reads as 'energy bursting outward' rather than
+            // a flat color shift. Center stays bright, edges fade soft.
+            const cx = NATIVE_WIDTH / 2;
+            const cy = NATIVE_HEIGHT / 2;
+            const grad = ctx.createRadialGradient(
+                cx, cy, 0,
+                cx, cy, Math.max(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.7,
+            );
+            const aBase = this.levelUpFlash * flashIntensity;
+            grad.addColorStop(0, `rgba(255, 248, 200, ${aBase})`);
+            grad.addColorStop(0.6, `rgba(255, 244, 184, ${aBase * 0.55})`);
+            grad.addColorStop(1, `rgba(255, 220, 130, ${aBase * 0.2})`);
+            ctx.fillStyle = grad;
             ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
         }
         if (this.started && this.levelUpAnim) this._drawLevelUpBanner(ctx);
