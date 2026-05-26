@@ -11005,15 +11005,27 @@ export class Game {
         ctx.fillRect(barX, barY, barW, 5);
         
         const hpFlash = this.hpDamageFlash || 0;
+        const hpFull = hpPct >= 0.99;
+        const hpLow = hpPct < 0.3;
+        const hpPulse = (hpLow || hpFull) ? Math.sin(this.gameTime * (hpLow ? 8 : 3)) * 0.5 + 0.5 : 0;
         const hpColor = hpFlash > 0
             ? (Math.floor(this.gameTime * 24) % 2 === 0 ? '#ffffff' : '#ff4d4d')
-            : '#ef7d57';
+            : (hpFull ? '#ff9b78' : '#ef7d57');
         if (this._visualPlayerHp !== undefined && this._visualPlayerHp > hpPct) {
             ctx.fillStyle = '#b13e34';
             ctx.fillRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * this._visualPlayerHp), 3);
         }
         ctx.fillStyle = hpColor;
         ctx.fillRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * hpPct), 3);
+        // Looksmaxx (Agent 3, R12): full-HP gentle pale top-edge highlight
+        // (signals 'you're at max') + low-HP escalating shimmer.
+        if (hpFull) {
+            ctx.fillStyle = `rgba(255, 220, 180, ${0.35 + hpPulse * 0.25})`;
+            ctx.fillRect(barX + 1, barY + 1, barW - 2, 1);
+        } else if (hpLow) {
+            ctx.fillStyle = `rgba(255, 80, 60, ${0.4 + hpPulse * 0.4})`;
+            ctx.fillRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * hpPct), 1);
+        }
         // Looksmaxx (Agent 3, R12): damage flash now also draws a brief
         // expanding red outline around the HP bar + a softer red wash
         // above and below the bar so the hit feedback isn't lost when
