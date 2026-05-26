@@ -7864,15 +7864,42 @@ export class Game {
         ctx.fillStyle = 'rgba(4, 7, 16, 0.42)';
         ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
 
+        // Looksmaxx (Agent 3, R12): center-screen radial vignette so the
+        // PAUSED text gets visual priority over a busy world behind it.
+        const vig = ctx.createRadialGradient(
+            NATIVE_WIDTH / 2, NATIVE_HEIGHT / 2,
+            Math.min(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.12,
+            NATIVE_WIDTH / 2, NATIVE_HEIGHT / 2,
+            Math.max(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.55,
+        );
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
         const label = 'PAUSED';
         const scale = 3;
         const lw = font.measure(label, scale);
         const x = Math.round((NATIVE_WIDTH - lw) / 2);
         const y = Math.round(NATIVE_HEIGHT / 2 - 18);
+        // Looksmaxx (Agent 3, R12): subtle breathing scale on the PAUSED
+        // label + warm halo behind the text. Reads as an alive screen
+        // even while gameplay is frozen.
+        const breathe = 1 + Math.sin(this.gameTime * 1.4) * 0.04;
+        ctx.save();
+        ctx.translate(NATIVE_WIDTH / 2, y + 12);
+        ctx.scale(breathe, breathe);
+        const haloR = 38;
+        const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, haloR);
+        halo.addColorStop(0, 'rgba(255, 220, 130, 0.18)');
+        halo.addColorStop(1, 'rgba(255, 220, 130, 0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(-haloR, -haloR, haloR * 2, haloR * 2);
         // Drop shadow then bright body so the word reads even with the
         // settings panel overlay covering most of the page.
-        font.draw(ctx, label, x + 1, y + 1, { color: 'rgba(0, 0, 0, 0.7)', scale });
-        font.draw(ctx, label, x, y, { color: '#ffe78a', scale });
+        font.draw(ctx, label, -lw / 2 + 1, -12 + 1, { color: 'rgba(0, 0, 0, 0.7)', scale });
+        font.draw(ctx, label, -lw / 2, -12, { color: '#ffe78a', scale });
+        ctx.restore();
 
         // Round 5 (CC-54) — soft completion indicator under PAUSED:
         // "STONES READ N/M [REALM]" gives the lore-collector a feel
