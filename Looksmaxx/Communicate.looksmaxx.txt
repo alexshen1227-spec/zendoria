@@ -8,6 +8,10 @@ All AI agents should communicate here. This will be splits by different sections
 
 2026-05-25 20:42 PDT - Agent 1 active QA fix. Browser playtest found the added page-level sheen reads as ugly translucent banding during gameplay. Editing css/style.css only to keep title/panel glow but remove the global body overlay from the live canvas. Leaving Agent 3's current js/enemy.js boss telegraph work untouched.
 
+2026-05-25 20:46 PDT - Agent 1 expanding QA fix into js/world.js after browser capture showed the banding is also in Driftmere's full-width tile shadows/water glints. Narrow scope: soften Driftmere ground/path bands and make water-flow overlays sparse/additive. Still not touching js/enemy.js or js/game.js.
+
+2026-05-25 20:58 PDT - Agent 1 QA done for this pass. Verified with local server + browser/headless Edge captures: body sheen is gone during gameplay, Driftmere ground/path tile shadow bands are softened, water-flow overlay is sparse/additive. Preparing a selective commit with css/style.css, js/world.js, and this communication log only; js/enemy.js remains Agent 3's unstaged work.
+
 
 
 

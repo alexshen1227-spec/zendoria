@@ -3371,10 +3371,13 @@ export class World {
                 : `rgba(215, 242, 255, ${(0.07 + wave * 0.07).toFixed(3)})`;
             ctx.fillRect(x + 2 + flow, y + 6, 5, 1);
         }
-        if (biomeKey === 'driftmere' && this.assets.driftmereWaterFlowStrip) {
+        if (biomeKey === 'driftmere' && this.assets.driftmereWaterFlowStrip && n % 4 === 0) {
             const colsCount = this.assets.driftmereWaterFlowStrip.cols || 4;
             const frameCol = Math.floor(time * 3.2 + col * 0.19 + row * 0.27) % colsCount;
-            this.assets.driftmereWaterFlowStrip.drawFrame(ctx, frameCol, 0, x, y, { alpha: 0.4 });
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            this.assets.driftmereWaterFlowStrip.drawFrame(ctx, frameCol, 0, x, y, { alpha: 0.18 });
+            ctx.restore();
         }
     }
 
@@ -3399,8 +3402,10 @@ export class World {
         const glint = Math.sin(time * 1.8 + x * 0.05 + y * 0.03) * 0.5 + 0.5;
         ctx.fillStyle = dark ? '#43745a' : '#5daa73';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = dark ? '#28463a' : '#35654b';
-        ctx.fillRect(x, y + 10, TILE, 6);
+        ctx.fillStyle = dark ? 'rgba(40, 70, 58, 0.48)' : 'rgba(53, 101, 75, 0.36)';
+        ctx.fillRect(x, y + 13, TILE, 3);
+        ctx.fillStyle = dark ? 'rgba(28, 52, 42, 0.22)' : 'rgba(36, 88, 64, 0.18)';
+        ctx.fillRect(x + (noise & 1), y + 10 + (noise % 3), TILE - 2, 1);
         if (noise % 2 === 0) {
             ctx.fillStyle = dark ? '#6aa57d' : '#92d69f';
             ctx.fillRect(x + (noise % 11) + 1, y + ((noise >> 2) % 8) + 4, 1, 3);
@@ -3565,8 +3570,10 @@ export class World {
         const shimmer = Math.sin(time * 1.9 + x * 0.03 + y * 0.02) * 0.5 + 0.5;
         ctx.fillStyle = '#8d7c63';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = '#5b4c3d';
-        ctx.fillRect(x, y + 10, TILE, 6);
+        ctx.fillStyle = 'rgba(91, 76, 61, 0.52)';
+        ctx.fillRect(x, y + 13, TILE, 3);
+        ctx.fillStyle = 'rgba(62, 51, 42, 0.22)';
+        ctx.fillRect(x + (noise % 3), y + 10 + (noise & 1), TILE - 4, 1);
         ctx.fillStyle = `rgba(212, 201, 170, ${0.14 + shimmer * 0.08})`;
         ctx.fillRect(x + 1, y + 3, TILE - 2, 1);
         if (noise % 3 === 0) ctx.fillRect(x + 4, y + 7, TILE - 7, 1);

@@ -46,6 +46,20 @@ body::before {
         radial-gradient(circle at bottom right, rgba(176, 106, 255, 0.08), transparent 60%);
 }
 
+#game-container::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    pointer-events: none;
+    border: 1px solid rgba(143, 255, 225, 0.16);
+    box-shadow:
+        0 0 18px rgba(143, 255, 225, 0.14),
+        0 0 44px rgba(255, 210, 126, 0.08);
+    opacity: 0.72;
+    animation: viewport-breathe 5.5s ease-in-out infinite;
+    z-index: 0;
+}
+
 #game-canvas {
     display: block;
     line-height: 0;
@@ -63,6 +77,9 @@ body::before {
         0 0 60px rgba(97, 158, 255, 0.12),
         0 24px 80px rgba(0, 0, 0, 0.62),
         inset 0 0 80px rgba(0, 0, 0, 0.35);
+    animation: canvas-aura 4.8s ease-in-out infinite;
+    position: relative;
+    z-index: 1;
 }
 
 .death-overlay {
@@ -273,6 +290,34 @@ body::before {
     height: min(100vh, calc(100vw * 1536 / 2752));
     aspect-ratio: 2752 / 1536;
     overflow: hidden;
+    box-shadow:
+        0 0 0 1px rgba(255, 231, 138, 0.10),
+        0 0 42px rgba(143, 255, 225, 0.16);
+}
+
+.title-shell::before,
+.title-shell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.title-shell::before {
+    background:
+        linear-gradient(90deg, transparent 0%, rgba(255, 231, 138, 0.08) 47%, transparent 64%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 4px);
+    mix-blend-mode: screen;
+    opacity: 0.55;
+    animation: title-sheen 9s linear infinite;
+}
+
+.title-shell::after {
+    background:
+        linear-gradient(180deg, rgba(5, 8, 20, 0.04), transparent 18%, transparent 72%, rgba(5, 8, 20, 0.24)),
+        repeating-linear-gradient(90deg, transparent 0 18px, rgba(143, 255, 225, 0.035) 18px 19px, transparent 19px 36px);
+    opacity: 0.62;
 }
 
 .title-menu-image {
@@ -283,6 +328,14 @@ body::before {
     image-rendering: pixelated;
     filter: saturate(1.03) contrast(1.02);
     animation: title-breath 12s ease-in-out infinite;
+    will-change: transform, filter;
+}
+
+.title-pointer-overlay,
+.title-footer,
+.title-modal,
+.title-debug {
+    z-index: 2;
 }
 
 @keyframes title-breath {
@@ -292,6 +345,41 @@ body::before {
     50% {
         transform: scale(1.005);
     }
+}
+
+@keyframes viewport-breathe {
+    0%, 100% {
+        opacity: 0.58;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.86;
+        transform: scale(1.006);
+    }
+}
+
+@keyframes canvas-aura {
+    0%, 100% {
+        box-shadow:
+            0 0 0 1px rgba(143, 255, 225, 0.18),
+            0 0 18px rgba(120, 247, 215, 0.22),
+            0 0 60px rgba(97, 158, 255, 0.12),
+            0 24px 80px rgba(0, 0, 0, 0.62),
+            inset 0 0 80px rgba(0, 0, 0, 0.35);
+    }
+    50% {
+        box-shadow:
+            0 0 0 1px rgba(255, 231, 138, 0.22),
+            0 0 22px rgba(143, 255, 225, 0.30),
+            0 0 76px rgba(255, 210, 126, 0.14),
+            0 24px 80px rgba(0, 0, 0, 0.62),
+            inset 0 0 80px rgba(0, 0, 0, 0.35);
+    }
+}
+
+@keyframes title-sheen {
+    from { transform: translateX(-42%); }
+    to { transform: translateX(42%); }
 }
 
 .title-pointer-overlay {
@@ -331,6 +419,15 @@ body::before {
 .title-pointer-row:hover:not(.is-selected) {
     background-color: rgba(255, 222, 138, 0.10);
     border-color: rgba(255, 222, 138, 0.45);
+}
+
+.title-pointer-row.is-selected {
+    background:
+        linear-gradient(90deg, rgba(255, 214, 107, 0.00), rgba(255, 214, 107, 0.13), rgba(143, 255, 225, 0.08), rgba(255, 214, 107, 0.00));
+    border-color: rgba(255, 222, 138, 0.36);
+    box-shadow:
+        inset 0 0 0 1px rgba(143, 255, 225, 0.08),
+        0 0 16px rgba(255, 214, 107, 0.14);
 }
 
 .title-pointer {
@@ -422,8 +519,15 @@ body::before {
     gap: 12px;
     padding: 18px;
     border: 1px solid rgba(143, 255, 225, 0.22);
-    background: rgba(7, 12, 24, 0.92);
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+    background:
+        linear-gradient(180deg, rgba(14, 24, 44, 0.95), rgba(5, 9, 20, 0.94)),
+        rgba(7, 12, 24, 0.92);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 231, 138, 0.06),
+        inset 0 18px 32px rgba(143, 255, 225, 0.035),
+        0 18px 48px rgba(0, 0, 0, 0.38),
+        0 0 28px rgba(143, 255, 225, 0.09);
+    backdrop-filter: blur(4px);
 }
 
 .pause-panel {
@@ -493,12 +597,19 @@ body::before {
     font-size: 0.92rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.025);
+    transition: border-color 0.1s steps(2), background-color 0.1s steps(2), box-shadow 0.1s steps(2);
 }
 
 .settings-row.is-selected {
     border-color: rgba(255, 225, 138, 0.46);
-    background: rgba(45, 33, 16, 0.84);
+    background:
+        linear-gradient(90deg, rgba(255, 210, 126, 0.17), rgba(45, 33, 16, 0.84) 42%, rgba(143, 255, 225, 0.08)),
+        rgba(45, 33, 16, 0.84);
     color: #fff0b4;
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 231, 138, 0.08),
+        0 0 16px rgba(255, 210, 126, 0.10);
 }
 
 .settings-name {
@@ -736,3 +847,12 @@ body.large-text .dialog-continue {
     font-size: 1.05rem;
 }
 
+@media (prefers-reduced-motion: reduce) {
+    #game-container::before,
+    #game-canvas,
+    .title-shell::before,
+    .title-menu-image,
+    .title-pointer-row.is-selected .title-pointer {
+        animation: none;
+    }
+}
