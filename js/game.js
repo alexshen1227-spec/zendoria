@@ -6302,6 +6302,23 @@ export class Game {
                 if (this.hasLevelUpAbility) {
                     this._awardXp(crystal.xp, crystal.cx, crystal.cy - 8);
                 }
+                // Looksmaxx (Agent 3, R12): crystal destroy celebration —
+                // pulse + crit flash using the crystal's accent color.
+                this.spawnPickupPulse(crystal.cx, crystal.cy, {
+                    life: 0.5,
+                    r0: 5,
+                    r1: 26,
+                    color: crystal.colorA,
+                    secondary: 'rgba(255, 255, 255, 0.6)',
+                    thickness: 1.7,
+                });
+                this._spawnCritFlash(crystal.cx, crystal.cy, {
+                    life: 0.3,
+                    color: crystal.colorA,
+                    scale: 1.6,
+                    bolts: 6,
+                });
+                this.applyCameraKick(0, -3, 0.2);
             } else {
                 this._playBeep(720, 0.05, 'square', 0.08);
             }
