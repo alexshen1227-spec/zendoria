@@ -1066,7 +1066,29 @@ export class Game {
                 Math.abs(e.x - spawn.x) < 32 &&
                 Math.abs(e.y - spawn.y) < 32);
             if (already) continue;
-            this.enemies.push(this._spawnEnemy(spawn));
+            const newGoliath = this._spawnEnemy(spawn);
+            this.enemies.push(newGoliath);
+            // Looksmaxx (Agent 3, R12): goliaths get a spawn flourish + a
+            // small impact dust ring at their feet — they're heavy mobs, the
+            // deferred-spawn moment should land like 'a hulk just unfolded'.
+            if (typeof newGoliath.triggerSpawnFlourish === 'function') {
+                newGoliath.triggerSpawnFlourish(0.7);
+            }
+            const gx = newGoliath.x + newGoliath.w / 2;
+            const gy = newGoliath.y + newGoliath.h - 2;
+            this._spawnParticles(gx, gy, {
+                count: 12,
+                angle: -Math.PI / 2,
+                spread: Math.PI * 1.1,
+                minSpeed: 18,
+                maxSpeed: 50,
+                friction: 0.9,
+                gravity: 30,
+                life: 0.7,
+                colors: ['#caa86a', '#a37c44', '#cba078', 'rgba(202, 168, 106, 0.7)'],
+                size: 2,
+                shrink: true,
+            });
         }
     }
 
