@@ -1420,6 +1420,11 @@ export class Game {
         enemy._questKillRecorded = true;
         if (!this.enemyKillCounts) this.enemyKillCounts = { total: 0, kinds: {}, biomes: {} };
         const kind = normalizeEnemyKind(enemy.kind || 'unknown');
+        // Looksmaxx (Agent 3, R12): first-of-kind kill celebration. The
+        // FIRST time the player slays a given enemy species, fire a small
+        // discovery flourish so the player notices it's a new kind. Bigger
+        // pulse + 12 sparkles in the kind's bleed color.
+        const isFirstOfKind = !(this.enemyKillCounts.kinds[kind] > 0);
         this.enemyKillCounts.total = (this.enemyKillCounts.total || 0) + 1;
         this.enemyKillCounts.kinds[kind] = (this.enemyKillCounts.kinds[kind] || 0) + 1;
         if (this.world && Number.isFinite(enemy.cx) && Number.isFinite(enemy.cy)) {
@@ -1427,6 +1432,37 @@ export class Game {
             this.enemyKillCounts.biomes[biome] = (this.enemyKillCounts.biomes[biome] || 0) + 1;
         }
         this.player?.onEnemySlain?.();
+        if (isFirstOfKind && !enemy.config?.isBoss && Number.isFinite(enemy.cx)) {
+            const colorMap = {
+                shroudWisp:      'rgba(127, 229, 255, 0.9)',
+                blightworm:      'rgba(220, 200, 160, 0.9)',
+                sunscarab:       'rgba(255, 162, 78, 0.9)',
+                duneWarden:      'rgba(214, 169, 106, 0.9)',
+                coralCrawler:    'rgba(255, 143, 174, 0.9)',
+                deepveilSpecter: 'rgba(165, 124, 255, 0.9)',
+            };
+            const color = colorMap[kind] || 'rgba(255, 240, 180, 0.9)';
+            this.spawnPickupPulse(enemy.cx, enemy.cy - 4, {
+                life: 0.55,
+                r0: 6,
+                r1: 30,
+                color,
+                secondary: 'rgba(255, 255, 255, 0.6)',
+                thickness: 1.7,
+            });
+            this._spawnParticles(enemy.cx, enemy.cy - 4, {
+                count: 12,
+                spread: Math.PI * 2,
+                minSpeed: 30,
+                maxSpeed: 90,
+                friction: 0.88,
+                gravity: -10,
+                life: 0.85,
+                colors: ['#ffffff', '#fff6d3', color.replace('0.9', '0.7')],
+                size: 1,
+                shrink: true,
+            });
+        }
     }
 
     _storeCurrentRealmState() {
