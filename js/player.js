@@ -1030,8 +1030,27 @@ export class Player {
         const bodyFrame = this._currentFrame();
         const blinkOff = this.invulnTimer > 0 && Math.floor(this.invulnTimer * 18) % 2 === 0;
 
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
-        ctx.fillRect(Math.round(this.x + 8), Math.round(this.y + 33), 16, 4);
+        // Looksmaxx (Agent 3, R12): subtle walk-bob. Player rises ~1px every
+        // half walk-cycle and the shadow scales counter to it — sells the
+        // weight of each step without breaking the pixel grid (rounded
+        // before final draw). Skipped during attack / dash since those have
+        // their own anims.
+        let bobY = 0;
+        let shadowScale = 1;
+        if (this.moving && this.attackTimer <= 0 && (this.dashTimer == null || this.dashTimer <= 0)) {
+            const bobPhase = Math.sin(this.walkTimer * Math.PI * 2);
+            bobY = -Math.round(Math.max(0, bobPhase) * 1.3);
+            // Shadow grows slightly when sprite is "down" (heel struck),
+            // shrinks when sprite is up (mid-stride). Reads as ground contact.
+            shadowScale = 1 + 0.10 * bobPhase;
+        }
+
+        // Shadow — width modulated by walk-bob for ground-contact feel.
+        const baseShadowW = 16;
+        const shadowW = Math.max(8, Math.round(baseShadowW * shadowScale));
+        const shadowOff = Math.round((baseShadowW - shadowW) / 2);
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.24 + (shadowScale - 1) * 0.6})`;
+        ctx.fillRect(Math.round(this.x + 8 + shadowOff), Math.round(this.y + 33), shadowW, 4);
 
         const weapon = this.currentWeapon();
         const drawsSlash = weapon.drawSlash !== false;
@@ -1040,7 +1059,7 @@ export class Player {
         }
 
         if (!blinkOff) {
-            this.playerSheet.drawFrame(ctx, bodyFrame.col, bodyFrame.row, this.x, this.y, {
+            this.playerSheet.drawFrame(ctx, bodyFrame.col, bodyFrame.row, this.x, this.y + bobY, {
                 originX: this.w / 2,
                 originY: this.h / 2,
             });
