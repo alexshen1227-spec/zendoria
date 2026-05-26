@@ -7024,6 +7024,7 @@ export class Game {
         // volleys disappear mid-flight.
         const angle = Math.atan2(proj.dirY, proj.dirX);
         const life = proj.life != null ? proj.life : 1.6;
+        const kind = proj.kind || 'enemyArrow';
         this.projectiles.push({
             x: proj.originX,
             y: proj.originY,
@@ -7035,7 +7036,29 @@ export class Game {
             maxLife: life,
             radius: proj.radius != null ? proj.radius : 5,
             friendly: false,
-            kind: proj.kind || 'enemyArrow',
+            kind,
+        });
+        // Looksmaxx (Agent 3, R12): small muzzle-flash spark at the origin
+        // when an enemy projectile spawns. Per-kind color matches the bolt
+        // body so the spawn READS as 'released from here'.
+        const colorMap = {
+            inkBolt: ['#a57cff', '#caa7ff', '#dffaff'],
+            aetherBolt: ['#a57cff', '#caa7ff', '#dffaff'],
+            sundustStone: ['#ff9d5c', '#ffa24e', '#ffd28a'],
+        };
+        const colors = colorMap[kind] || ['#ffd773', '#ffe9a8', '#a07040'];
+        this._spawnParticles(proj.originX, proj.originY, {
+            count: 3,
+            angle,
+            spread: Math.PI * 0.5,
+            minSpeed: 18,
+            maxSpeed: 55,
+            friction: 0.88,
+            gravity: 10,
+            life: 0.2,
+            colors,
+            size: 1,
+            shrink: true,
         });
     }
 
