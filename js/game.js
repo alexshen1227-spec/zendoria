@@ -2763,6 +2763,40 @@ export class Game {
             this.screenShake = Math.max(this.screenShake, 0.45);
             this._playBeep(620, 0.07, 'sawtooth', 0.1);
             this._playBeep(960, 0.06, 'triangle', 0.08);
+            // Looksmaxx (Agent 3, R12): forward-spray + camera kick FORWARD
+            // (the dash direction) + brief pickup pulse + tip spark. Reads
+            // as a real burst of motion rather than just back-dust.
+            const dashAng = this._directionToAngle(this.player.direction);
+            this._spawnParticles(
+                px + Math.cos(dashAng) * 6,
+                py - 6 + Math.sin(dashAng) * 4,
+                {
+                    count: 8,
+                    angle: dashAng,
+                    spread: Math.PI * 0.35,
+                    minSpeed: 80,
+                    maxSpeed: 180,
+                    friction: 0.84,
+                    gravity: 0,
+                    life: 0.25,
+                    colors: ['#ffffff', '#dffaff', '#8fffe1'],
+                    size: 1,
+                    shrink: true,
+                },
+            );
+            this.applyCameraKick(
+                Math.cos(dashAng) * -4,
+                Math.sin(dashAng) * -4,
+                0.18,
+            );
+            this.spawnPickupPulse(this.player.cx, this.player.cy - 4, {
+                life: 0.28,
+                r0: 5,
+                r1: 18,
+                color: 'rgba(180, 240, 255, 0.85)',
+                secondary: 'rgba(255, 255, 255, 0.55)',
+                thickness: 1.4,
+            });
         }
 
         // Ambient dust when moving (adds life to motion).
