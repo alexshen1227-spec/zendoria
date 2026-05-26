@@ -9299,22 +9299,37 @@ export class Game {
 
     _drawLevelUpRings(ctx) {
         if (!this.levelUpRings || !this.levelUpRings.length) return;
+        // Looksmaxx (Agent 3, R12): rings now layer THREE strokes (outer
+        // soft + main gold + inner white) and use additive blend so they
+        // pop against any background. Plus they push slightly outward as
+        // they expand (radial bias) for a "blast" feel.
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         for (const ring of this.levelUpRings) {
             if (ring.t < 0) continue;
             const u = Math.max(0, Math.min(1, ring.t / ring.maxT));
-            const r = 6 + u * 54;
+            const r = 6 + u * 64;
             const alpha = (1 - u) * 0.85;
+            // Outer soft halo wider than main ring.
+            ctx.strokeStyle = `rgba(255, 200, 90, ${alpha * 0.45})`;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(ring.x, ring.y, r + 2, 0, Math.PI * 2);
+            ctx.stroke();
+            // Main gold body.
             ctx.strokeStyle = `rgba(255, 231, 138, ${alpha})`;
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.arc(ring.x, ring.y, r, 0, Math.PI * 2);
             ctx.stroke();
-            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.55})`;
+            // Inner white-hot crisp ring.
+            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.75})`;
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.arc(ring.x, ring.y, r - 2, 0, Math.PI * 2);
             ctx.stroke();
         }
+        ctx.restore();
     }
 
     _drawXpPopups(ctx) {
