@@ -968,30 +968,60 @@ export class Player {
         }
 
         if (this.slashTrail && this.slashTrail.length > 0) {
+            // Looksmaxx (Agent 3, R12): slash trail now draws THREE layered
+            // arcs per trail entry — outer wide soft glow + mid bright arc +
+            // inner white-hot core — for a much richer afterimage. Each
+            // arc lines up so the trail reads as a glowing crescent rather
+            // than a single thin curve.
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
             for (const t of this.slashTrail) {
-                ctx.beginPath();
                 const radius = 16 + t.progress * 16;
                 const baseAngle = t.angle - Math.PI / 2;
-                const startAngle = baseAngle - Math.PI * 0.4;
-                const endAngle = baseAngle + Math.PI * 0.4;
+                const startAngle = baseAngle - Math.PI * 0.42;
+                const endAngle = baseAngle + Math.PI * 0.42;
 
-                let color;
+                let outerColor, midColor, coreColor;
                 const normWeapon = t.weaponId;
                 if (normWeapon === 'amberwakeSpear') {
-                    color = `rgba(255, 170, 40, ${t.alpha * 0.65})`;
+                    outerColor = `rgba(255, 130, 30, ${t.alpha * 0.32})`;
+                    midColor = `rgba(255, 180, 70, ${t.alpha * 0.85})`;
+                    coreColor = `rgba(255, 240, 200, ${t.alpha * 0.95})`;
                 } else if (normWeapon === 'voidGreatsword') {
-                    color = `rgba(160, 50, 255, ${t.alpha * 0.6})`;
+                    outerColor = `rgba(120, 30, 200, ${t.alpha * 0.32})`;
+                    midColor = `rgba(180, 80, 255, ${t.alpha * 0.8})`;
+                    coreColor = `rgba(230, 180, 255, ${t.alpha * 0.95})`;
                 } else if (normWeapon === 'echoShardfang') {
-                    color = `rgba(80, 255, 200, ${t.alpha * 0.75})`;
+                    outerColor = `rgba(40, 200, 160, ${t.alpha * 0.32})`;
+                    midColor = `rgba(100, 255, 220, ${t.alpha * 0.85})`;
+                    coreColor = `rgba(220, 255, 240, ${t.alpha * 0.95})`;
                 } else { // shardfang
-                    color = `rgba(60, 180, 255, ${t.alpha * 0.65})`;
+                    outerColor = `rgba(40, 140, 220, ${t.alpha * 0.32})`;
+                    midColor = `rgba(120, 200, 255, ${t.alpha * 0.85})`;
+                    coreColor = `rgba(220, 240, 255, ${t.alpha * 0.95})`;
                 }
 
-                ctx.strokeStyle = color;
-                ctx.lineWidth = normWeapon === 'voidGreatsword' ? 4 : 2;
+                const baseWidth = normWeapon === 'voidGreatsword' ? 4 : 2;
+
+                // Outer soft glow (widest, dimmest).
+                ctx.strokeStyle = outerColor;
+                ctx.lineWidth = baseWidth + 4;
+                ctx.beginPath();
                 ctx.arc(t.x, t.y, radius, startAngle, endAngle);
+                ctx.stroke();
+
+                // Mid colored arc.
+                ctx.strokeStyle = midColor;
+                ctx.lineWidth = baseWidth + 1.5;
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, radius, startAngle + 0.04, endAngle - 0.04);
+                ctx.stroke();
+
+                // Core white-hot tip.
+                ctx.strokeStyle = coreColor;
+                ctx.lineWidth = Math.max(1, baseWidth - 0.5);
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, radius, startAngle + 0.10, endAngle - 0.10);
                 ctx.stroke();
             }
             ctx.restore();
