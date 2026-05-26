@@ -1060,6 +1060,15 @@ export class Player {
             // Shadow grows slightly when sprite is "down" (heel struck),
             // shrinks when sprite is up (mid-stride). Reads as ground contact.
             shadowScale = 1 + 0.10 * bobPhase;
+        } else if (this.attackTimer <= 0 && (this.dashTimer == null || this.dashTimer <= 0)) {
+            // Looksmaxx (Agent 3, R12): idle breath bob — very subtle ±1px
+            // wobble + matching shadow expand/contract when standing still.
+            // Reads as a breathing character instead of a frozen sprite.
+            // Skipped during combat / dash so it doesn't fight those anims.
+            const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+            const breathPhase = Math.sin(now * 1.8);
+            bobY = -Math.round(Math.max(0, breathPhase) * 0.7);
+            shadowScale = 1 + 0.05 * breathPhase;
         }
 
         // Shadow — width modulated by walk-bob for ground-contact feel.
