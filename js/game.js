@@ -2708,6 +2708,38 @@ export class Game {
         if (this.player._attackJustStarted) {
             this.player._attackJustStarted = false;
             this._playSwordSlash();
+            // Looksmaxx (Agent 3, R12): swing tip spark — fire 3 hot motes
+            // along the attack arc apex so the swing reads as physically
+            // displacing air. Position: ~14px out from the player in the
+            // attack direction, perpendicular spray.
+            const ang = this._directionToAngle(this.player.attackDirection || this.player.direction);
+            const tipX = this.player.cx + Math.cos(ang) * 14;
+            const tipY = this.player.cy + Math.sin(ang) * 14 - 4;
+            this._spawnParticles(tipX, tipY, {
+                count: 3,
+                angle: ang,
+                spread: Math.PI * 0.85,
+                minSpeed: 40,
+                maxSpeed: 95,
+                friction: 0.88,
+                gravity: 20,
+                life: 0.22,
+                colors: ['#ffffff', '#fff4c0', '#ffd97a'],
+                size: 1,
+            });
+            // Single 2px hot core dot for impact.
+            this._spawnParticles(tipX, tipY, {
+                count: 1,
+                angle: ang,
+                spread: Math.PI * 0.15,
+                minSpeed: 0,
+                maxSpeed: 4,
+                friction: 0.9,
+                gravity: 0,
+                life: 0.12,
+                colors: ['#ffffff'],
+                size: 2,
+            });
         }
 
         // Emit dash particles right after a dash starts (player sets _dashJustStarted).
@@ -6998,6 +7030,41 @@ export class Game {
             color: '#ffe78a',
             size: 2,
         });
+
+        // Looksmaxx (Agent 3, R12): also fire a second wave of paler
+        // sparkles + a hot-white crit-flash burst centered on the player
+        // for a much beefier level-up reaction. Plus an additive pickup
+        // pulse that overlaps the level-up rings for stacked celebration.
+        this._spawnParticles(this.player.cx, this.player.cy - 6, {
+            count: 24,
+            angle: -Math.PI / 2,
+            spread: Math.PI * 2,
+            minSpeed: 30,
+            maxSpeed: 90,
+            life: 1.4,
+            colors: ['#ffffff', '#fff6d3', '#a4ddff'],
+            size: 1,
+            shrink: true,
+            gravity: -10,
+        });
+        this._spawnCritFlash(this.player.cx, this.player.cy - 6, {
+            life: 0.55,
+            color: '#fff4c0',
+            scale: 2.6,
+            bolts: 10,
+        });
+        this.spawnPickupPulse(this.player.cx, this.player.cy - 6, {
+            life: 0.7,
+            r0: 8,
+            r1: 48,
+            color: 'rgba(255, 240, 180, 0.95)',
+            secondary: 'rgba(255, 255, 255, 0.7)',
+            thickness: 2.4,
+        });
+        // Camera kick upward (like the player got buoyed up).
+        this.applyCameraKick(0, -8, 0.4);
+        // Bump the screen flash brighter.
+        this.levelUpFlash = Math.max(this.levelUpFlash, 1.4);
 
         // Triumphant chord.
         this._playBeep(523, 0.18, 'triangle', 0.18);
