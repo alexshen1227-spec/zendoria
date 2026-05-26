@@ -153,6 +153,62 @@ export class Pillar {
             const dy2 = this.y + this.drawH * 0.3 - driftT2 * 12;
             ctx.fillStyle = `rgba(180, 255, 240, ${0.25 * (1 - driftT2)})`;
             ctx.fillRect(Math.round(this.cx + 3), Math.round(dy2), 2, 2);
+
+            // Looksmaxx (Agent 3, R12): orbiting rune motes around the
+            // pillar's upper third. Two motes, anti-phased, additive so
+            // they read as the pillar's active enchantment energy.
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (let m = 0; m < 2; m++) {
+                const a = this.glowTimer * 1.3 + m * Math.PI;
+                const ox = this.cx + Math.cos(a) * this.drawW * 0.28;
+                const oy = (this.y + this.drawH * 0.32) + Math.sin(a) * (this.drawW * 0.12);
+                const moteAlpha = 0.4 + (Math.sin(a) > 0 ? 0.4 : 0.1);
+                ctx.fillStyle = this._glowColor(moteAlpha);
+                ctx.fillRect(Math.round(ox - 1), Math.round(oy - 1), 2, 2);
+            }
+            ctx.restore();
+        }
+
+        // Looksmaxx (Agent 3, R12): shatter burst — expanding shock ring +
+        // jagged crack lines radiating from the pillar base when it was
+        // just destroyed (shatterTimer > 0). Plus a brief column of
+        // upward particles like a soul releasing.
+        if (this.shatterTimer > 0) {
+            const t = this.shatterTimer / 0.6;
+            const exp = 1 - t;
+            const baseX = this.cx;
+            const baseY = this.y + this.drawH - 4;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            // Big expanding shock ring.
+            const ringR = 8 + exp * 38;
+            ctx.strokeStyle = this._glowColor(t * 0.85);
+            ctx.lineWidth = 2 * t;
+            ctx.beginPath();
+            ctx.arc(baseX, baseY, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+            // Six radiating crack lines.
+            ctx.strokeStyle = this._glowColor(t);
+            ctx.lineWidth = 1.2 * t;
+            for (let i = 0; i < 6; i++) {
+                const ang = (i / 6) * Math.PI * 2 + this.glowTimer * 0.3;
+                ctx.beginPath();
+                ctx.moveTo(baseX + Math.cos(ang) * 4, baseY + Math.sin(ang) * 4);
+                ctx.lineTo(
+                    baseX + Math.cos(ang) * (4 + exp * 28),
+                    baseY + Math.sin(ang) * (4 + exp * 14),
+                );
+                ctx.stroke();
+            }
+            // Releasing column — 3 vertically rising motes above the base.
+            for (let i = 0; i < 3; i++) {
+                const my = baseY - 4 - exp * (12 + i * 6);
+                const mx = baseX + Math.sin(this.glowTimer * 2 + i) * 3;
+                ctx.fillStyle = this._glowColor(t * (0.7 - i * 0.18));
+                ctx.fillRect(Math.round(mx - 1), Math.round(my - 1), 2, 2);
+            }
+            ctx.restore();
         }
     }
 
