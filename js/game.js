@@ -4166,6 +4166,35 @@ export class Game {
             colors: ['#a6f6ff', '#e8fbff', '#ffffff'],
             size: 2,
         });
+        // Looksmaxx (Agent 3, R12): aether font surge needs a major
+        // pickup-pulse moment to match the visual stakes of "AOE damage
+        // + heal at once". Big cyan pulse at the font + healing pulse on
+        // the player, plus a 7-bolt crit-flash.
+        this.spawnPickupPulse(surge.cx, surge.cy, {
+            life: 0.85,
+            r0: 8,
+            r1: Math.max(36, surge.radius * 0.9),
+            color: 'rgba(166, 246, 255, 0.95)',
+            secondary: 'rgba(255, 255, 255, 0.65)',
+            thickness: 2.4,
+        });
+        if (healed > 0) {
+            this.spawnPickupPulse(this.player.cx, this.player.cy - 4, {
+                life: 0.45,
+                r0: 5,
+                r1: 24,
+                color: 'rgba(180, 255, 220, 0.85)',
+                secondary: 'rgba(255, 255, 230, 0.6)',
+                thickness: 1.5,
+            });
+        }
+        this._spawnCritFlash(surge.cx, surge.cy, {
+            life: 0.35,
+            color: '#a6f6ff',
+            scale: 2.2,
+            bolts: 7,
+        });
+        this.applyCameraKick(0, -5, 0.25);
     }
 
     _getNearbyMnemoforge() {
