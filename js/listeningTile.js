@@ -41,6 +41,7 @@ export class ListeningTile {
     update(dt) {
         this.glowTimer += dt;
         if (this.cancelTimer > 0) this.cancelTimer = Math.max(0, this.cancelTimer - dt);
+        if (this._completeFlash > 0) this._completeFlash = Math.max(0, this._completeFlash - dt * 1.2);
     }
 
     // 14 px ring around the center.
@@ -79,6 +80,9 @@ export class ListeningTile {
         this.holdProgress = 0;
         this.cancelTimer = 0;
         this.read = true;
+        // Looksmaxx (Agent 3, R12): brief celebratory pulse so the listen
+        // completion lands as an event rather than a silent state flip.
+        this._completeFlash = 0.85;
     }
 
     draw(ctx, playerNearby = false, playerOnTile = false) {
@@ -122,6 +126,33 @@ export class ListeningTile {
             ctx.beginPath();
             ctx.arc(this.cx, this.cy, 2, 0, Math.PI * 2);
             ctx.fill();
+            // Looksmaxx (Agent 3, R12): completion flash — expanding
+            // gold ring + bright center pop, decays over ~0.7s. Drawn
+            // additive so it stacks with anything underneath.
+            if (this._completeFlash > 0) {
+                const t = this._completeFlash;
+                const exp = 1 - t;
+                const r = 4 + exp * 22;
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.strokeStyle = `rgba(255, 230, 150, ${t * 0.85})`;
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(this.cx, this.cy, r, 0, Math.PI * 2);
+                ctx.stroke();
+                // Inner brighter ring.
+                ctx.strokeStyle = `rgba(255, 255, 220, ${t * 0.6})`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(this.cx, this.cy, Math.max(2, r - 5), 0, Math.PI * 2);
+                ctx.stroke();
+                // Hot core dot.
+                ctx.fillStyle = `rgba(255, 255, 230, ${t})`;
+                ctx.beginPath();
+                ctx.arc(this.cx, this.cy, Math.max(0.8, 2 * t), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
             return;
         }
 
