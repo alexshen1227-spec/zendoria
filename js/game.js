@@ -1221,6 +1221,38 @@ export class Game {
                 this._playBeep(960, 0.2, 'triangle', 0.22);
                 this._playBeep(1280, 0.3, 'sine', 0.16);
                 this.bossDefeated.sandworm = true;
+                // Looksmaxx (Agent 3, R12): sandworm DEFEAT cinematic — on top
+                // of the existing kill freeze + 8-bolt crit-flash from the
+                // standard boss-kill path, fire a celebration shockwave.
+                this.spawnPickupPulse(this.sandwormBoss.cx, this.sandwormBoss.cy, {
+                    life: 1.4,
+                    r0: 16,
+                    r1: 120,
+                    color: 'rgba(255, 224, 116, 0.95)',
+                    secondary: 'rgba(255, 180, 80, 0.7)',
+                    thickness: 3,
+                });
+                this._spawnCritFlash(this.sandwormBoss.cx, this.sandwormBoss.cy, {
+                    life: 0.9,
+                    color: '#ffe074',
+                    scale: 4.5,
+                    bolts: 14,
+                });
+                this._spawnParticles(this.sandwormBoss.cx, this.sandwormBoss.cy, {
+                    count: 50,
+                    spread: Math.PI * 2,
+                    minSpeed: 60,
+                    maxSpeed: 200,
+                    friction: 0.86,
+                    gravity: 30,
+                    life: 1.6,
+                    colors: ['#ffe074', '#e4c078', '#a77042', '#ffffff'],
+                    size: 2,
+                    shrink: true,
+                });
+                this.applyCameraKick(0, -10, 1.0);
+                this.levelUpFlash = Math.max(this.levelUpFlash || 0, 1.4);
+                this.hitStopTimer = Math.max(this.hitStopTimer, 0.4);
                 if (this.runStats) this.runStats.bossKills = (this.runStats.bossKills || 0) + 1;
                 this._recordEnemySlain(this.sandwormBoss);
                 // Big XP payout on kill.
