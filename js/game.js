@@ -7685,6 +7685,19 @@ export class Game {
                     ctx.restore();
                 }
             }
+            // Looksmaxx (Agent 3, R12): heal numbers also get a soft mint
+            // ghost so '+N' pops nicely too.
+            if (d.variant === 'heal' && t < 0.45) {
+                const glowAlpha = (1 - t * 2.2) * 0.4;
+                if (glowAlpha > 0) {
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    const glowColor = this.settings.colorblind ? '#fff8c0' : '#bdffdb';
+                    font.draw(ctx, d.text, xOff - 1, yOff, { color: glowColor, alpha: glowAlpha, scale: popScale });
+                    font.draw(ctx, d.text, xOff + 1, yOff, { color: glowColor, alpha: glowAlpha, scale: popScale });
+                    ctx.restore();
+                }
+            }
             font.draw(ctx, d.text, xOff + 1, yOff + 1, { color: 'rgba(5, 8, 15, 0.85)', alpha, scale: popScale });
             font.draw(ctx, d.text, xOff, yOff, { color, alpha, scale: popScale });
         }
