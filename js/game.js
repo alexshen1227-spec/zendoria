@@ -8081,14 +8081,41 @@ export class Game {
         const font = this.assets.pixelFont;
         const w = font.measure(label, 1) + 10;
         const x = Math.round((NATIVE_WIDTH - w) / 2);
-        const y = NATIVE_HEIGHT - 40;
+        const baseY = NATIVE_HEIGHT - 40;
         const pulse = Math.sin(this.gameTime * 6) * 0.5 + 0.5;
-        ctx.fillStyle = `rgba(7, 11, 19, ${0.78 + pulse * 0.1})`;
+
+        // Looksmaxx (Agent 3, R12): per-prompt appearance bounce — when the
+        // prompt text changes, smooth-step rise from below + alpha fade-in.
+        if (this._lastInteractPrompt !== label) {
+            this._lastInteractPrompt = label;
+            this._interactPromptAge = 0;
+        }
+        this._interactPromptAge = (this._interactPromptAge || 0) + (this.dtLastFrame || 0.016);
+        const apT = Math.min(1, this._interactPromptAge / 0.22);
+        const apEase = apT * apT * (3 - 2 * apT);
+        const yOffset = Math.round((1 - apEase) * 8);
+        const y = baseY + yOffset;
+        const alpha = apEase;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        // Soft outer mint glow.
+        ctx.fillStyle = `rgba(142, 255, 236, ${0.10 + pulse * 0.05})`;
+        ctx.fillRect(x - 4, y - 2, w + 8, 16);
+        ctx.fillStyle = `rgba(7, 11, 19, ${0.82 + pulse * 0.10})`;
         ctx.fillRect(x, y, w, 12);
-        ctx.strokeStyle = `rgba(142, 255, 236, ${0.4 + pulse * 0.4})`;
+        ctx.strokeStyle = `rgba(142, 255, 236, ${0.5 + pulse * 0.4})`;
         ctx.lineWidth = 1;
         ctx.strokeRect(x + 0.5, y + 0.5, w - 1, 11);
+        // Pulsing chevron indicator on the right edge (>).
+        const chevAlpha = 0.5 + pulse * 0.5;
+        ctx.fillStyle = `rgba(142, 255, 236, ${chevAlpha})`;
+        ctx.fillRect(x + w - 4, y + 4, 1, 1);
+        ctx.fillRect(x + w - 3, y + 5, 1, 1);
+        ctx.fillRect(x + w - 4, y + 6, 1, 1);
+
         font.draw(ctx, label, x + 5, y + 3, { color: '#8effec' });
+        ctx.restore();
     }
 
     _drawDialog(ctx) {
