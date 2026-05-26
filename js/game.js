@@ -1169,6 +1169,36 @@ export class Game {
 
         if (this.bossState === 'preparing') {
             this.bossTriggerTimer = Math.max(0, this.bossTriggerTimer - dt);
+            // Looksmaxx (Agent 3, R12): periodic ground-shake dust around
+            // the upcoming spawn point during the 3.2s preparing phase.
+            // Reads as 'the worm is moving below the sand'.
+            this._bossPrepareDustTimer = (this._bossPrepareDustTimer || 0) - dt;
+            if (this._bossPrepareDustTimer <= 0 && this.world?.sandwormSpawn) {
+                this._bossPrepareDustTimer = 0.18 + Math.random() * 0.12;
+                const tx = this.world.sandwormSpawn.x;
+                const ty = this.world.sandwormSpawn.y;
+                // Spawn 2-3 dust puffs at random positions near the spawn.
+                for (let i = 0; i < 3; i++) {
+                    const dx = (Math.random() - 0.5) * 60;
+                    const dy = (Math.random() - 0.5) * 30;
+                    this._spawnParticles(tx + dx, ty + dy, {
+                        count: 1,
+                        angle: -Math.PI / 2,
+                        spread: Math.PI * 0.4,
+                        minSpeed: 10,
+                        maxSpeed: 28,
+                        friction: 0.92,
+                        gravity: 24,
+                        life: 0.7,
+                        colors: ['#d8c79a', '#a89372', '#6a5a42', 'rgba(216, 199, 154, 0.7)'],
+                        size: 1,
+                        shrink: true,
+                    });
+                }
+                // Tiny camera shake (escalates as we approach spawn).
+                const intensity = 1 - (this.bossTriggerTimer / 3.2);
+                this.screenShake = Math.max(this.screenShake, 0.25 + intensity * 0.5);
+            }
             if (this.bossTriggerTimer === 0) {
                 this._spawnSandwormBoss();
                 this.bossState = 'fighting';
