@@ -9548,7 +9548,25 @@ export class Game {
         active.forEach((buff, i) => {
             const x = rightEdge - pillW;
             const y = baseY + i * (pillH + gap);
-            ctx.fillStyle = 'rgba(7, 11, 19, 0.82)';
+            const frac = Math.max(0, Math.min(1, buff.t / 25));
+            // Looksmaxx (Agent 3, R12): buff pill polish — pulsing background,
+            // additive outer glow at high time-left, and a fading-color warning
+            // when the timer is in its last 5s. Adds a subtle blink at 2s.
+            const lowTime = buff.t < 5;
+            const blink = lowTime && Math.floor(this.gameTime * (buff.t < 2 ? 8 : 4)) % 2 === 0;
+            const pulse = Math.sin(this.gameTime * 5 + i * 0.5) * 0.5 + 0.5;
+
+            // Additive outer glow.
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const glowRgb = this._hexToRgb(buff.color);
+            ctx.fillStyle = `rgba(${glowRgb}, ${0.10 + pulse * 0.08})`;
+            ctx.fillRect(x - 3, y - 2, pillW + 6, pillH + 4);
+            ctx.restore();
+
+            ctx.fillStyle = lowTime
+                ? (blink ? 'rgba(40, 8, 8, 0.92)' : 'rgba(7, 11, 19, 0.82)')
+                : 'rgba(7, 11, 19, 0.82)';
             ctx.fillRect(x, y, pillW, pillH);
             ctx.strokeStyle = buff.color;
             ctx.lineWidth = 1;
@@ -9556,12 +9574,20 @@ export class Game {
 
             const label = `${buff.label} ${Math.ceil(buff.t)}S`;
             const lw = font.measure(label, 1);
-            font.draw(ctx, label, x + Math.round((pillW - lw) / 2), y + 2, { color: buff.color });
+            const textColor = lowTime && blink ? '#ffffff' : buff.color;
+            font.draw(ctx, label, x + Math.round((pillW - lw) / 2), y + 2, { color: textColor });
 
-            const frac = Math.max(0, Math.min(1, buff.t / 25));
             ctx.fillStyle = buff.color;
             ctx.fillRect(x + 1, y + pillH - 1, Math.round((pillW - 2) * frac), 1);
         });
+    }
+
+    _hexToRgb(hex) {
+        const h = (hex || '#ffffff').replace('#', '');
+        const r = parseInt(h.substring(0, 2), 16);
+        const g = parseInt(h.substring(2, 4), 16);
+        const b = parseInt(h.substring(4, 6), 16);
+        return `${r}, ${g}, ${b}`;
     }
 
     _drawBossHpBar(ctx) {
