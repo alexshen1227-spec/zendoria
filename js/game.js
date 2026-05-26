@@ -3251,6 +3251,26 @@ export class Game {
                 this.importantToastTimer = 3.2;
                 this.screenShake = Math.max(this.screenShake, 1.4);
                 this._playBossAwakeningCrescendo();
+                // Looksmaxx (Agent 3, R12): Tidewarden awakening burst —
+                // bigger than the normal emerge because this is when she
+                // truly reveals herself for combat.
+                this.spawnPickupPulse(enemy.cx, enemy.cy, {
+                    life: 1.4,
+                    r0: 16,
+                    r1: 120,
+                    color: 'rgba(127, 229, 255, 0.95)',
+                    secondary: 'rgba(220, 250, 255, 0.7)',
+                    thickness: 3.2,
+                });
+                this._spawnCritFlash(enemy.cx, enemy.cy, {
+                    life: 0.8,
+                    color: '#7fe5ff',
+                    scale: 4.0,
+                    bolts: 16,
+                });
+                this.levelUpFlash = Math.max(this.levelUpFlash || 0, 1.3);
+                this.applyCameraKick(0, -12, 0.8);
+                this.hitStopTimer = Math.max(this.hitStopTimer, 0.16);
             }
             // Harvest goliath swing FX
             if (typeof enemy.consumeSwingFx === 'function') {
