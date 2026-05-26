@@ -3263,6 +3263,25 @@ export class Game {
                 if (Array.isArray(volley)) {
                     for (const bolt of volley) this._spawnEnemyProjectile(bolt);
                     this._playBeep(220, 0.18, 'sawtooth', 0.16);
+                    // Looksmaxx (Agent 3, R12): volley fire burst — cyan
+                    // pulse at the boss center + 4-bolt crit flash. Reads
+                    // as 'she just unloaded a volley' on top of the bolts.
+                    if (volley.length > 0) {
+                        this.spawnPickupPulse(enemy.cx, enemy.cy, {
+                            life: 0.4,
+                            r0: 8,
+                            r1: 26,
+                            color: 'rgba(127, 229, 255, 0.9)',
+                            secondary: 'rgba(220, 250, 255, 0.6)',
+                            thickness: 1.8,
+                        });
+                        this._spawnCritFlash(enemy.cx, enemy.cy, {
+                            life: 0.25,
+                            color: '#7fe5ff',
+                            scale: 1.6,
+                            bolts: 4,
+                        });
+                    }
                 }
             }
             if (typeof enemy.consumeTelegraph === 'function') {
