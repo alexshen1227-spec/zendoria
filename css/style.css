@@ -272,6 +272,7 @@ body::before {
     width: min(100vw, calc(100vh * 2752 / 1536));
     height: min(100vh, calc(100vw * 1536 / 2752));
     aspect-ratio: 2752 / 1536;
+    overflow: hidden;
 }
 
 .title-menu-image {
@@ -281,6 +282,16 @@ body::before {
     display: block;
     image-rendering: pixelated;
     filter: saturate(1.03) contrast(1.02);
+    animation: title-breath 12s ease-in-out infinite;
+}
+
+@keyframes title-breath {
+    0%, 100% {
+        transform: scale(1.0);
+    }
+    50% {
+        transform: scale(1.005);
+    }
 }
 
 .title-pointer-overlay {
@@ -342,12 +353,23 @@ body::before {
 .title-pointer-row.is-selected .title-pointer {
     opacity: 1;
     transform: translateX(0);
-    animation: title-pointer-bob 0.5s steps(2) infinite alternate;
+    animation: 
+        title-pointer-bob 0.5s steps(2) infinite alternate,
+        title-pointer-glow 1.5s ease-in-out infinite alternate;
 }
 
 @keyframes title-pointer-bob {
     from { transform: translateX(0); }
     to { transform: translateX(18%); }
+}
+
+@keyframes title-pointer-glow {
+    from {
+        filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 0 2px rgba(40, 222, 255, 0.25));
+    }
+    to {
+        filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 0 5px rgba(40, 222, 255, 0.8));
+    }
 }
 
 .title-debug {

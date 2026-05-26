@@ -2565,6 +2565,9 @@ export class World {
                 blocking: options.blocking ?? false,
                 footprintW,
                 footprintH,
+                wind: options.wind ?? /tree|bush|reeds|vines|palm|foliage/i.test(key),
+                glow: options.glow ?? /lantern|glow|crystal|tropicsPalmGlow/i.test(key),
+                phase: this._hash(Math.round(tileX * 13), Math.round(tileY * 17)) / 0xffffffff * Math.PI * 2,
             });
         };
 
@@ -2641,6 +2644,9 @@ export class World {
                     blocking: opts.blocking ?? false,
                     footprintW: opts.footprintW ?? 10,
                     footprintH: opts.footprintH ?? 5,
+                    wind: opts.wind ?? false,
+                    glow: opts.glow ?? false,
+                    phase: this._hash(Math.round(tileX * 13), Math.round(tileY * 17)) / 0xffffffff * Math.PI * 2,
                 });
             };
 
@@ -2805,6 +2811,7 @@ export class World {
             type: 'obelisk',
             x,
             y,
+            accent,
             sortY: y + 6,
             collider: { x: x - 4, y: y - 2, w: 8, h: 8 },
             draw: (ctx, time) => this._drawObelisk(ctx, x, y, time, accent),
@@ -2838,6 +2845,7 @@ export class World {
             type: 'standingStones',
             x,
             y,
+            accent,
             sortY: y + 6,
             collider: null,
             draw: (ctx, time) => this._drawStandingStones(ctx, x, y, time, accent),
@@ -3029,6 +3037,7 @@ export class World {
     }
 
     drawGround(ctx, camX, camY, viewW, viewH, time) {
+        this._lastDrawTime = time || 0;
         const c0 = Math.max(0, Math.floor(camX / TILE) - 1);
         const r0 = Math.max(0, Math.floor(camY / TILE) - 1);
         const c1 = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE) + 1);
@@ -3086,6 +3095,19 @@ export class World {
                     else this._drawBiomeRock(ctx, x, y, n, biomeKey);
                 }
 
+                // Biome shimmer overlays (salt flat shimmer and burnt plains heat shimmer)
+                if (tile === 2 || tile === 3 || tile === 4 || tile === 5) {
+                    if (biomeKey === 'salt' && this.assets.glassreachShimmerStrip && (n % 6 === 0)) {
+                        const colsCount = this.assets.glassreachShimmerStrip.cols || 4;
+                        const frameCol = Math.floor(time * 2.5 + n) % colsCount;
+                        this.assets.glassreachShimmerStrip.drawFrame(ctx, frameCol, 0, x, y, { alpha: 0.45 });
+                    } else if (biomeKey === 'burnt' && this.assets.cinderwasteHeatShimmerStrip && (n % 7 === 0)) {
+                        const colsCount = this.assets.cinderwasteHeatShimmerStrip.cols || 4;
+                        const frameCol = Math.floor(time * 3 + n) % colsCount;
+                        this.assets.cinderwasteHeatShimmerStrip.drawFrame(ctx, frameCol, 0, x, y, { alpha: 0.38 });
+                    }
+                }
+
                 if (this._isShoreTile(col, row)) this._drawFoam(ctx, x, y, row, col, time, biomeKey);
                 if (!SOLID.has(tile) && n % 29 === 0) {
                     if (biomeKey === 'ruins') this._drawRuinsGlow(ctx, x, y, n, time);
@@ -3103,6 +3125,138 @@ export class World {
         // are now drawn in the y-sorted entity pass so they depth-sort
         // correctly with mobs and the player. This hook is kept for any
         // future ambient effects that should render behind entities.
+        for (const structure of this.structures) {
+            this._drawStructureAura(ctx, structure, time);
+        }
+
+        if (this.realmId === 'driftmere') {
+            if (this.portalFocus) this._drawPortalAura(ctx, this.portalFocus.x, this.portalFocus.y, time, '142, 255, 236');
+            if (this.landmarks?.wreck) this._drawSeaGlimmer(ctx, this.landmarks.wreck.x, this.landmarks.wreck.y + 12, time);
+        } else if (this.realmId === 'frontier') {
+            if (this.portalFocus) this._drawPortalAura(ctx, this.portalFocus.x, this.portalFocus.y, time, '255, 210, 130');
+            if (this.landmarks?.tideGate) this._drawPortalAura(ctx, this.landmarks.tideGate.x, this.landmarks.tideGate.y, time + 1.6, '127, 229, 255');
+        } else if (this.realmId === 'submerged') {
+            this._drawSubmergedLightColumns(ctx, time);
+        }
+    }
+
+    _drawStructureAura(ctx, structure, time) {
+        if (!structure) return;
+
+        if (structure.type === 'campfire' || structure.type === 'signalFire') {
+            const hot = structure.type === 'signalFire';
+            const pulse = Math.sin(time * (hot ? 9.5 : 7.0) + structure.x * 0.01) * 0.5 + 0.5;
+            this._drawRadialGlow(
+                ctx,
+                structure.x,
+                structure.y - (hot ? 5 : 3),
+                hot ? 34 : 26,
+                hot ? '255, 155, 78' : '255, 188, 96',
+                hot ? 0.22 + pulse * 0.08 : 0.16 + pulse * 0.07,
+            );
+            return;
+        }
+
+        if (structure.type === 'lighthouse') {
+            const pulse = Math.sin(time * 2.2) * 0.5 + 0.5;
+            this._drawRadialGlow(ctx, structure.x, structure.y - 20, 52, '255, 242, 180', 0.20 + pulse * 0.10);
+            this._drawLighthouseSweep(ctx, structure.x, structure.y - 19, time);
+            return;
+        }
+
+        if (structure.type === 'saltMonolith' || structure.type === 'ancientWell') {
+            const pulse = Math.sin(time * 2.4 + structure.x * 0.02) * 0.5 + 0.5;
+            this._drawRadialGlow(ctx, structure.x, structure.y - 5, 30, '190, 243, 255', 0.13 + pulse * 0.07);
+            return;
+        }
+
+        if (structure.type === 'obelisk' || structure.type === 'standingStones' || structure.type === 'brokenArch') {
+            const accent = structure.accent ? this._hexToRgb(structure.accent) : '142, 255, 236';
+            const pulse = Math.sin(time * 1.6 + structure.x * 0.015) * 0.5 + 0.5;
+            this._drawRadialGlow(ctx, structure.x, structure.y - 4, 34, accent, 0.10 + pulse * 0.07);
+        }
+    }
+
+    _drawRadialGlow(ctx, x, y, radius, rgb, alpha) {
+        const g = ctx.createRadialGradient(x, y, 1, x, y, radius);
+        g.addColorStop(0, `rgba(${rgb}, ${alpha.toFixed(3)})`);
+        g.addColorStop(0.55, `rgba(${rgb}, ${(alpha * 0.38).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${rgb}, 0)`);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = g;
+        ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        ctx.restore();
+    }
+
+    _drawLighthouseSweep(ctx, x, y, time) {
+        const angle = time * 0.42;
+        const len = 140;
+        const spread = 0.22;
+        const alpha = 0.07 + (Math.sin(time * 2.2) * 0.5 + 0.5) * 0.05;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = `rgba(255, 242, 180, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(angle - spread) * len, y + Math.sin(angle - spread) * len * 0.58);
+        ctx.lineTo(x + Math.cos(angle + spread) * len, y + Math.sin(angle + spread) * len * 0.58);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    _drawPortalAura(ctx, x, y, time, rgb) {
+        const pulse = Math.sin(time * 2.9 + x * 0.01) * 0.5 + 0.5;
+        this._drawRadialGlow(ctx, x, y, 42, rgb, 0.13 + pulse * 0.08);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 3; i++) {
+            const t = (time * 0.7 + i / 3) % 1;
+            const r = 12 + t * 28;
+            ctx.strokeStyle = `rgba(${rgb}, ${((1 - t) * 0.18).toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    _drawSeaGlimmer(ctx, x, y, time) {
+        const pulse = Math.sin(time * 1.8 + x * 0.01) * 0.5 + 0.5;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = `rgba(150, 255, 228, ${(0.06 + pulse * 0.06).toFixed(3)})`;
+        for (let i = 0; i < 5; i++) {
+            const ox = -22 + i * 10;
+            const oy = Math.round(Math.sin(time * 1.2 + i) * 2);
+            ctx.fillRect(x + ox, y + oy, 5, 1);
+        }
+        ctx.restore();
+    }
+
+    _drawSubmergedLightColumns(ctx, time) {
+        const beams = [
+            { x: 8 * TILE + 8, y: 7 * TILE, w: 20, h: 74, p: 0.1 },
+            { x: 27 * TILE + 8, y: 7 * TILE, w: 20, h: 74, p: 1.7 },
+            { x: 18 * TILE + 8, y: 36 * TILE, w: 28, h: 86, p: 2.4 },
+            { x: 18 * TILE + 8, y: 50 * TILE, w: 36, h: 96, p: 3.3 },
+        ];
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const beam of beams) {
+            const a = 0.035 + (Math.sin(time * 1.2 + beam.p) * 0.5 + 0.5) * 0.035;
+            const g = ctx.createLinearGradient(beam.x, beam.y, beam.x, beam.y + beam.h);
+            g.addColorStop(0, `rgba(127, 229, 255, ${a.toFixed(3)})`);
+            g.addColorStop(0.55, `rgba(127, 229, 255, ${(a * 0.45).toFixed(3)})`);
+            g.addColorStop(1, 'rgba(127, 229, 255, 0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(Math.round(beam.x - beam.w / 2), beam.y, beam.w, beam.h);
+        }
+        ctx.restore();
     }
 
     drawStructure(ctx, structure, time) {
@@ -3120,9 +3274,67 @@ export class World {
     }
 
     drawProp(ctx, prop) {
+        const time = this._lastDrawTime || 0;
+        const sway = prop.wind ? Math.sin(time * 1.7 + prop.phase) : 0;
+        const bob = prop.wind ? Math.sin(time * 2.1 + prop.phase * 0.7) : 0;
+        const drawX = prop.x + Math.round(sway * 0.75);
+        const drawY = prop.y + Math.round(bob * 0.35);
+        const shadowW = Math.max(6, Math.min(prop.footprintW * 2, Math.round(prop.w * 0.48)));
+        const shadowH = Math.max(2, Math.min(5, Math.round(prop.footprintH * 0.55)));
+
         ctx.save();
         ctx.globalAlpha *= prop.alpha;
-        ctx.drawImage(prop.image, prop.x, prop.y, prop.w, prop.h);
+
+        ctx.fillStyle = `rgba(0, 0, 0, ${prop.blocking ? 0.24 : 0.16})`;
+        ctx.fillRect(
+            Math.round(prop.baseX - shadowW / 2),
+            Math.round(prop.baseY - shadowH + 1),
+            shadowW,
+            shadowH,
+        );
+
+        if (prop.glow) {
+            const glowPulse = Math.sin(time * 2.4 + prop.phase) * 0.5 + 0.5;
+            const glowRadius = Math.max(12, Math.min(26, Math.round(prop.w * 0.55)));
+            const gx = prop.baseX;
+            const gy = prop.baseY - Math.round(prop.h * 0.42);
+            const g = ctx.createRadialGradient(gx, gy, 1, gx, gy, glowRadius);
+            g.addColorStop(0, `rgba(160, 255, 224, ${(0.16 + glowPulse * 0.08).toFixed(3)})`);
+            g.addColorStop(0.62, `rgba(90, 200, 255, ${(0.06 + glowPulse * 0.04).toFixed(3)})`);
+            g.addColorStop(1, 'rgba(90, 200, 255, 0)');
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = g;
+            ctx.fillRect(gx - glowRadius, gy - glowRadius, glowRadius * 2, glowRadius * 2);
+            ctx.restore();
+        }
+
+        ctx.drawImage(prop.image, drawX, drawY, prop.w, prop.h);
+
+        // Foliage sway overlays on tree-like props
+        if (this.assets.foliageSwayOverlayStrip && /tree|oak|pine|birch|maple/i.test(prop.key)) {
+            const colsCount = this.assets.foliageSwayOverlayStrip.cols || 4;
+            const count = prop.h > 48 ? 3 : (prop.h > 32 ? 2 : 1);
+            for (let i = 0; i < count; i++) {
+                const ox = (0.2 + (i * 0.25) + Math.sin(prop.phase + i) * 0.1) * prop.w - 8;
+                const oy = (0.15 + (i * 0.15) + Math.cos(prop.phase * 1.3 + i) * 0.08) * prop.h - 8;
+                const frameCol = Math.floor(time * 3 + prop.phase * 5 + i * 2) % colsCount;
+                this.assets.foliageSwayOverlayStrip.drawFrame(
+                    ctx,
+                    frameCol,
+                    0,
+                    drawX + ox,
+                    drawY + oy,
+                    { alpha: 0.65 }
+                );
+            }
+        }
+
+        if (prop.wind && Math.abs(sway) > 0.55) {
+            ctx.globalAlpha *= 0.18;
+            ctx.fillStyle = '#dfffee';
+            ctx.fillRect(drawX + Math.round(prop.w * 0.42), drawY + Math.round(prop.h * 0.22), 2, 1);
+        }
         ctx.restore();
     }
 
@@ -3134,6 +3346,8 @@ export class World {
 
     _drawOceanWater(ctx, x, y, row, col, time, shallow, biomeKey) {
         const wave = Math.sin(time * (shallow ? 2.1 : 1.5) + col * 0.82 + row * 0.37) * 0.5 + 0.5;
+        const flow = Math.floor(time * 5 + col * 2 + row) % 5;
+        const n = this._hash(col, row);
         const base = biomeKey === 'salt'
             ? (shallow ? '#3d90c2' : '#173b67')
             : biomeKey === 'driftmere'
@@ -3146,18 +3360,39 @@ export class World {
                 : `rgba(122, 220, 255, ${0.06 + wave * 0.1})`;
         ctx.fillStyle = base;
         ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = shallow ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.12)';
+        ctx.fillRect(x, y + 14, TILE, 2);
         ctx.fillStyle = shimmer;
         ctx.fillRect(x + 1, y + 4 + Math.round(wave * 2), TILE - 2, 2);
         ctx.fillRect(x + 3, y + 10 + Math.round(wave), TILE - 6, 1);
+        if (n % 5 === 0) {
+            ctx.fillStyle = biomeKey === 'driftmere'
+                ? `rgba(210, 255, 242, ${(0.08 + wave * 0.08).toFixed(3)})`
+                : `rgba(215, 242, 255, ${(0.07 + wave * 0.07).toFixed(3)})`;
+            ctx.fillRect(x + 2 + flow, y + 6, 5, 1);
+        }
+        if (biomeKey === 'driftmere' && this.assets.driftmereWaterFlowStrip) {
+            const colsCount = this.assets.driftmereWaterFlowStrip.cols || 4;
+            const frameCol = Math.floor(time * 3.2 + col * 0.19 + row * 0.27) % colsCount;
+            this.assets.driftmereWaterFlowStrip.drawFrame(ctx, frameCol, 0, x, y, { alpha: 0.4 });
+        }
     }
 
     _drawLagoonWater(ctx, x, y, row, col, time, shallow) {
         const wave = Math.sin(time * 2.6 + col * 0.7 + row * 0.36) * 0.5 + 0.5;
+        const n = this._hash(col, row);
         ctx.fillStyle = shallow ? '#18a7af' : '#0b6f82';
         ctx.fillRect(x, y, TILE, TILE);
         ctx.fillStyle = `rgba(127, 255, 238, ${0.1 + wave * 0.16})`;
         ctx.fillRect(x + 1, y + 3 + Math.round(wave * 2), TILE - 2, 2);
         ctx.fillRect(x + 3, y + 9, TILE - 6, 1);
+        if (n % 4 === 1) {
+            const drift = Math.floor(time * 4 + n) % 6;
+            ctx.fillStyle = `rgba(255, 210, 236, ${(0.06 + wave * 0.08).toFixed(3)})`;
+            ctx.fillRect(x + 2 + drift, y + 12, 4, 1);
+            ctx.fillStyle = `rgba(180, 255, 236, ${(0.08 + wave * 0.08).toFixed(3)})`;
+            ctx.fillRect(x + 8 - drift, y + 5, 3, 1);
+        }
     }
 
     _drawDriftmereGround(ctx, x, y, noise, dark, time) {
@@ -3574,12 +3809,24 @@ export class World {
         // Ink-black still pool with a thin teal shimmer band — feels
         // like depth without the obvious "ocean" cue.
         const wave = Math.sin(time * 1.6 + col * 0.5 + row * 0.4) * 0.5 + 0.5;
+        const n = this._hash(col, row);
         ctx.fillStyle = shallow ? '#0d2c34' : '#04121a';
         ctx.fillRect(x, y, TILE, TILE);
         ctx.fillStyle = `rgba(56, 178, 200, ${0.10 + wave * 0.16})`;
         ctx.fillRect(x + 1, y + 5 + Math.round(wave * 2), TILE - 2, 1);
         ctx.fillStyle = `rgba(127, 229, 255, ${0.06 + wave * 0.12})`;
         ctx.fillRect(x + 3, y + 10, TILE - 6, 1);
+        if (n % 3 === 0) {
+            const drift = Math.floor(time * 3 + n) % 5;
+            ctx.fillStyle = `rgba(190, 248, 255, ${(0.05 + wave * 0.08).toFixed(3)})`;
+            ctx.fillRect(x + 2 + drift, y + 3, 2, 1);
+            ctx.fillRect(x + 10 - drift, y + 12, 3, 1);
+        }
+        if (this.assets.sunkenWaterFlowStrip) {
+            const colsCount = this.assets.sunkenWaterFlowStrip.cols || 4;
+            const frameCol = Math.floor(time * 2.8 + col * 0.14 + row * 0.22) % colsCount;
+            this.assets.sunkenWaterFlowStrip.drawFrame(ctx, frameCol, 0, x, y, { alpha: 0.32 });
+        }
     }
 
     _drawRuinsPillar(ctx, x, y, time) {
@@ -3625,15 +3872,28 @@ export class World {
 
     _drawFoam(ctx, x, y, row, col, time, biomeKey) {
         const pulse = Math.sin(time * 2 + row + col) * 0.5 + 0.5;
+        const fleck = Math.floor(time * 6 + row * 2 + col) % 5;
         ctx.fillStyle = biomeKey === 'tropics'
             ? `rgba(180, 255, 244, ${0.16 + pulse * 0.1})`
             : biomeKey === 'driftmere'
                 ? `rgba(196, 255, 240, ${0.14 + pulse * 0.1})`
                 : `rgba(240, 248, 255, ${0.16 + pulse * 0.1})`;
-        if (this.tileAt(col, row - 1) <= 1) ctx.fillRect(x + 1, y + 1, TILE - 2, 2);
-        if (this.tileAt(col, row + 1) <= 1) ctx.fillRect(x + 1, y + TILE - 3, TILE - 2, 2);
-        if (this.tileAt(col - 1, row) <= 1) ctx.fillRect(x + 1, y + 1, 2, TILE - 2);
-        if (this.tileAt(col + 1, row) <= 1) ctx.fillRect(x + TILE - 3, y + 1, 2, TILE - 2);
+        if (this.tileAt(col, row - 1) <= 1) {
+            ctx.fillRect(x + 1, y + 1, TILE - 2, 2);
+            ctx.fillRect(x + 2 + fleck, y + 4, 4, 1);
+        }
+        if (this.tileAt(col, row + 1) <= 1) {
+            ctx.fillRect(x + 1, y + TILE - 3, TILE - 2, 2);
+            ctx.fillRect(x + 8 - fleck, y + TILE - 6, 4, 1);
+        }
+        if (this.tileAt(col - 1, row) <= 1) {
+            ctx.fillRect(x + 1, y + 1, 2, TILE - 2);
+            ctx.fillRect(x + 4, y + 3 + fleck, 1, 4);
+        }
+        if (this.tileAt(col + 1, row) <= 1) {
+            ctx.fillRect(x + TILE - 3, y + 1, 2, TILE - 2);
+            ctx.fillRect(x + TILE - 6, y + 8 - fleck, 1, 4);
+        }
     }
 
     _drawDriftmereGlow(ctx, x, y, noise, time) {
@@ -3678,16 +3938,23 @@ export class World {
         ctx.fillRect(x, y - 3, 1, 3);
         ctx.fillStyle = `rgba(255, 180, 82, ${0.12 + flicker * 0.18})`;
         ctx.fillRect(x - 8, y - 9, 16, 16);
+        ctx.fillStyle = `rgba(255, 232, 142, ${0.35 + flicker * 0.35})`;
+        ctx.fillRect(x - 4 + Math.floor(time * 8) % 3, y - 9, 1, 1);
+        ctx.fillRect(x + 3 - Math.floor(time * 5) % 3, y - 12, 1, 1);
     }
 
     _drawSignalFire(ctx, x, y, time) {
         const flicker = Math.sin(time * 11 + x * 0.02) * 0.5 + 0.5;
+        const smoke = Math.sin(time * 2.3 + x * 0.01) * 0.5 + 0.5;
         ctx.fillStyle = '#a56b41';
         ctx.fillRect(x - 3, y - 2, 6, 10);
         ctx.fillStyle = '#ffb672';
         ctx.fillRect(x - 2, y - 8, 5, 7);
         ctx.fillStyle = `rgba(255, 174, 99, ${0.1 + flicker * 0.16})`;
         ctx.fillRect(x - 9, y - 12, 18, 18);
+        ctx.fillStyle = `rgba(185, 165, 150, ${0.10 + smoke * 0.08})`;
+        ctx.fillRect(x - 1 + Math.round(smoke * 3), y - 16, 4, 1);
+        ctx.fillRect(x - 4 + Math.round(smoke * 2), y - 20, 6, 1);
     }
 
     _drawSaltMonolith(ctx, x, y, time) {
@@ -3698,6 +3965,8 @@ export class World {
         ctx.fillRect(x - 3, y - 10, 6, 11);
         ctx.fillStyle = `rgba(190, 243, 255, ${0.08 + glow * 0.12})`;
         ctx.fillRect(x - 6, y - 16, 12, 18);
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.42 + glow * 0.32})`;
+        ctx.fillRect(x - 1, y - 8, 2, 5);
     }
 
     _drawSignpost(ctx, x, y) {
@@ -3705,6 +3974,8 @@ export class World {
         ctx.fillRect(x, y, 2, 10);
         ctx.fillStyle = '#b98a54';
         ctx.fillRect(x - 5, y + 1, 10, 4);
+        ctx.fillStyle = '#e0b774';
+        ctx.fillRect(x - 4, y + 2, 4, 1);
     }
 
     _drawObelisk(ctx, x, y, time, accent = '#ffd27b') {
@@ -3746,6 +4017,8 @@ export class World {
         // Light beam
         ctx.fillStyle = `rgba(255, 242, 180, ${0.08 + pulse * 0.2})`;
         ctx.fillRect(x - 14, y - 22, 28, 4);
+        ctx.fillStyle = `rgba(255, 250, 210, ${0.30 + pulse * 0.30})`;
+        ctx.fillRect(x - 1, y - 21, 2, 2);
     }
 
     _drawWatchtower(ctx, x, y, time) {
@@ -3769,6 +4042,8 @@ export class World {
         // Window with torch glow
         ctx.fillStyle = `rgba(255, 180, 90, ${0.5 + flicker * 0.4})`;
         ctx.fillRect(x - 1, y - 12, 2, 3);
+        ctx.fillStyle = `rgba(255, 200, 120, ${0.08 + flicker * 0.08})`;
+        ctx.fillRect(x - 7, y - 15, 14, 14);
     }
 
     _drawStandingStones(ctx, x, y, time, accent = '#bba67a') {
@@ -3790,6 +4065,8 @@ export class World {
         }
         ctx.fillStyle = `rgba(${this._hexToRgb(accent)}, ${0.06 + glow * 0.1})`;
         ctx.fillRect(x - 10, y - 6, 20, 16);
+        ctx.fillStyle = `rgba(${this._hexToRgb(accent)}, ${0.20 + glow * 0.22})`;
+        ctx.fillRect(x - 1, y + 1, 2, 1);
     }
 
     _drawAncientWell(ctx, x, y, time) {
@@ -3814,6 +4091,8 @@ export class World {
         ctx.fillRect(x - 1, y - 7, 1, 5);
         ctx.fillStyle = '#6d4a28';
         ctx.fillRect(x - 2, y - 2, 3, 2);
+        ctx.fillStyle = `rgba(190, 240, 255, ${0.10 + shimmer * 0.16})`;
+        ctx.fillRect(x - 6, y + 2, 12, 1);
     }
 
     _drawWindmill(ctx, x, y, time) {

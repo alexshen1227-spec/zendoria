@@ -92,6 +92,7 @@ export class TreasureChest {
         ctx.fillStyle = aura;
         ctx.fillRect(this.x - 14, this.y - 14, this.w + 28, this.h + 24);
 
+        let drewChest = false;
         if (this.openStrip && this.openStrip.image) {
             let frameIdx = 0;
             if (this.opened) {
@@ -102,19 +103,55 @@ export class TreasureChest {
                 }
             }
             this.openStrip.drawFrame(ctx, frameIdx, 0, this.x, this.y);
-            return;
+            drewChest = true;
         }
 
-        const image = this._currentImage();
-        if (image) {
-            ctx.drawImage(image, this.x, this.y, this.w, this.h);
-            return;
+        if (!drewChest) {
+            const image = this._currentImage();
+            if (image) {
+                ctx.drawImage(image, this.x, this.y, this.w, this.h);
+                drewChest = true;
+            }
         }
 
-        ctx.fillStyle = '#5f442c';
-        ctx.fillRect(this.x + 4, this.y + 14, this.w - 8, this.h - 16);
-        ctx.fillStyle = '#8e6a43';
-        ctx.fillRect(this.x + 8, this.y + 8, this.w - 16, 12);
+        if (!drewChest) {
+            ctx.fillStyle = '#5f442c';
+            ctx.fillRect(this.x + 4, this.y + 14, this.w - 8, this.h - 16);
+            ctx.fillStyle = '#8e6a43';
+            ctx.fillRect(this.x + 8, this.y + 8, this.w - 16, 12);
+        }
+
+        // Floating reward item
+        if (this.opened && this.activeTimer > 0 && this.itemImage) {
+            const progress = 1 - (this.activeTimer / 1.35); // 0 -> 1
+            const floatDist = progress * 24;
+            const drawX = Math.round(this.cx - this.itemImage.width / 2);
+            const drawY = Math.round(this.y - 12 - floatDist);
+            const opacity = this.activeTimer / 1.35; // 1 -> 0
+
+            ctx.save();
+            ctx.globalAlpha = opacity;
+
+            const glowR = 16;
+            const glow = ctx.createRadialGradient(
+                this.cx,
+                drawY + this.itemImage.height / 2,
+                1,
+                this.cx,
+                drawY + this.itemImage.height / 2,
+                glowR
+            );
+            glow.addColorStop(0, 'rgba(255, 224, 116, 0.6)');
+            glow.addColorStop(0.5, 'rgba(255, 182, 82, 0.3)');
+            glow.addColorStop(1, 'rgba(255, 182, 82, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(this.cx, drawY + this.itemImage.height / 2, glowR, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.drawImage(this.itemImage, drawX, drawY);
+            ctx.restore();
+        }
     }
 
     _currentImage() {

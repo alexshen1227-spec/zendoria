@@ -936,6 +936,11 @@ export class Game {
 
         this.xpPopups = [];
         this.particles = [];
+        // Looksmaxx (Agent 2, R12): brief screen-space jagged-bolt VFX on
+        // crit hits and other high-impact moments. Each entry is
+        // { x, y, life, maxLife, bolts: [[{x,y},...], ...], color, scale }.
+        // Drawn additively in the particle pass; pure visual, no physics.
+        this.critFlashes = [];
         this.projectiles = [];
         this.swingFx = [];
         // Round 5 — tracks which weapon chests the player has already
@@ -1324,6 +1329,12 @@ export class Game {
         });
         if (add) {
             this.enemies.push(add);
+            // Looksmaxx (Agent 2, R12): hook into new Enemy.triggerSpawnFlourish()
+            // so the add rises with a ground halo + alpha fade-in. Pairs with
+            // the existing flash particles below for a richer summon read.
+            if (typeof add.triggerSpawnFlourish === 'function') {
+                add.triggerSpawnFlourish(0.55);
+            }
             // Brief summon flash so the player sees where the add came from.
             this._spawnParticles(add.cx, add.cy, {
                 count: 12,
@@ -1526,7 +1537,11 @@ export class Game {
                 this.hasLevelUpAbility,
             )
             : null;
-
+        if (this.treasureChest) {
+            this.treasureChest.itemImage = this.assets.levelUpAbilityImage || null;
+            this.treasureChest.payload = 'relic';
+        }
+ 
         // Round 5 — spawn the per-realm weapon chests (Amberwake Spear,
         // Aether Staff, Void Greatsword). Each chest reads its spawn from
         // world.<weapon>ChestSpawn and is only created if that data exists
@@ -1552,6 +1567,8 @@ export class Game {
                 opened,
             );
             chest.payload = def.payload;
+            const itemImageKey = `${def.payload}Item`;
+            chest.itemImage = this.assets[itemImageKey] || null;
             this.weaponChests.push(chest);
         }
 
@@ -2501,6 +2518,7 @@ export class Game {
             // alive. The opening Driftmere drift lost its biolume motes
             // when the gate blocked _emitAmbientBiomeParticles.
             this._updateParticles(dt);
+            this._updateCritFlashes(dt);
             this._emitAmbientBiomeParticles(dt);
             return;
         }
@@ -2569,6 +2587,25 @@ export class Game {
         if (this.elara) this.elara.update(dt);
         if (this.boatman) this.boatman.update(dt);
         for (const npc of (this.npcs || [])) npc.update(dt);
+
+        // Visual Nameplates proximity fade-in/out
+        if (this.player) {
+            const updateNpcAlpha = (npc) => {
+                const dx = this.player.cx - npc.cx;
+                const dy = this.player.cy - npc.cy;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const near = dist < 48; // within 3 tiles
+                if (npc.nameplateAlpha === undefined) npc.nameplateAlpha = 0;
+                if (near) {
+                    npc.nameplateAlpha = Math.min(1, npc.nameplateAlpha + dt / 0.3);
+                } else {
+                    npc.nameplateAlpha = Math.max(0, npc.nameplateAlpha - dt / 0.5);
+                }
+            };
+            if (this.elara) updateNpcAlpha(this.elara);
+            if (this.boatman) updateNpcAlpha(this.boatman);
+            for (const npc of (this.npcs || [])) updateNpcAlpha(npc);
+        }
         if (this.boat) this.boat.update(dt);
         for (const portal of this.portals) portal.update(dt);
         if (this.treasureChest) this.treasureChest.update(dt);
@@ -2618,6 +2655,7 @@ export class Game {
         if (this.hitStopTimer > 0) {
             this.hitStopTimer = Math.max(0, this.hitStopTimer - dt);
             this._updateParticles(dt);
+            this._updateCritFlashes(dt);
             this.toastTimer = Math.max(0, this.toastTimer - dt);
             this.importantToastTimer = Math.max(0, this.importantToastTimer - dt);
             return;
@@ -2784,6 +2822,7 @@ export class Game {
         this._updateNpcInteraction();
         this._updateHudInput();
         this._updateParticles(dt);
+        this._updateCritFlashes(dt);
         this._updateDamageNumbers(dt);
 
         if (this.player && this.player.justTookDamage) {
@@ -3596,6 +3635,15 @@ export class Game {
             ? this.player.grantWeaponUpgrade(weaponId, { select: true })
             : this.player.grantWeapon(weaponId, { select: true });
         chest.setOpened(true);
+        this._spawnParticles(chest.cx, chest.cy, {
+            count: 16,
+            minSpeed: 30,
+            maxSpeed: 100,
+            life: 0.8,
+            gravity: 10,
+            colors: ['#ffe074', '#ffb652', '#ffffff'],
+            size: 3,
+        });
         if (!this.weaponChestsOpened) this.weaponChestsOpened = {};
         this.weaponChestsOpened[chest.id] = true;
         this.toast = wasNew ? `${def.name} CLAIMED` : `${def.name} ALREADY YOURS`;
@@ -4087,8 +4135,20 @@ export class Game {
                 this.boneglassShards.splice(i, 1);
                 continue;
             }
-            const dx = s.x - pcx;
-            const dy = s.y - pcy;
+            let dx = s.x - pcx;
+            let dy = s.y - pcy;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            
+            // Magnetism: pull shard towards player if within 40px
+            const magnetRadius = 40;
+            if (dist < magnetRadius && dist > 1) {
+                const pullSpeed = (120 + (magnetRadius - dist) * 6) * dt;
+                s.x -= (dx / dist) * pullSpeed;
+                s.y -= (dy / dist) * pullSpeed;
+                dx = s.x - pcx;
+                dy = s.y - pcy;
+            }
+
             if (dx * dx + dy * dy < 72) { // ~8.5px pickup radius
                 const amount = 12;
                 if (this.hasLevelUpAbility) this._awardXp(amount, s.x, s.y);
@@ -4568,6 +4628,15 @@ export class Game {
         this.goliathsUnlocked = false;
         this.goliathUnlockTimer = 5;
         this.treasureChest.setOpened(true);
+        this._spawnParticles(this.treasureChest.cx, this.treasureChest.cy, {
+            count: 24,
+            minSpeed: 30,
+            maxSpeed: 120,
+            life: 1.0,
+            gravity: 10,
+            colors: ['#ffe074', '#ffb652', '#ffffff'],
+            size: 3.5,
+        });
         this._syncAbilityLockedRows();
         this.toast = 'SUNKEN RELIC CLAIMED';
         this.toastTimer = 2.8;
@@ -6241,6 +6310,99 @@ export class Game {
         ctx.globalAlpha = 1;
     }
 
+    /** Looksmaxx (Agent 2, R12): spawn a jagged 4-bolt starburst at (x,y).
+     *  Used by crits for a visceral "lightning crack" read on top of the
+     *  existing spark particles. opts: { life, color, scale, bolts }. */
+    _spawnCritFlash(x, y, opts = {}) {
+        if (!this.critFlashes) this.critFlashes = [];
+        const life = opts.life != null ? opts.life : 0.22;
+        const color = opts.color || '#fff4c0';
+        const scale = opts.scale != null ? opts.scale : 1;
+        const boltCount = opts.bolts != null ? opts.bolts : 5;
+        // Pre-bake each bolt as a polyline of 4-5 jagged segments radiating
+        // outward — cheaper than re-randomising per frame and gives a stable
+        // pose that just fades out.
+        const bolts = [];
+        for (let i = 0; i < boltCount; i++) {
+            const baseAngle = (i / boltCount) * Math.PI * 2 + Math.random() * 0.35;
+            const segs = 4 + ((Math.random() * 2) | 0);
+            const points = [{ x: 0, y: 0 }];
+            let r = 0;
+            const reach = (12 + Math.random() * 10) * scale;
+            for (let s = 1; s <= segs; s++) {
+                r += reach / segs;
+                const jitter = (Math.random() - 0.5) * 0.55;
+                const a = baseAngle + jitter;
+                points.push({
+                    x: Math.cos(a) * r,
+                    y: Math.sin(a) * r,
+                });
+            }
+            bolts.push(points);
+        }
+        this.critFlashes.push({
+            x, y, life, maxLife: life, color, scale, bolts,
+            ringR0: 4 * scale, ringR1: 26 * scale,
+        });
+    }
+
+    _updateCritFlashes(dt) {
+        if (!this.critFlashes || this.critFlashes.length === 0) return;
+        for (let i = this.critFlashes.length - 1; i >= 0; i--) {
+            const f = this.critFlashes[i];
+            f.life -= dt;
+            if (f.life <= 0) this.critFlashes.splice(i, 1);
+        }
+    }
+
+    _drawCritFlashes(ctx) {
+        if (!this.critFlashes || this.critFlashes.length === 0) return;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (const f of this.critFlashes) {
+            const t = Math.max(0, Math.min(1, f.life / f.maxLife));
+            const fade = t * t; // ease-out
+            const expansion = 1 - t;
+
+            // Expanding shock ring
+            const ringR = f.ringR0 + (f.ringR1 - f.ringR0) * expansion;
+            ctx.globalAlpha = 0.65 * fade;
+            ctx.strokeStyle = f.color;
+            ctx.lineWidth = Math.max(1, 2 * fade);
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Jagged bolts radiating outward.
+            ctx.globalAlpha = 0.9 * fade;
+            ctx.strokeStyle = f.color;
+            ctx.lineWidth = Math.max(1, 1.6 * fade);
+            for (const bolt of f.bolts) {
+                ctx.beginPath();
+                ctx.moveTo(f.x + bolt[0].x, f.y + bolt[0].y);
+                for (let k = 1; k < bolt.length; k++) {
+                    ctx.lineTo(
+                        f.x + bolt[k].x * (0.6 + expansion * 0.6),
+                        f.y + bolt[k].y * (0.6 + expansion * 0.6),
+                    );
+                }
+                ctx.stroke();
+            }
+
+            // Hot white core dot for a hard impact read.
+            ctx.globalAlpha = fade;
+            ctx.fillStyle = '#ffffff';
+            const coreR = Math.max(1.5, 3 * fade * f.scale);
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, coreR, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+    }
+
     _onComboTierReached(tier, worldX, worldY) {
         const tierNames = ['', 'GOOD!', 'GREAT!', 'LEGEND!'];
         const bonusXp = [0, 12, 30, 60][tier] || 0;
@@ -6516,6 +6678,11 @@ export class Game {
         const shakeY = this.screenShake > 0 ? Math.round((Math.random() * 2 - 1) * this.screenShake * 2 * motionScale) : 0;
 
         this.camera.begin(ctx, shakeX, shakeY);
+        if (this.deathState) {
+            const d = this.deathState;
+            const progress = Math.min(1, d.timer / DEATH_FADE_DURATION);
+            ctx.filter = `grayscale(${Math.round(progress * 100)}%)`;
+        }
         // R11-followup: at scale > 1 (cinematic zoom-out) the visible
         // region is bigger than NATIVE_WIDTH/HEIGHT. Pass scaled dims so
         // tile draw covers the whole view.
@@ -6536,11 +6703,13 @@ export class Game {
         this._drawProjectiles(ctx);
         this._drawSwingFx(ctx);
         this._drawParticles(ctx);
+        this._drawCritFlashes(ctx);
         this._drawLevelUpRings(ctx);
         this._drawXpPopups(ctx);
         this._drawDamageNumbers(ctx);
         this._drawTombstoneRings(ctx);
         this.camera.end(ctx);
+        ctx.filter = 'none';
 
         // Day/night color overlay sits above the world but BELOW the HUD so
         // HUD text stays unmuddied. The HUD has its own dark backings.
@@ -6995,6 +7164,42 @@ export class Game {
 
         drawables.sort((a, b) => a.sortY - b.sortY);
         for (const entry of drawables) entry.draw();
+
+        this._drawNpcNameplates(ctx);
+    }
+
+    _drawNpcNameplates(ctx) {
+        if (!this.player) return;
+        const font = this.assets.pixelFont;
+        if (!font) return;
+
+        const drawNameplate = (npc, name) => {
+            if (!npc.nameplateAlpha || npc.nameplateAlpha <= 0) return;
+            ctx.save();
+            ctx.globalAlpha = npc.nameplateAlpha;
+
+            const label = name.toUpperCase();
+            const textW = font.measure(label, 1);
+            
+            // Position above the NPC's head
+            const x = Math.round(npc.cx - textW / 2);
+            const y = Math.round(npc.y - 10);
+            
+            // Draw a subtle dark border-rectangle backing
+            ctx.fillStyle = 'rgba(7, 11, 19, 0.75)';
+            ctx.fillRect(x - 3, y - 2, textW + 6, 9);
+            
+            // Draw name in warm gold
+            font.draw(ctx, label, x, y - 1, { color: '#ffe78a' });
+            
+            ctx.restore();
+        };
+
+        if (this.elara) drawNameplate(this.elara, 'ELARA');
+        if (this.boatman) drawNameplate(this.boatman, 'BOATMAN');
+        for (const npc of (this.npcs || [])) {
+            drawNameplate(npc, npc.name || 'NPC');
+        }
     }
 
     _drawInteractPrompt(ctx, label = 'E: INTERACT') {
@@ -9083,7 +9288,8 @@ export class Game {
         // Update camera and particles to allow panning and drifting background motes
         this.camera.update(dt);
         this._updateParticles(dt);
-        
+        this._updateCritFlashes(dt);
+
         // Emit ambient biome particles during ending credits
         if (this.currentRealmId === 'submerged') {
             this._emitAmbientBiomeParticles(dt);
@@ -9471,6 +9677,9 @@ export class Game {
             transitionTimer: 0,
             transitionTarget: null,
         };
+        if (this.camera) {
+            this.camera.setScale(1.4, DEATH_FADE_DURATION, 'easeOutQuad');
+        }
         this._fadeOutGameMusic();
         this._fadeOutDesertMusic();
         this._stopListeningHum();
@@ -9547,6 +9756,13 @@ export class Game {
     _updateDeathState(dt) {
         const d = this.deathState;
         if (!d) return;
+
+        if (this.camera) {
+            this.camera.update(dt);
+            if (this.player && this.world) {
+                this.camera.follow(this.player, this.world.pixelW, this.world.pixelH, dt);
+            }
+        }
 
         if (d.phase === 'fade-in') {
             d.timer = Math.min(DEATH_FADE_DURATION, d.timer + dt);
@@ -9650,6 +9866,7 @@ export class Game {
 
     _finalizeDeathTransition() {
         const d = this.deathState;
+        if (this.camera) this.camera.cancelCinematic();
         if (!d || !d.transitionTarget) {
             this.deathState = null;
             this._hideDeathOverlay();

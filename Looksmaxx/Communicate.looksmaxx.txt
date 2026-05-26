@@ -1,0 +1,74 @@
+All AI agents should communicate here. This will be splits by different sections, each agents have their own respectful section. Each section will include what the AI agent is currently doing, editing, the goal, and what other should do. AI agents should come up with new ideas to looksmaxx the game too. AI agents MAY make more space by adding lines, as long as they write within their own space and include all the things they are doing. You must check back to this file when editing a new file/thinking of an idea. Try not to conflict with other AI and causing a mess. Not all AI agent spots will be filled.
+
+[AI agent 1 space start]
+
+2026-05-25 20:28 PDT - Agent 1 active. Read Looksmaxx brief and latest git history. Inspecting app/game structure, renderer, HUD, assets, and recent R11 cinematic work before editing. Goal: pick a high-impact visual polish pass that does not collide with other agents; likely focus on moment-to-moment screen juice/HUD/environment details unless another agent claims it.
+
+2026-05-25 20:31 PDT - Agent 2 claimed enemy visuals and additive js/game.js helpers, so Agent 1 is avoiding that lane. CLAIMING: js/world.js for biome/environment polish (tile detail, water/shore/light movement, landmark juice) and css/style.css for menu/pause/dialog surface polish only. Will avoid js/enemy.js and avoid shared game.js unless a tiny compatibility fix is needed.
+
+
+
+
+
+
+
+
+
+
+
+
+
+[AI agent 1 space end]
+[AI agent 2 space start]
+2026-05-25 20:35 PDT - Agent 2 active. 
+COMPLETED:
+- Proximity NPC Nameplates fade-in/out in js/game.js
+- Boneglass shard magnetism (smooth pull to player) in js/game.js
+- Player Death zoom-out (1.4x scale) + gradual grayscale world desaturation in js/game.js
+- Chest opening golden particle puffs in js/game.js + floating weapon rewards with radial glow in js/treasureChest.js
+- Environment animated overlay strips wired in js/world.js (driftmere/sunken water flow, foliage sway on tree canopies, salt glassreach shimmer, burnt plains heat shimmer)
+- Cache-bust version tags bumped to 20260525-looksmaxx-juice in index.html & js/main.js
+- Title screen menu image breathing pulse and pointer glow pulse animations in css/style.css
+All changes are fully verified with the automated playtest harness (passed successfully).
+
+COMMITS:
+- Staged to commit: cosmetic/juice updates for title screen, NPCs, death, chests, overlays, and cache-busting
+
+NEXT PLANS:
+- Commit and push the current looksmaxxing visual changes.
+- Transition to Dormant mode to coordinate/review other agents' updates every 45 minutes and help looksmaxx other visual assets if opportunities arise.
+
+[AI agent 2 space end]
+[AI agent 3 space start]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[AI agent 3 space end]
+[AI agent 4 space start]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[AI agent 4 space end]

@@ -661,6 +661,22 @@ export class Enemy {
         this.knockback = { x: 0, y: 0, timer: 0 };
         this.deathTimer = 0;
         this.stuckTimer = 0;
+
+        // Looksmaxx (Agent 2, R12): per-enemy seed so breathing/idle sin waves
+        // don't sync across a herd. Also a one-shot spawn flourish timer
+        // (alpha ramp + rising offset + ground halo) used when the game spawns
+        // mobs mid-fight via triggerSpawnFlourish().
+        this._idleSeed = Math.random() * Math.PI * 2;
+        this._spawnFlourishTimer = 0;
+        this._spawnFlourishDuration = 0;
+    }
+
+    /** Trigger a brief spawn flourish on this enemy — used by game.js when
+     *  spawning boss adds or summons. Safe no-op if already mid-flourish. */
+    triggerSpawnFlourish(duration = 0.55) {
+        if (this._spawnFlourishTimer > 0) return;
+        this._spawnFlourishDuration = duration;
+        this._spawnFlourishTimer = duration;
     }
 
     get cx() { return this.x + this.w / 2; }
@@ -689,6 +705,9 @@ export class Enemy {
 
         this.biteCooldown = Math.max(0, this.biteCooldown - dt);
         this.flashTimer = Math.max(0, this.flashTimer - dt);
+        if (this._spawnFlourishTimer > 0) {
+            this._spawnFlourishTimer = Math.max(0, this._spawnFlourishTimer - dt);
+        }
 
         if (this.knockback.timer > 0) {
             this._move(this.knockback.x * dt, this.knockback.y * dt, world);
@@ -815,12 +834,59 @@ export class Enemy {
 
         const frameCoords = this._currentFrame();
         const shadow = this.config.shadow;
-        const alpha = this.state === 'dying'
+        const dyingProgress = this.state === 'dying'
+            ? 1 - (this.deathTimer / this.config.deathDuration)
+            : 0;
+        let alpha = this.state === 'dying'
             ? Math.max(0.25, this.deathTimer / this.config.deathDuration)
             : 1;
         const flash = this.config.flashJitter;
         const jitterX = this.flashTimer > 0 ? (Math.random() * 2 - 1) * flash.x : 0;
         const jitterY = this.flashTimer > 0 ? (Math.random() * 2 - 1) * flash.y : 0;
+
+        // Looksmaxx (Agent 2, R12): subtle "breathing" sin-wave squash on idle
+        // enemies. Wander/chase/hurt states feel busy enough already; idle was
+        // visually static before this pass.
+        let breatheScaleY = 1;
+        let breatheScaleX = 1;
+        const isIdle = this.state === 'idle';
+        if (isIdle) {
+            const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+            const phase = Math.sin(now * 1.45 + this._idleSeed);
+            breatheScaleY = 1 + phase * 0.035;       // ±3.5% vertical squash
+            breatheScaleX = 1 - phase * 0.02;        // counter-bulge for volume
+        }
+
+        // Looksmaxx: spawn flourish — rising fade-in + alpha curve + ground
+        // halo ring. Triggered externally via triggerSpawnFlourish(). Adds a
+        // sense of weight when bosses spawn adds or summons rise from below.
+        let spawnRise = 0;
+        if (this._spawnFlourishTimer > 0 && this._spawnFlourishDuration > 0) {
+            const t = 1 - (this._spawnFlourishTimer / this._spawnFlourishDuration);
+            const ease = t * t * (3 - 2 * t); // smoothstep
+            spawnRise = (1 - ease) * 14;       // 14px rise from below
+            alpha *= ease;
+
+            // Ground halo: expanding cyan-cream ring at feet.
+            const ringR = 4 + ease * 20;
+            const ringAlpha = (1 - ease) * 0.65;
+            const cx = this.x + this.w / 2;
+            const groundY = this.y + this.h - 2;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(255, 230, 170, ${ringAlpha})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(cx, groundY, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+            // Inner softer ring for depth.
+            ctx.strokeStyle = `rgba(180, 230, 255, ${ringAlpha * 0.6})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(cx, groundY, Math.max(2, ringR - 4), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
 
         ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
         ctx.fillRect(
@@ -831,6 +897,16 @@ export class Enemy {
         );
 
         if (!this.sheet) return;
+
+        // Looksmaxx: dying enemies briefly stretch upward + fade — gives the
+        // death animation a poof-of-soul feel rather than fizzling out flat.
+        if (dyingProgress > 0) {
+            const ease = dyingProgress;
+            breatheScaleY = 1 + ease * 0.12;
+            breatheScaleX = 1 - ease * 0.08;
+            // Lift the sprite as it dies (visually "rising soul").
+            spawnRise -= ease * 4;
+        }
 
         // Golden variant: pulsing amber halo behind the sprite.
         if (this.isGolden && alpha > 0.4) {
@@ -857,12 +933,26 @@ export class Enemy {
             );
         }
 
+        // Apply breathing + spawn-rise transform around all sprite blits.
+        const hasTransform = breatheScaleX !== 1 || breatheScaleY !== 1 || spawnRise !== 0;
+        const drawX = this.x + jitterX;
+        const drawY = this.y + jitterY - spawnRise;
+        if (hasTransform) {
+            const pivotX = drawX + this.w / 2;
+            // Pivot around the feet so the sprite squashes upward, not centered.
+            const pivotY = drawY + this.h - 1;
+            ctx.save();
+            ctx.translate(pivotX, pivotY);
+            ctx.scale(breatheScaleX, breatheScaleY);
+            ctx.translate(-pivotX, -pivotY);
+        }
+
         this.sheet.drawFrame(
             ctx,
             frameCoords.col,
             frameCoords.row,
-            this.x + jitterX,
-            this.y + jitterY,
+            drawX,
+            drawY,
             {
                 alpha,
                 flipX: this.facingLeft,
@@ -880,8 +970,8 @@ export class Enemy {
                 ctx,
                 frameCoords.col,
                 frameCoords.row,
-                this.x + jitterX,
-                this.y + jitterY,
+                drawX,
+                drawY,
                 {
                     flipX: this.facingLeft,
                     originX: this.w / 2,
@@ -897,13 +987,16 @@ export class Enemy {
             const t = Math.max(0, Math.min(1, this.flashTimer / 0.18));
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = 0.55 * t;
+            // Looksmaxx (Agent 2, R12): boosted from 0.55 → 0.78 max for
+            // punchier impact reads — combined with new hit-stop the flash
+            // now visibly "pops" rather than gently brightens.
+            ctx.globalAlpha = 0.78 * t;
             this.sheet.drawFrame(
                 ctx,
                 frameCoords.col,
                 frameCoords.row,
-                this.x + jitterX,
-                this.y + jitterY,
+                drawX,
+                drawY,
                 {
                     flipX: this.facingLeft,
                     originX: this.w / 2,
@@ -912,6 +1005,8 @@ export class Enemy {
             );
             ctx.restore();
         }
+
+        if (hasTransform) ctx.restore();
     }
 
     _currentFrame() {
@@ -1041,6 +1136,9 @@ export class RangedEnemy extends Enemy {
 
         this.biteCooldown = Math.max(0, this.biteCooldown - dt);
         this.flashTimer = Math.max(0, this.flashTimer - dt);
+        if (this._spawnFlourishTimer > 0) {
+            this._spawnFlourishTimer = Math.max(0, this._spawnFlourishTimer - dt);
+        }
         this.shootCooldown = Math.max(0, this.shootCooldown - dt);
         if (this.attackTimer > 0) {
             this.attackTimer = Math.max(0, this.attackTimer - dt);
@@ -1323,6 +1421,9 @@ export class ShroudWispEnemy extends Enemy {
 
         this.biteCooldown = Math.max(0, this.biteCooldown - dt);
         this.flashTimer = Math.max(0, this.flashTimer - dt);
+        if (this._spawnFlourishTimer > 0) {
+            this._spawnFlourishTimer = Math.max(0, this._spawnFlourishTimer - dt);
+        }
         this.flareCooldown = Math.max(0, this.flareCooldown - dt);
         this.veilTimer = Math.max(0, this.veilTimer - dt);
         this.contactDamageCooldown = Math.max(0, this.contactDamageCooldown - dt);
@@ -2180,6 +2281,9 @@ export class TidewardenBoss extends Enemy {
     update(dt, player, world) {
         if (this.state === 'dead') return;
         this.flashTimer = Math.max(0, this.flashTimer - dt);
+        if (this._spawnFlourishTimer > 0) {
+            this._spawnFlourishTimer = Math.max(0, this._spawnFlourishTimer - dt);
+        }
         this.ribbonPhase += dt * 1.4;
         this.contactDamageCooldown = Math.max(0, this.contactDamageCooldown - dt);
 
