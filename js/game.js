@@ -11356,14 +11356,30 @@ export class Game {
             const panelW = Math.max(112, font.measure(label, 1) + 27);
             const panelX = NATIVE_WIDTH - panelW - 6;
             const barW = panelW - 24;
+            const hpFrac = enemy.health / Math.max(1, enemy.maxHealth);
+
+            // Looksmaxx (Agent 3, R12): enemy panel low-HP pulse + golden
+            // accent for amber-rare enemies. Reads as 'this one is worth
+            // the kill' or 'it's about to die'.
+            const lowHp = hpFrac < 0.3;
+            const isGolden = enemy.isGolden;
+            const pulse = lowHp ? (Math.sin(this.gameTime * 12) * 0.5 + 0.5) : 0;
+            const borderAlpha = lowHp
+                ? `rgba(255, 80, 80, ${0.55 + pulse * 0.35})`
+                : (isGolden ? 'rgba(255, 200, 90, 0.65)' : 'rgba(141, 247, 210, 0.4)');
 
             ctx.fillStyle = 'rgba(7, 11, 19, 0.88)';
             ctx.fillRect(panelX, NATIVE_HEIGHT - 26, panelW, 18);
-            font.draw(ctx, label, panelX + 6, NATIVE_HEIGHT - 24, { color: '#a6ffcb' });
+            ctx.strokeStyle = borderAlpha;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(panelX + 0.5, NATIVE_HEIGHT - 25.5, panelW - 1, 17);
+            const labelColor = isGolden ? '#ffe78a' : '#a6ffcb';
+            font.draw(ctx, label, panelX + 6, NATIVE_HEIGHT - 24, { color: labelColor });
             ctx.fillStyle = '#2b1a24';
             ctx.fillRect(panelX + 6, NATIVE_HEIGHT - 12, barW, 5);
-            ctx.fillStyle = '#79ff9b';
-            ctx.fillRect(panelX + 7, NATIVE_HEIGHT - 11, Math.max(0, (barW - 2) * (enemy.health / enemy.maxHealth)), 3);
+            const barColor = lowHp ? (pulse > 0.5 ? '#ffffff' : '#ff6b6b') : '#79ff9b';
+            ctx.fillStyle = barColor;
+            ctx.fillRect(panelX + 7, NATIVE_HEIGHT - 11, Math.max(0, (barW - 2) * hpFrac), 3);
             break;
         }
 
