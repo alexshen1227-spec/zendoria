@@ -4261,6 +4261,38 @@ export class Game {
         this.toastTimer = 2.4;
         this._playBeep(820, 0.10, 'triangle', 0.16);
         this._playBeep(1180, 0.16, 'sine', 0.12);
+        // Looksmaxx (Agent 3, R12): weapon-claim celebration — pulse +
+        // crit flash + camera kick for NEW weapons (skipped for already
+        // owned dupes since the player doesn't gain anything).
+        if (wasNew) {
+            this.spawnPickupPulse(chest.cx, chest.cy, {
+                life: 0.7,
+                r0: 8,
+                r1: 38,
+                color: 'rgba(255, 224, 116, 0.95)',
+                secondary: 'rgba(255, 255, 230, 0.7)',
+                thickness: 2.2,
+            });
+            this._spawnCritFlash(chest.cx, chest.cy, {
+                life: 0.45,
+                color: '#ffe074',
+                scale: 2.4,
+                bolts: 8,
+            });
+            if (this.player) {
+                // Sympathy pulse on the player (they got the weapon).
+                this.spawnPickupPulse(this.player.cx, this.player.cy - 4, {
+                    life: 0.5,
+                    r0: 5,
+                    r1: 22,
+                    color: 'rgba(255, 240, 180, 0.85)',
+                    secondary: 'rgba(255, 255, 230, 0.6)',
+                    thickness: 1.6,
+                });
+                this.applyCameraKick(0, -6, 0.35);
+            }
+            this.levelUpFlash = Math.max(this.levelUpFlash || 0, 0.7);
+        }
     }
 
     _getNearbyPortal() {
