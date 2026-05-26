@@ -5474,6 +5474,17 @@ export class Game {
                     colors: isCrit ? ['#ffffff', '#ffe78a', '#ff9f4a'] : ['#ffffff', '#ffe78a', '#a6ffcb'],
                     size: 2,
                 });
+                // Looksmaxx (Agent 2, R12): crit gets a jagged starburst on
+                // top of the sparks — reads as a lightning crack and makes
+                // criticals feel like an event, not just a numbers bump.
+                if (isCrit) {
+                    this._spawnCritFlash(hitX, hitY, {
+                        life: 0.24,
+                        color: '#fff4c0',
+                        scale: 1 + Math.min(0.6, dmg / 12),
+                        bolts: 5,
+                    });
+                }
                 const hitFrames = Math.min(8, 4 + Math.floor(dmg / 2));
                 this.hitStopTimer = Math.max(this.hitStopTimer, hitFrames * (1 / 60));
                 this._spawnDamageNumber(hitX, hitY - 4, dmg, {
@@ -5555,6 +5566,22 @@ export class Game {
                     this.screenShake = Math.max(this.screenShake, deathShake);
                     const slainFrames = Math.min(8, 5 + Math.floor(dmg / 2));
                     this.hitStopTimer = Math.max(this.hitStopTimer, slainFrames * (1 / 60));
+                    // Looksmaxx (Agent 2, R12): kill flash — bigger, slower
+                    // jagged starburst on every slain mob. Color picked to
+                    // match the death particles for cohesion.
+                    const killColor = enemy.kind === 'shroudWisp' ? '#dffaff'
+                        : enemy.kind === 'blightworm' ? '#fff4dc'
+                        : enemy.kind === 'sunscarab' ? '#ffe6a0'
+                        : enemy.kind === 'duneWarden' ? '#ffeac0'
+                        : enemy.kind === 'coralCrawler' ? '#ffd0e0'
+                        : enemy.kind === 'deepveilSpecter' ? '#e0c8ff'
+                        : '#fff4c0';
+                    this._spawnCritFlash(hitX, hitY, {
+                        life: enemy.config.isBoss ? 0.45 : 0.32,
+                        color: killColor,
+                        scale: enemy.config.isBoss ? 2.4 : 1.35,
+                        bolts: enemy.config.isBoss ? 8 : 6,
+                    });
                 }
 
                 if (slain && this.hasLevelUpAbility) {
@@ -5904,6 +5931,17 @@ export class Game {
                             colors: ['#a4ddff', '#ffffff', '#5dbcff'],
                             size: 1,
                         });
+                        // Looksmaxx (Agent 2, R12): crit on a magic bolt also
+                        // pops the lightning crack — cyan tint to match the
+                        // aether bolt visual identity.
+                        if (isCrit) {
+                            this._spawnCritFlash(p.x, p.y, {
+                                life: 0.22,
+                                color: '#bff1ff',
+                                scale: 0.95,
+                                bolts: 4,
+                            });
+                        }
                         hitAnyone = true;
                         break; // single-target bolt; remove after one hit
                     }

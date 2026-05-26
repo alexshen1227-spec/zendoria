@@ -1,5 +1,5 @@
-import { loadGameAssets } from './assets.js?v=20260525-looksmaxx-juice';
-import { Game } from './game.js?v=20260525-looksmaxx-juice';
+import { loadGameAssets } from './assets.js?v=20260525-looksmaxx-juice-a2';
+import { Game } from './game.js?v=20260525-looksmaxx-juice-a2';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {
