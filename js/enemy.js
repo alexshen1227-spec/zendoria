@@ -2437,6 +2437,9 @@ export class TidewardenBoss extends Enemy {
             // Cancel any mid-windup melee
             this.meleeWindupTimer = 0;
             this.meleeStrikeTimer = 0;
+            // Looksmaxx (Agent 3, R12): flag the moment so game.js can fire a
+            // big celebratory phase-2 burst on the next frame.
+            this.pendingPhaseTransitionFx = true;
         }
         if (this.phaseTransitioning) {
             this.phaseTransitionTimer = Math.max(0, this.phaseTransitionTimer - dt);

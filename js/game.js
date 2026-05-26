@@ -3071,6 +3071,42 @@ export class Game {
             if (damageTaken > 0) {
                 this._spawnDamageNumber(this.player.cx, this.player.y - 2, damageTaken, { variant: 'player' });
             }
+            // Looksmaxx (Agent 3, R12): tidewarden phase-2 transition burst.
+            // Consumes pendingPhaseTransitionFx set when boss flips phases.
+            // Big cyan shockwave + crit-flash + screen-flash + camera kick.
+            if (enemy.pendingPhaseTransitionFx) {
+                enemy.pendingPhaseTransitionFx = false;
+                this.spawnPickupPulse(enemy.cx, enemy.cy, {
+                    life: 1.0,
+                    r0: 14,
+                    r1: 80,
+                    color: 'rgba(127, 229, 255, 0.95)',
+                    secondary: 'rgba(220, 250, 255, 0.7)',
+                    thickness: 2.8,
+                });
+                this._spawnCritFlash(enemy.cx, enemy.cy, {
+                    life: 0.6,
+                    color: '#7fe5ff',
+                    scale: 3.0,
+                    bolts: 12,
+                });
+                this._spawnParticles(enemy.cx, enemy.cy, {
+                    count: 30,
+                    spread: Math.PI * 2,
+                    minSpeed: 50,
+                    maxSpeed: 160,
+                    friction: 0.88,
+                    gravity: -8,
+                    life: 1.2,
+                    colors: ['#7fe5ff', '#dffaff', '#a4ddff', '#ffffff'],
+                    size: 2,
+                    shrink: true,
+                });
+                this.applyCameraKick(0, -6, 0.5);
+                this.screenShake = Math.max(this.screenShake, 1.6);
+                this.levelUpFlash = Math.max(this.levelUpFlash || 0, 0.9);
+            }
+
             // Looksmaxx (Agent 3, R12): tank block deflect VFX. Consumes
             // pendingBlockFx set by TankEnemy.takeHit when a block triggers.
             if (enemy.pendingBlockFx) {
