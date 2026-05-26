@@ -2726,6 +2726,29 @@ export class TidewardenBoss extends Enemy {
             ctx.stroke();
         }
 
+        // Looksmaxx (Agent 3, R12): Tidewarden phase-2 volley charge — when
+        // attackTimer > 0 in phase 2, charge motes orbit the boss before the
+        // volley fires. Reads as "she's gathering ink".
+        if (this.phase >= 2 && this.attackTimer > 0) {
+            const chargeT = 1 - (this.attackTimer / this.attackTotal);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const moteCount = 4;
+            for (let i = 0; i < moteCount; i++) {
+                const ang = (i / moteCount) * Math.PI * 2 + this.attackTimer * 6;
+                const r = 18 - chargeT * 16;
+                const mx = this.cx + Math.cos(ang) * r;
+                const my = this.cy + Math.sin(ang) * r;
+                const alpha = 0.55 + chargeT * 0.4;
+                ctx.fillStyle = `rgba(127, 229, 255, ${alpha})`;
+                ctx.fillRect(Math.round(mx - 1), Math.round(my - 1), 2, 2);
+                // White hot core sparkle.
+                ctx.fillStyle = `rgba(255, 255, 255, ${chargeT * 0.85})`;
+                ctx.fillRect(Math.round(mx), Math.round(my), 1, 1);
+            }
+            ctx.restore();
+        }
+
         ctx.restore();
     }
 
