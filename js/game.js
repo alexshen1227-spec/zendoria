@@ -6083,6 +6083,33 @@ export class Game {
                 // remaining so the player can read its decay time.
                 const t = Math.max(0, p.life / Math.max(0.0001, p.maxLife));
                 const halo = 0.35 + 0.25 * Math.sin(this.gameTime * 18);
+
+                // Looksmaxx (Agent 3, R12): big additive radial glow behind
+                // the bolt so it reads as a luminous projectile, not just a
+                // tinted rect. Two layers — outer wide soft cyan + inner
+                // tight white core — composited 'lighter' so it stacks with
+                // the world glow at night.
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                const outerR = 11 + halo * 2;
+                const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, outerR);
+                grad.addColorStop(0, `rgba(180, 240, 255, ${0.55 * halo})`);
+                grad.addColorStop(0.5, `rgba(110, 200, 255, ${0.25 * halo})`);
+                grad.addColorStop(1, 'rgba(80, 160, 220, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+                ctx.fill();
+                const coreR = 4 + halo * 1.5;
+                const coreGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, coreR);
+                coreGrad.addColorStop(0, `rgba(255, 255, 255, ${0.95 * t})`);
+                coreGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                ctx.fillStyle = coreGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
                 ctx.fillStyle = `rgba(140, 220, 255, ${0.18 * halo})`;
                 ctx.beginPath();
                 ctx.arc(0, 0, 6, 0, Math.PI * 2);
@@ -6093,6 +6120,12 @@ export class Game {
                 ctx.fillRect(-2, -1, 4, 2);
                 ctx.fillStyle = `rgba(255, 255, 255, ${0.6 * t})`;
                 ctx.fillRect(3, -1, 2, 2);
+
+                // Tip spark — random 1px flicker so the head feels alive.
+                if (Math.random() < 0.35) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(4, -1 + ((Math.random() * 2) | 0), 1, 1);
+                }
             } else {
                 // Enemy arrow.
                 ctx.fillStyle = '#a07040';
@@ -6102,6 +6135,18 @@ export class Game {
                 ctx.fillStyle = '#5a3a20';
                 ctx.fillRect(-6, -2, 2, 1);
                 ctx.fillRect(-6, 1, 2, 1);
+                // Looksmaxx (Agent 3, R12): faint amber halo behind enemy
+                // arrows for parity with the bolt glow upgrade.
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 8);
+                grad.addColorStop(0, 'rgba(255, 200, 130, 0.22)');
+                grad.addColorStop(1, 'rgba(255, 180, 100, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(0, 0, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
             }
             ctx.rotate(-p.angle);
             ctx.translate(-Math.round(p.x), -Math.round(p.y));
@@ -6396,24 +6441,66 @@ export class Game {
         if (this.lowHealthPulse <= 0) return;
         const intensity = this.lowHealthPulse;
         ctx.save();
-        const grad = ctx.createRadialGradient(
-            NATIVE_WIDTH / 2,
-            NATIVE_HEIGHT / 2,
-            Math.min(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.22,
-            NATIVE_WIDTH / 2,
-            NATIVE_HEIGHT / 2,
-            Math.max(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.62,
-        );
         // Colorblind palette: replace the deep red with a desaturated
         // amber-orange that still reads as "danger" but doesn't rely on red
         // perception. Reduced motion: drop the pulse to ~half intensity.
         const cb = this.settings.colorblind;
         const motionMul = this.settings.reducedMotion ? 0.5 : 1;
         const rgb = cb ? '210, 130, 30' : '180, 30, 30';
+        const rgbInner = cb ? '255, 175, 85' : '255, 90, 90';
+
+        // Looksmaxx (Agent 3, R12): heartbeat — two distinct sin waves that
+        // beat together to simulate a lub-dub pulse (faster at higher
+        // intensity). Original vignette stays as the base; we overlay an
+        // inner "throb" gradient on top to add motion energy.
+        const beat = motionMul > 0
+            ? (Math.sin(this.gameTime * (6 + intensity * 6))
+               + Math.sin(this.gameTime * (12 + intensity * 6)) * 0.45)
+            : 0;
+        const throb = Math.max(0, beat) * intensity * motionMul;
+
+        const baseRadius = Math.max(NATIVE_WIDTH, NATIVE_HEIGHT) * (0.62 - throb * 0.08);
+        const grad = ctx.createRadialGradient(
+            NATIVE_WIDTH / 2,
+            NATIVE_HEIGHT / 2,
+            Math.min(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.22,
+            NATIVE_WIDTH / 2,
+            NATIVE_HEIGHT / 2,
+            baseRadius,
+        );
         grad.addColorStop(0, `rgba(${rgb}, 0)`);
-        grad.addColorStop(1, `rgba(${rgb}, ${0.55 * intensity * motionMul})`);
+        grad.addColorStop(1, `rgba(${rgb}, ${(0.55 + throb * 0.25) * intensity * motionMul})`);
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
+        // Throb overlay — pulsing inner ring of brighter red on heartbeat
+        // peaks. Drawn additive ('lighter') so it only stacks where vignette
+        // is already darkening, keeping the center playable.
+        if (throb > 0.05) {
+            ctx.globalCompositeOperation = 'lighter';
+            const throbGrad = ctx.createRadialGradient(
+                NATIVE_WIDTH / 2,
+                NATIVE_HEIGHT / 2,
+                Math.min(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.32,
+                NATIVE_WIDTH / 2,
+                NATIVE_HEIGHT / 2,
+                Math.max(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.55,
+            );
+            throbGrad.addColorStop(0, `rgba(${rgbInner}, 0)`);
+            throbGrad.addColorStop(0.6, `rgba(${rgbInner}, ${0.10 * throb})`);
+            throbGrad.addColorStop(1, `rgba(${rgbInner}, ${0.22 * throb})`);
+            ctx.fillStyle = throbGrad;
+            ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
+            // Top + bottom screen-edge stripe — barely visible scanline that
+            // pulses with the beat. Cinematic "I'm dying" frame.
+            if (intensity > 0.5) {
+                const stripeAlpha = throb * 0.18 * intensity;
+                ctx.fillStyle = `rgba(${rgbInner}, ${stripeAlpha})`;
+                ctx.fillRect(0, 0, NATIVE_WIDTH, 2);
+                ctx.fillRect(0, NATIVE_HEIGHT - 2, NATIVE_WIDTH, 2);
+            }
+        }
         ctx.restore();
     }
 
