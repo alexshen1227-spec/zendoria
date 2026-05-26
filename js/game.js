@@ -3269,6 +3269,28 @@ export class Game {
                         colors: ['#caa78a', '#8a6a4a', '#ffe4a8', '#704528'],
                         size: 2,
                     });
+                    // Looksmaxx (Agent 3, R12): goliath AOE shockwave pulse
+                    // + small camera kick so the heavy swing lands with
+                    // proper weight.
+                    this.spawnPickupPulse(fx.x, fx.y, {
+                        life: 0.4,
+                        r0: 8,
+                        r1: 32,
+                        color: 'rgba(255, 180, 100, 0.85)',
+                        secondary: 'rgba(202, 167, 138, 0.55)',
+                        thickness: 1.6,
+                    });
+                    // Kick AWAY from goliath (push the player visually).
+                    if (this.player) {
+                        const dx = this.player.cx - fx.x;
+                        const dy = this.player.cy - fx.y;
+                        const mag = Math.hypot(dx, dy) || 1;
+                        this.applyCameraKick(
+                            (dx / mag) * 5,
+                            (dy / mag) * 5,
+                            0.2,
+                        );
+                    }
                 }
             }
         }
