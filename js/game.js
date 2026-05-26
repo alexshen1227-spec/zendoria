@@ -2949,6 +2949,32 @@ export class Game {
             this.player.justTookDamage = false;
             this.screenShake = Math.max(this.screenShake, 0.4);
             this.hpDamageFlash = 1.0;
+            // Looksmaxx (Agent 3, R12): big red impact-flash + camera kick
+            // when the player takes damage. The kick directs AWAY from the
+            // damage-push vector so it reads as "I was hit from over there".
+            this._spawnCritFlash(this.player.cx, this.player.cy, {
+                life: 0.22,
+                color: '#ff6060',
+                scale: 1.4,
+                bolts: 4,
+            });
+            const dp = this.player.damagePush || { x: 0, y: 0 };
+            const kickMag = 7;
+            const kickLen = Math.hypot(dp.x, dp.y) || 1;
+            this.applyCameraKick(
+                (dp.x / kickLen) * kickMag,
+                (dp.y / kickLen) * kickMag,
+                0.25,
+            );
+            // Brief red full-screen wash via the existing levelUpFlash slot
+            // — repurposed slightly here as a quick damage tint. Honors
+            // motionSickness if disabled.
+            if (!this.settings.motionSickness) {
+                this._damageScreenFlash = Math.max(this._damageScreenFlash || 0, 0.5);
+            }
+        }
+        if (this._damageScreenFlash > 0) {
+            this._damageScreenFlash = Math.max(0, this._damageScreenFlash - (dt * 3));
         }
 
         if (this.goliathUnlockTimer > 0) {
@@ -7431,6 +7457,24 @@ export class Game {
             }
         }
         if (this.started) this._drawLowHealthVignette(ctx);
+        // Looksmaxx (Agent 3, R12): brief red wash when player just took
+        // damage. Quickly decays; gated by motionSickness setting at the
+        // setter (see justTookDamage handler).
+        if (this.started && this._damageScreenFlash > 0) {
+            const t = this._damageScreenFlash;
+            ctx.save();
+            const grad = ctx.createRadialGradient(
+                NATIVE_WIDTH / 2, NATIVE_HEIGHT / 2,
+                Math.min(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.18,
+                NATIVE_WIDTH / 2, NATIVE_HEIGHT / 2,
+                Math.max(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.55,
+            );
+            grad.addColorStop(0, `rgba(255, 60, 60, 0)`);
+            grad.addColorStop(1, `rgba(255, 30, 30, ${0.45 * t})`);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+            ctx.restore();
+        }
         // R11 cinematic-redo: opening cinematic title + skip hint. Sits
         // above the cosmic backdrop and the world so the title reads
         // against either layer. The dim veil + abstract realm dots from the
