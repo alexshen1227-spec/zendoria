@@ -6267,6 +6267,41 @@ export class Game {
                     if (this.hasLevelUpAbility) {
                         this._awardXp(18, pillar.cx, pillar.cy - 10);
                     }
+                    // Looksmaxx (Agent 3, R12): pillar destroy celebration
+                    // (pairs with pillar.shatterTimer burst commit 911c30d).
+                    this.spawnPickupPulse(pillar.cx, pillar.cy, {
+                        life: 0.6,
+                        r0: 8,
+                        r1: 36,
+                        color: 'rgba(208, 165, 255, 0.95)',
+                        secondary: 'rgba(255, 255, 220, 0.65)',
+                        thickness: 2,
+                    });
+                    this._spawnCritFlash(pillar.cx, pillar.cy, {
+                        life: 0.4,
+                        color: '#d0a5ff',
+                        scale: 2,
+                        bolts: 7,
+                    });
+                    this.applyCameraKick(0, -5, 0.3);
+                    // Final-pillar bonus: if this was the last one, even
+                    // bigger fanfare. Player just cleared an objective.
+                    if (this._pillarsRemaining() === 0) {
+                        this._spawnParticles(pillar.cx, pillar.cy, {
+                            count: 30,
+                            spread: Math.PI * 2,
+                            minSpeed: 40,
+                            maxSpeed: 140,
+                            friction: 0.88,
+                            gravity: -10,
+                            life: 1.2,
+                            colors: ['#d0a5ff', '#caa7ff', '#ffffff', '#ffe78a'],
+                            size: 2,
+                            shrink: true,
+                        });
+                        this.levelUpFlash = Math.max(this.levelUpFlash || 0, 0.9);
+                        this.applyCameraKick(0, -8, 0.5);
+                    }
                 }
             } else {
                 this._playBeep(380, 0.08, 'square', 0.08);
