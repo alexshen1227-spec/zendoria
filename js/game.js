@@ -8783,11 +8783,33 @@ export class Game {
         const y = NATIVE_HEIGHT - 22;
         const pulse = Math.sin(this.gameTime * 6) * 0.5 + 0.5;
 
+        // Looksmaxx (Agent 3, R12): low-HP warning — when boss is below 25%
+        // HP, escalate the frame to a hotter red + pulse faster + add a
+        // glow underlay so the player feels the kill window.
+        const lowHp = ratio < 0.25;
+        const dangerPulse = lowHp ? (Math.sin(this.gameTime * 12) * 0.5 + 0.5) : 0;
+
         // Backdrop frame
         ctx.fillStyle = 'rgba(7, 11, 19, 0.92)';
         ctx.fillRect(x - 3, y - 12, barW + 6, barH + 16);
-        ctx.strokeStyle = `rgba(255, 120, 120, ${0.5 + pulse * 0.3})`;
-        ctx.lineWidth = 1;
+        // Danger glow underlay (only when low HP).
+        if (lowHp) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const dg = ctx.createRadialGradient(
+                x + barW / 2, y + barH / 2, 4,
+                x + barW / 2, y + barH / 2, barW * 0.7,
+            );
+            dg.addColorStop(0, `rgba(255, 100, 80, ${0.18 + dangerPulse * 0.20})`);
+            dg.addColorStop(1, 'rgba(255, 80, 60, 0)');
+            ctx.fillStyle = dg;
+            ctx.fillRect(x - 60, y - 30, barW + 120, barH + 60);
+            ctx.restore();
+        }
+        ctx.strokeStyle = lowHp
+            ? `rgba(255, 80, 80, ${0.8 + dangerPulse * 0.2})`
+            : `rgba(255, 120, 120, ${0.5 + pulse * 0.3})`;
+        ctx.lineWidth = lowHp ? 1.4 : 1;
         ctx.strokeRect(x - 2.5, y - 11.5, barW + 5, barH + 15);
 
         // Label
