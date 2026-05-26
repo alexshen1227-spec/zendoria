@@ -3135,6 +3135,7 @@ export class World {
         } else if (this.realmId === 'frontier') {
             if (this.portalFocus) this._drawPortalAura(ctx, this.portalFocus.x, this.portalFocus.y, time, '255, 210, 130');
             if (this.landmarks?.tideGate) this._drawPortalAura(ctx, this.landmarks.tideGate.x, this.landmarks.tideGate.y, time + 1.6, '127, 229, 255');
+            this._drawFrontierWind(ctx, time);
         } else if (this.realmId === 'submerged') {
             this._drawSubmergedLightColumns(ctx, time);
             this._drawSubmergedDrift(ctx, time);
@@ -3235,6 +3236,36 @@ export class World {
             const oy = Math.round(Math.sin(time * 1.2 + i) * 2);
             ctx.fillRect(x + ox, y + oy, 5, 1);
         }
+        ctx.restore();
+    }
+
+    _drawFrontierWind(ctx, time) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (let i = 0; i < 10; i++) {
+            const seed = (i * 47) % 137;
+            const x = ((seed * 31 + time * (26 + i * 2.2)) % (this.pixelW + 96)) - 48;
+            const y = 12 * TILE + ((seed * 19 + i * 37) % (92 * TILE));
+            const len = 18 + (i % 4) * 8;
+            const pulse = Math.sin(time * 1.3 + i * 1.9) * 0.5 + 0.5;
+            const alpha = 0.045 + pulse * 0.035;
+            ctx.fillStyle = i % 3 === 0
+                ? `rgba(255, 214, 144, ${alpha.toFixed(3)})`
+                : `rgba(205, 242, 255, ${(alpha * 0.72).toFixed(3)})`;
+            ctx.fillRect(Math.round(x), Math.round(y), len, 1);
+            if (i % 2 === 0) ctx.fillRect(Math.round(x + len + 3), Math.round(y + 1), 6, 1);
+        }
+
+        for (let i = 0; i < 18; i++) {
+            const seed = (i * 73) % 191;
+            const x = Math.round(((seed * 29 + time * (12 + (i % 5))) % (this.pixelW + 64)) - 32);
+            const y = Math.round(14 * TILE + ((seed * 17) % (88 * TILE)) + Math.sin(time * 0.8 + i) * 3);
+            const alpha = 0.06 + (Math.sin(time * 2 + seed) * 0.5 + 0.5) * 0.08;
+            ctx.fillStyle = `rgba(255, 210, 126, ${alpha.toFixed(3)})`;
+            ctx.fillRect(x, y, 1, 1);
+        }
+
         ctx.restore();
     }
 
