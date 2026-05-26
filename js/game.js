@@ -8325,6 +8325,7 @@ export class Game {
             this.toastTimer = 2.4;
             this.objectiveTimer = 5;
             this._saveGame();
+            this._fireFirstBiomeReached('rgba(255, 154, 112, 0.95)');
         }
 
         if (this.hasTalkedToElara && !this.hasReachedSaltFlats && this._isNearLandmark('salt', 72)) {
@@ -8333,6 +8334,7 @@ export class Game {
             this.toastTimer = 2.4;
             this.objectiveTimer = 5;
             this._saveGame();
+            this._fireFirstBiomeReached('rgba(220, 240, 255, 0.95)');
         }
 
         if (this.hasTalkedToElara && !this.hasReachedTropics && this._isNearLandmark('tropics', 76)) {
@@ -8341,7 +8343,43 @@ export class Game {
             this.toastTimer = 2.4;
             this.objectiveTimer = 5;
             this._saveGame();
+            this._fireFirstBiomeReached('rgba(255, 153, 170, 0.95)');
         }
+    }
+
+    /** Looksmaxx (Agent 3, R12): celebration for first-time biome
+     *  discovery — pulse + sparkles + camera kick + screen flash, so
+     *  the player notices they hit a new region. */
+    _fireFirstBiomeReached(color) {
+        if (!this.player) return;
+        this.spawnPickupPulse(this.player.cx, this.player.cy - 6, {
+            life: 0.7,
+            r0: 8,
+            r1: 40,
+            color,
+            secondary: 'rgba(255, 255, 220, 0.65)',
+            thickness: 2.2,
+        });
+        this._spawnCritFlash(this.player.cx, this.player.cy - 6, {
+            life: 0.5,
+            color: color.replace(/, 0\.\d+\)/, ', 1)').replace('rgba', 'rgb'),
+            scale: 2.4,
+            bolts: 8,
+        });
+        this._spawnParticles(this.player.cx, this.player.cy - 6, {
+            count: 20,
+            spread: Math.PI * 2,
+            minSpeed: 30,
+            maxSpeed: 110,
+            friction: 0.88,
+            gravity: -10,
+            life: 1.0,
+            colors: [color, 'rgba(255, 255, 230, 0.7)', '#ffffff'],
+            size: 1,
+            shrink: true,
+        });
+        this.applyCameraKick(0, -6, 0.4);
+        this.levelUpFlash = Math.max(this.levelUpFlash || 0, 0.6);
     }
 
     _isNearLandmark(id, radius = 64) {
