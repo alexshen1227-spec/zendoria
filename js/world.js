@@ -3936,15 +3936,24 @@ export class World {
 
     _drawCampfire(ctx, x, y, time) {
         const flicker = Math.sin(time * 14) * 0.5 + 0.5;
+        const lean = Math.sin(time * 2.4 + x * 0.04) * 0.5;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = `rgba(255, 136, 56, ${(0.08 + flicker * 0.08).toFixed(3)})`;
+        ctx.fillRect(x - 11, y + 3, 22, 3);
+        ctx.restore();
         ctx.fillStyle = '#51433a';
         ctx.fillRect(x - 6, y + 2, 4, 2);
         ctx.fillRect(x + 2, y + 2, 4, 2);
         ctx.fillStyle = '#ffbb4a';
-        ctx.fillRect(x - 2, y - 4, 5, 7);
+        ctx.fillRect(x - 2 + Math.round(lean), y - 4, 5, 7);
+        ctx.fillStyle = '#ff6a32';
+        ctx.fillRect(x - 1 - Math.round(lean), y - 2, 3, 5);
         ctx.fillStyle = '#fff2a1';
         ctx.fillRect(x, y - 3, 1, 3);
         ctx.fillStyle = `rgba(255, 180, 82, ${0.12 + flicker * 0.18})`;
         ctx.fillRect(x - 8, y - 9, 16, 16);
+        this._drawEmberPlume(ctx, x, y - 5, time, 5, false);
         ctx.fillStyle = `rgba(255, 232, 142, ${0.35 + flicker * 0.35})`;
         ctx.fillRect(x - 4 + Math.floor(time * 8) % 3, y - 9, 1, 1);
         ctx.fillRect(x + 3 - Math.floor(time * 5) % 3, y - 12, 1, 1);
@@ -3953,15 +3962,44 @@ export class World {
     _drawSignalFire(ctx, x, y, time) {
         const flicker = Math.sin(time * 11 + x * 0.02) * 0.5 + 0.5;
         const smoke = Math.sin(time * 2.3 + x * 0.01) * 0.5 + 0.5;
+        const lean = Math.sin(time * 1.8 + x * 0.03) * 0.5;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = `rgba(255, 125, 62, ${(0.10 + flicker * 0.10).toFixed(3)})`;
+        ctx.fillRect(x - 12, y + 6, 24, 3);
+        ctx.restore();
         ctx.fillStyle = '#a56b41';
         ctx.fillRect(x - 3, y - 2, 6, 10);
         ctx.fillStyle = '#ffb672';
-        ctx.fillRect(x - 2, y - 8, 5, 7);
+        ctx.fillRect(x - 2 + Math.round(lean), y - 8, 5, 7);
+        ctx.fillStyle = '#ff7b3d';
+        ctx.fillRect(x - 1 - Math.round(lean), y - 5, 3, 5);
         ctx.fillStyle = `rgba(255, 174, 99, ${0.1 + flicker * 0.16})`;
         ctx.fillRect(x - 9, y - 12, 18, 18);
+        this._drawEmberPlume(ctx, x, y - 9, time, 8, true);
         ctx.fillStyle = `rgba(185, 165, 150, ${0.10 + smoke * 0.08})`;
         ctx.fillRect(x - 1 + Math.round(smoke * 3), y - 16, 4, 1);
         ctx.fillRect(x - 4 + Math.round(smoke * 2), y - 20, 6, 1);
+    }
+
+    _drawEmberPlume(ctx, x, y, time, count, hot) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < count; i++) {
+            const speed = hot ? 0.62 : 0.46;
+            const t = (time * (speed + i * 0.025) + i * 0.19 + (x % 17) * 0.011) % 1;
+            const rise = t * (hot ? 34 : 22);
+            const sway = Math.sin(time * 2.1 + i * 1.7 + x * 0.03) * (hot ? 5 : 3);
+            const px = Math.round(x - count + i * 2 + sway);
+            const py = Math.round(y - rise);
+            const alpha = (1 - t) * (hot ? 0.44 : 0.32);
+            ctx.fillStyle = i % 3 === 0
+                ? `rgba(255, 236, 156, ${alpha.toFixed(3)})`
+                : `rgba(255, 125, 62, ${(alpha * 0.86).toFixed(3)})`;
+            ctx.fillRect(px, py, 1, 1);
+            if (hot && i % 4 === 1 && t < 0.72) ctx.fillRect(px, py + 1, 1, 1);
+        }
+        ctx.restore();
     }
 
     _drawSaltMonolith(ctx, x, y, time) {
