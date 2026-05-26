@@ -7062,10 +7062,17 @@ export class Game {
             const alpha = (1 - p) * 0.6;
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            ctx.strokeStyle = `rgba(255, 220, 130, ${alpha.toFixed(3)})`;
-            ctx.lineWidth = 1;
+            // Looksmaxx (Agent 3, R12): twin gold rings (outer soft + inner
+            // bright) instead of a single line — reads as a proper save halo.
+            ctx.strokeStyle = `rgba(255, 200, 100, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.arc(ring.x, ring.y, radius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = `rgba(255, 245, 200, ${(alpha * 0.85).toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(ring.x, ring.y, Math.max(2, radius - 2), 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
         }
