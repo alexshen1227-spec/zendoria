@@ -3377,6 +3377,49 @@ export class Game {
             this.player.justTookDamage = false;
             this.screenShake = Math.max(this.screenShake, 0.4);
             this.hpDamageFlash = 1.0;
+            // Looksmaxx (Agent 3, R12): Worm Heart fatal-negate proc
+            // celebration — the player just got SAVED from death. Big
+            // crimson-amber pulse + 12-bolt crit flash + screen flash +
+            // 'WORM HEART' toast.
+            if (this.player.wormHeartJustTriggered) {
+                this.player.wormHeartJustTriggered = false;
+                this.toast = 'WORM HEART, RESCUED';
+                this.toastTimer = 2.8;
+                this.spawnPickupPulse(this.player.cx, this.player.cy - 4, {
+                    life: 1.0,
+                    r0: 8,
+                    r1: 56,
+                    color: 'rgba(255, 90, 70, 0.95)',
+                    secondary: 'rgba(255, 230, 130, 0.7)',
+                    thickness: 2.8,
+                });
+                this._spawnCritFlash(this.player.cx, this.player.cy, {
+                    life: 0.6,
+                    color: '#ff5050',
+                    scale: 3.2,
+                    bolts: 12,
+                });
+                this._spawnParticles(this.player.cx, this.player.cy, {
+                    count: 32,
+                    spread: Math.PI * 2,
+                    minSpeed: 50,
+                    maxSpeed: 160,
+                    friction: 0.86,
+                    gravity: -10,
+                    life: 1.2,
+                    colors: ['#ff5050', '#ff9050', '#ffd773', '#ffffff'],
+                    size: 2,
+                    shrink: true,
+                });
+                this.applyCameraKick(0, -10, 0.6);
+                this.levelUpFlash = Math.max(this.levelUpFlash || 0, 1.2);
+                this.hitStopTimer = Math.max(this.hitStopTimer, 0.18);
+                this.screenShake = Math.max(this.screenShake, 2.0);
+                this._playBeep(180, 0.4, 'sine', 0.22);
+                this._playBeep(360, 0.6, 'triangle', 0.18);
+                this._playBeep(720, 0.5, 'sine', 0.14);
+                return; // Skip the normal damage-impact stack — wormheart wins.
+            }
             // Looksmaxx (Agent 3, R12): big red impact-flash + camera kick
             // when the player takes damage. The kick directs AWAY from the
             // damage-push vector so it reads as "I was hit from over there".
