@@ -128,6 +128,26 @@ export class Mnemoforge {
         ctx.fillRect(this.cx - 2, this.y + this.h - 7, 4, 2);
         ctx.fillStyle = `rgba(92, 47, 126, ${0.4 + this.flash * 0.4})`;
         ctx.fillRect(this.cx - 3, this.y + this.h - 6, 6, 1);
+
+        // Looksmaxx (Agent 3, R12): ambient purple motes rising from the
+        // ember core — three motes on independent phases. Additive blend.
+        // Reinforces 'this altar is alive and consuming light/memory'.
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let m = 0; m < 3; m++) {
+            const phase = (this.glowTimer * 0.5 + m * 0.34) % 1;
+            const my = this.y + this.h - 6 - phase * 16;
+            const mx = this.cx + Math.sin(this.glowTimer * 2.4 + m) * 3;
+            const moteAlpha = (1 - phase) * (0.55 + pulse * 0.20);
+            ctx.fillStyle = `rgba(255, 184, 245, ${moteAlpha})`;
+            ctx.fillRect(Math.round(mx - 0.5), Math.round(my - 0.5), 1, 1);
+            // Occasional brighter core mote.
+            if (m === 1 && Math.sin(this.glowTimer * 5) > 0.7) {
+                ctx.fillStyle = `rgba(255, 255, 240, ${moteAlpha * 0.85})`;
+                ctx.fillRect(Math.round(mx), Math.round(my), 1, 1);
+            }
+        }
+        ctx.restore();
     }
 
     _drawGlyph(ctx, x, y, bits, pulse) {
