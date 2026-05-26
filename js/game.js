@@ -4042,6 +4042,34 @@ export class Game {
             colors: [shrine.color, '#ffffff', '#fff7c8'],
             size: 2,
         });
+        // Looksmaxx (Agent 3, R12): shrine activation now also fires a
+        // pickup pulse on the shrine + on the player (the buff lands on
+        // them) and a small crit-flash. The shrine.draw() already plays
+        // a brighter activation flash via activateFlash.
+        this.spawnPickupPulse(shrine.cx, shrine.cy - 4, {
+            life: 0.5,
+            r0: 4,
+            r1: 30,
+            color: shrine.color || 'rgba(255, 255, 200, 0.9)',
+            secondary: 'rgba(255, 255, 255, 0.6)',
+            thickness: 1.7,
+        });
+        if (this.player) {
+            this.spawnPickupPulse(this.player.cx, this.player.cy - 4, {
+                life: 0.5,
+                r0: 5,
+                r1: 24,
+                color: 'rgba(255, 247, 200, 0.85)',
+                secondary: shrine.color || 'rgba(255, 255, 200, 0.55)',
+                thickness: 1.5,
+            });
+            this._spawnCritFlash(this.player.cx, this.player.cy - 6, {
+                life: 0.3,
+                color: shrine.color || '#fff4c0',
+                scale: 1.4,
+                bolts: 5,
+            });
+        }
     }
 
     _getNearbyAetherFont() {
