@@ -4804,6 +4804,17 @@ export class Game {
                 colors: ['#ffe9a8', '#ffcb6a'],
                 size: 1,
             });
+            // Looksmaxx (Agent 3, R12): each shard surfacing gets a small
+            // amber pulse so multiple shards spawning reads as a coil
+            // erupting at multiple points, not a single dust puff.
+            this.spawnPickupPulse(sx, sy, {
+                life: 0.4,
+                r0: 3,
+                r1: 14,
+                color: 'rgba(255, 220, 130, 0.8)',
+                secondary: 'rgba(255, 247, 200, 0.5)',
+                thickness: 1.3,
+            });
             placed++;
         }
         return placed;
