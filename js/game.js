@@ -7023,6 +7023,44 @@ export class Game {
         if (tier >= 3 && this.player.health < this.player.maxHealth) {
             this.player.health = Math.min(this.player.maxHealth, this.player.health + 1);
         }
+
+        // Looksmaxx (Agent 3, R12): tier-up sparkle around the player +
+        // crit flash + pickup pulse, scaled by tier. T3 (LEGEND!) gets a
+        // mini level-up feel; T2 (GREAT!) a punchier burst; T1 (GOOD!) a
+        // smaller pop than the existing toast already provides.
+        const tierColors = [
+            null,
+            ['#ffe78a', '#fff6d3', '#ffffff'],
+            ['#ff9e5a', '#ffd27b', '#ffffff'],
+            ['#ff6ec7', '#ff9ee5', '#ffffff'],
+        ];
+        const colors = tierColors[Math.min(tier, 3)] || tierColors[1];
+        this._spawnParticles(this.player.cx, this.player.cy - 6, {
+            count: 12 + tier * 8,
+            spread: Math.PI * 2,
+            minSpeed: 40 + tier * 20,
+            maxSpeed: 100 + tier * 40,
+            friction: 0.86,
+            gravity: -10,
+            life: 0.8 + tier * 0.15,
+            colors,
+            size: 2,
+            shrink: true,
+        });
+        this._spawnCritFlash(this.player.cx, this.player.cy - 6, {
+            life: 0.25 + tier * 0.08,
+            color: colors[0],
+            scale: 1.2 + tier * 0.45,
+            bolts: 4 + tier * 2,
+        });
+        this.spawnPickupPulse(this.player.cx, this.player.cy - 6, {
+            life: 0.4 + tier * 0.15,
+            r0: 6,
+            r1: 22 + tier * 10,
+            color: `rgba(255, 240, 200, ${0.7 + tier * 0.1})`,
+            secondary: `rgba(255, 255, 255, ${0.5 + tier * 0.1})`,
+            thickness: 1.6 + tier * 0.4,
+        });
     }
 
     _awardXp(amount, worldX, worldY) {
@@ -8892,11 +8930,42 @@ export class Game {
         const f = Math.max(0, Math.min(1, fill));
         const ready = f >= 1;
         const font = this.assets.pixelFont;
+
+        // Looksmaxx (Agent 3, R12): track the just-finished moment so we can
+        // play a brief "READY!" flash without modifying state outside this
+        // call. Keyed by label so ATK and DSH track independently.
+        if (!this._pipReadyFlash) this._pipReadyFlash = {};
+        const prevReady = this._pipReadyFlashPrev?.[label];
+        if (!this._pipReadyFlashPrev) this._pipReadyFlashPrev = {};
+        if (ready && !prevReady) {
+            this._pipReadyFlash[label] = 0.55;
+        }
+        this._pipReadyFlashPrev[label] = ready;
+        if (this._pipReadyFlash[label] > 0) {
+            this._pipReadyFlash[label] = Math.max(0, this._pipReadyFlash[label] - (this.dtLastFrame || 0.016) * 2.5);
+        }
+        const flash = this._pipReadyFlash[label] || 0;
+
         font.draw(ctx, label, x, y - 7, { color: ready ? color : '#75809a' });
         ctx.fillStyle = '#0c0f17';
         ctx.fillRect(x, y, w, h);
         ctx.fillStyle = ready ? color : '#3a3142';
         ctx.fillRect(x + 1, y + 1, Math.max(0, (w - 2) * f), h - 2);
+
+        // Ready-flash: brief expanding outline + bright wash when freshly ready.
+        if (flash > 0) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const ringPad = (1 - flash) * 4;
+            ctx.strokeStyle = `rgba(255, 255, 255, ${flash * 0.9})`;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x - ringPad - 0.5, y - ringPad - 0.5, w + ringPad * 2 + 1, h + ringPad * 2 + 1);
+            // Inner bright fill.
+            ctx.fillStyle = `rgba(255, 255, 255, ${flash * 0.45})`;
+            ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+            ctx.restore();
+        }
+
         if (ready) {
             const pulse = 0.4 + 0.6 * (Math.sin(this.gameTime * 7) * 0.5 + 0.5);
             ctx.strokeStyle = color;
