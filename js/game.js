@@ -5783,6 +5783,54 @@ export class Game {
     // moving. Cadence keyed to a 220ms timer so it doesn't drown the
     // particle pool. Skipped on water tiles, while riding the boat, and
     // while dashing (the dash already has its own trail FX).
+    // Looksmaxx (Agent 3, R12): boat wake — foam particles behind the
+    // boat when the player is rowing. Skips emission when stationary
+    // (no _player.moving) to avoid a permanent foam ring at the dock.
+    _emitBoatWake(dt) {
+        if (!this.player || !this.player.moving || !this.boat) {
+            this._boatWakeTimer = 0;
+            return;
+        }
+        this._boatWakeTimer = (this._boatWakeTimer || 0) - dt;
+        if (this._boatWakeTimer > 0) return;
+        this._boatWakeTimer = 0.10; // ~10 puffs/sec while moving
+
+        const cx = this.boat.x + (this.boat.w ? this.boat.w / 2 : 12);
+        const cy = this.boat.y + (this.boat.h ? this.boat.h - 2 : 12);
+        // Two foam puffs spread outward from boat aft.
+        for (let s = -1; s <= 1; s += 2) {
+            this._spawnParticles(cx + s * 6, cy + 2, {
+                count: 1,
+                angle: Math.PI / 2 + s * 0.35,
+                spread: Math.PI * 0.25,
+                minSpeed: 8,
+                maxSpeed: 18,
+                friction: 0.92,
+                gravity: 0,
+                life: 0.85,
+                colors: ['rgba(220, 240, 255, 0.85)', 'rgba(180, 220, 240, 0.6)', 'rgba(255, 255, 255, 0.55)'],
+                size: 2,
+                shrink: true,
+            });
+        }
+        // Occasional bigger foam crest behind the boat.
+        if (Math.random() < 0.4) {
+            this._spawnParticles(cx, cy + 4, {
+                count: 2,
+                angle: Math.PI / 2,
+                spread: Math.PI * 0.45,
+                minSpeed: 4,
+                maxSpeed: 12,
+                friction: 0.95,
+                gravity: 0,
+                life: 1.1,
+                colors: ['rgba(240, 250, 255, 0.55)', 'rgba(200, 230, 250, 0.4)'],
+                size: 3,
+                shrink: true,
+            });
+        }
+    }
+
     _emitFootstepDust(dt) {
         if (!this.player || !this.player.moving) {
             this._footstepDustTimer = 0;
