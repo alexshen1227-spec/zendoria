@@ -3137,6 +3137,7 @@ export class World {
             if (this.landmarks?.tideGate) this._drawPortalAura(ctx, this.landmarks.tideGate.x, this.landmarks.tideGate.y, time + 1.6, '127, 229, 255');
         } else if (this.realmId === 'submerged') {
             this._drawSubmergedLightColumns(ctx, time);
+            this._drawSubmergedDrift(ctx, time);
         }
     }
 
@@ -3256,6 +3257,42 @@ export class World {
             ctx.fillStyle = g;
             ctx.fillRect(Math.round(beam.x - beam.w / 2), beam.y, beam.w, beam.h);
         }
+        ctx.restore();
+    }
+
+    _drawSubmergedDrift(ctx, time) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (let i = 0; i < 5; i++) {
+            const y = (10 + i * 11) * TILE + 3 + Math.sin(time * 0.55 + i) * 4;
+            const x = (5 + (i * 7) % 24) * TILE + Math.sin(time * 0.38 + i * 1.7) * 14;
+            const w = 36 + (i % 3) * 14;
+            const a = 0.025 + (Math.sin(time * 0.9 + i * 1.3) * 0.5 + 0.5) * 0.025;
+            const g = ctx.createLinearGradient(x, y, x + w, y);
+            g.addColorStop(0, 'rgba(127, 229, 255, 0)');
+            g.addColorStop(0.45, `rgba(127, 229, 255, ${a.toFixed(3)})`);
+            g.addColorStop(1, 'rgba(127, 229, 255, 0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), 2);
+        }
+
+        for (let i = 0; i < 24; i++) {
+            const seed = (i * 37) % 101;
+            const baseX = 4 * TILE + ((seed * 53) % (30 * TILE));
+            const baseY = 7 * TILE + ((seed * 29) % (55 * TILE));
+            const drift = (time * (3.2 + (i % 5) * 0.45) + seed) % 28;
+            const x = Math.round(baseX + Math.sin(time * 0.7 + i) * 5);
+            const y = Math.round(baseY - drift);
+            const pulse = Math.sin(time * 1.9 + seed * 0.17) * 0.5 + 0.5;
+            const alpha = 0.10 + pulse * 0.16;
+            ctx.fillStyle = i % 4 === 0
+                ? `rgba(220, 250, 255, ${alpha.toFixed(3)})`
+                : `rgba(127, 229, 255, ${(alpha * 0.72).toFixed(3)})`;
+            ctx.fillRect(x, y, 1, 1);
+            if (i % 7 === 0) ctx.fillRect(x + 1, y, 1, 1);
+        }
+
         ctx.restore();
     }
 
