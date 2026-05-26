@@ -5778,6 +5778,14 @@ export class Game {
                         Math.sin(kickDir) * killKick,
                         enemy.config.isBoss ? 0.45 : 0.22,
                     );
+                    // Looksmaxx (Agent 3, R12): boss freeze-frame — bumps
+                    // hit-stop to ~20 frames (333ms) on boss kills + a
+                    // brief white screen flash, so the moment lands like
+                    // a finishing blow rather than a regular kill.
+                    if (enemy.config.isBoss) {
+                        this.hitStopTimer = Math.max(this.hitStopTimer, 20 * (1 / 60));
+                        this.levelUpFlash = Math.max(this.levelUpFlash, 0.85);
+                    }
 
                     // Looksmaxx (Agent 2, R12): kill flash — bigger, slower
                     // jagged starburst on every slain mob. Color picked to
@@ -9325,6 +9333,22 @@ export class Game {
         }
         ctx.fillStyle = hpColor;
         ctx.fillRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * hpPct), 3);
+        // Looksmaxx (Agent 3, R12): damage flash now also draws a brief
+        // expanding red outline around the HP bar + a softer red wash
+        // above and below the bar so the hit feedback isn't lost when
+        // glance-scanning the HUD during combat.
+        if (hpFlash > 0) {
+            const t = hpFlash; // 1 -> 0
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(255, 80, 80, ${0.8 * t})`;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(barX - 1, barY - 1, barW + 2, 7);
+            ctx.fillStyle = `rgba(255, 80, 80, ${0.35 * t})`;
+            ctx.fillRect(barX - 2, barY - 2, barW + 4, 1);
+            ctx.fillRect(barX - 2, barY + 6, barW + 4, 1);
+            ctx.restore();
+        }
         font.draw(ctx, 'HP', 93, 29, { color: '#fff6d3' });
 
         // Mana bar — only when Aether Staff is unlocked, drawn directly below HP.
