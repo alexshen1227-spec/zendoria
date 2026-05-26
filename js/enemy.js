@@ -1596,11 +1596,36 @@ export class ShroudWispEnemy extends Enemy {
         if (this.flareTimer > 0) {
             const progress = 1 - this.flareTimer / this.flareTotal;
             const radius = 10 + progress * 10;
-            ctx.strokeStyle = `rgba(169, 240, 255, ${0.32 + progress * 0.3})`;
-            ctx.lineWidth = 1;
+            // Looksmaxx (Agent 3, R12): flare now has 3 rings + a glowing
+            // wedge in the flare direction so the dash telegraph reads
+            // clearly. Plus a small trail behind the wisp as it commits.
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            // Outer halo + main ring + inner bright ring.
+            ctx.strokeStyle = `rgba(127, 200, 240, ${0.20 + progress * 0.18})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.cy, radius + 2, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = `rgba(169, 240, 255, ${0.42 + progress * 0.40})`;
+            ctx.lineWidth = 1.2;
             ctx.beginPath();
             ctx.arc(this.cx, this.cy, radius, 0, Math.PI * 2);
             ctx.stroke();
+            ctx.strokeStyle = `rgba(220, 250, 255, ${(progress) * 0.7})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.cy, Math.max(2, radius - 3), 0, Math.PI * 2);
+            ctx.stroke();
+            // Directional wedge — a short cyan crescent in the flare's
+            // forward direction (where the dash will travel).
+            const flareAng = Math.atan2(this.flareDir.y || 1, this.flareDir.x || 0);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${progress * 0.85})`;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.cy, radius + 6, flareAng - 0.5, flareAng + 0.5);
+            ctx.stroke();
+            ctx.restore();
         }
     }
 
