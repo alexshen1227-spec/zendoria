@@ -2938,6 +2938,32 @@ export class Game {
             this.toastTimer = 1.4;
             this._playBeep(640, 0.05, 'triangle', 0.10);
             this.weaponIconPulse = 1.0;
+            // Looksmaxx (Agent 3, R12): weapon swap also pulses the player
+            // with a quick mint ring + 8-particle spark spray. Reads as
+            // 'the weapon switches in your hand', plus a small audio chirp.
+            if (this.player) {
+                this.spawnPickupPulse(this.player.cx, this.player.cy - 4, {
+                    life: 0.3,
+                    r0: 4,
+                    r1: 16,
+                    color: 'rgba(180, 240, 255, 0.85)',
+                    secondary: 'rgba(255, 255, 220, 0.55)',
+                    thickness: 1.4,
+                });
+                this._spawnParticles(this.player.cx, this.player.cy - 4, {
+                    count: 8,
+                    spread: Math.PI * 2,
+                    minSpeed: 30,
+                    maxSpeed: 60,
+                    friction: 0.88,
+                    gravity: -10,
+                    life: 0.4,
+                    colors: ['#a4ddff', '#dffaff', '#ffffff'],
+                    size: 1,
+                    shrink: true,
+                });
+            }
+            this._playBeep(960, 0.06, 'sine', 0.08);
         }
         const denied = this.player.consumeAttackDenied();
         if (denied === 'mana') {
