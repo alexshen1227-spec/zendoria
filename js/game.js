@@ -9302,15 +9302,42 @@ export class Game {
         const weaponIcon = (this.assets.weaponIcons && this.assets.weaponIcons[weapon.id]) || this.assets.swordIcon;
         if (weaponIcon) {
             const pulse = this.weaponIconPulse || 0;
-            const scale = 1.0 + pulse * 0.35;
+            // Looksmaxx (Agent 3, R12): bigger pop curve + 4-bolt starburst
+            // behind the icon at peak pulse. Reads as 'weapon energized'
+            // for the first ~0.25s after swap.
+            const scale = 1.0 + pulse * 0.55;
             ctx.save();
             ctx.translate(90 + 8, 10 + 8);
+            // Starburst behind the icon — only at high pulse.
+            if (pulse > 0.4) {
+                const burstAlpha = (pulse - 0.4) * 1.6;
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.strokeStyle = `rgba(255, 240, 200, ${burstAlpha})`;
+                ctx.lineWidth = 1;
+                for (let b = 0; b < 4; b++) {
+                    const ang = (b / 4) * Math.PI * 2 + Math.PI / 4;
+                    const r0 = 6;
+                    const r1 = 13;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+                    ctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
             ctx.scale(scale, scale);
             if (pulse > 0) {
-                ctx.fillStyle = `rgba(141, 255, 226, ${0.35 * pulse})`;
+                // Stronger halo + outline ring at peak.
+                ctx.fillStyle = `rgba(141, 255, 226, ${0.45 * pulse})`;
+                ctx.beginPath();
+                ctx.arc(0, 0, 11, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = `rgba(255, 255, 255, ${0.7 * pulse})`;
+                ctx.lineWidth = 1;
                 ctx.beginPath();
                 ctx.arc(0, 0, 9, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.stroke();
             }
             ctx.drawImage(weaponIcon, -8, -8, 16, 16);
             ctx.restore();
