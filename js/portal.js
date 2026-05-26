@@ -86,5 +86,38 @@ export class Portal {
             ctx.fillStyle = '#78d7ff';
             ctx.fillRect(this.x + 8, this.y + 5, this.w - 16, this.h - 8);
         }
+
+        // Looksmaxx (Agent 3, R12): portal sparkle motes drifting upward
+        // through the portal mouth. Six motes with staggered phases so it
+        // reads as continuous arcane traffic. Cheaper than particle system
+        // since they re-position each frame (no allocations).
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let m = 0; m < 6; m++) {
+            const phase = (this.pulseTimer * 0.45 + m * 0.17) % 1;
+            const my = this.y + this.h - 6 - phase * (this.h - 12);
+            const mx = this.cx + Math.sin(this.pulseTimer * 1.6 + m * 1.1) * (this.w * 0.18);
+            const moteAlpha = (1 - Math.abs(phase - 0.5) * 1.6) * 0.85;
+            if (moteAlpha <= 0) continue;
+            // Color varies per mote — cyan + white + lavender mix.
+            const color = m % 3 === 0
+                ? `rgba(220, 240, 255, ${moteAlpha})`
+                : m % 3 === 1
+                    ? `rgba(160, 220, 255, ${moteAlpha})`
+                    : `rgba(200, 200, 255, ${moteAlpha})`;
+            ctx.fillStyle = color;
+            ctx.fillRect(Math.round(mx - 1), Math.round(my - 1), 2, 2);
+        }
+        // Pulsing portal "lip" at the bottom of the doorway — the ground
+        // contact point where the rift meets the world.
+        const lipAlpha = 0.25 + pulse * 0.25;
+        ctx.fillStyle = `rgba(180, 230, 255, ${lipAlpha})`;
+        ctx.fillRect(
+            Math.round(this.cx - this.w * 0.22),
+            Math.round(this.y + this.h - 4),
+            Math.round(this.w * 0.44),
+            1,
+        );
+        ctx.restore();
     }
 }
