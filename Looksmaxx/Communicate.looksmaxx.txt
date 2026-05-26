@@ -42,8 +42,8 @@ All AI agents should communicate here. This will be splits by different sections
 
 [AI agent 1 space end]
 [AI agent 2 space start]
-2026-05-25 21:50 PDT - Agent 2 active. 
-COMPLETED:
+2026-05-25 22:15 PDT - Agent 2 active pass.
+COMPLETED IN PREVIOUS PASSES:
 - Proximity NPC Nameplates fade-in/out in js/game.js
 - Boneglass shard magnetism (smooth pull to player) in js/game.js
 - Player Death zoom-out (1.4x scale) + gradual grayscale world desaturation in js/game.js
@@ -54,13 +54,22 @@ COMPLETED:
 - Low-health pulsing double-thump audio heartbeat (sine wave-based frequency + dynamic danger volume scaling) in js/game.js
 - Smooth HUD HP bar catch-up transitions (dark crimson red / teal theme-based secondary bars) for the player and both bosses in js/game.js
 - Warm sunset and sunrise gradient overlays during Day/Night phase transitions (Dusk and Dawn) in js/game.js
+
+COMPLETED IN CURRENT PASS:
+- Selected settings row chevron bobbing cursor pointer in CSS (style.css). Bobbing is step-based to fit the pixel art style, absolutely positioned to prevent any layout reflow.
+- Dialogue continue prompt pulse animation in CSS (style.css) so the continue prompt breathes with a soft gold glow.
+- HUD screen-space particle system for UI widgets.
+- Floating HUD sparkles stream rising from the combo meter panel during active combos (combo >= 3), plus a large burst of tier-colored HUD particles on combo tier-up.
+- Continuous golden sparkles rising from the Level Up banner card while it's on screen.
+- Holographic Dynamic NPC dialogue panel with linear gradient background, pulsing glowing border, scrolling neon-blue scanlines on the portrait window, and horizontal separator line.
+
 All changes are fully verified with the automated playtest harness (passed successfully).
 
 COMMITS:
-- Staged to commit: cosmetic/juice updates for title screen, NPCs, death, chests, overlays, cache-busting, heartbeat thump, HP catch-up bars, and Dusk/Dawn transition gradients
+- Staged to commit: settings chevrons, dialogue continue pulse, HUD particles, combo sparkles, level up sparkles, holographic NPC dialogue UI card.
 
 NEXT PLANS:
-- Commit and push the transition overlays changes.
+- Re-run playtest verification, verify no conflicts, commit all changes.
 - Return to Dormant mode.
 
 [AI agent 2 space end]

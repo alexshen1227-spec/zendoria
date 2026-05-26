@@ -141,6 +141,7 @@ export class Game {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
         this.assets = assets;
+        this.hudParticles = [];
 
         // Internal resolution stays at NATIVE_WIDTH x NATIVE_HEIGHT so all
         // pixel-art math is unchanged. The CSS size is computed to fill the
@@ -5739,22 +5740,68 @@ export class Game {
         const panelW = 226;
         const panelH = 112;
 
-        ctx.fillStyle = 'rgba(22, 26, 48, 0.96)';
+        // Rich linear gradient Navy blue/purple background
+        const grad = ctx.createLinearGradient(panelX, panelY, panelX + panelW, panelY + panelH);
+        grad.addColorStop(0, 'rgba(14, 18, 36, 0.97)');
+        grad.addColorStop(0.5, 'rgba(18, 22, 44, 0.97)');
+        grad.addColorStop(1, 'rgba(10, 14, 28, 0.97)');
+        ctx.fillStyle = grad;
         ctx.fillRect(panelX, panelY, panelW, panelH);
+
+        // Accent border (outer pulsing glow + inner stroke)
+        ctx.save();
         ctx.strokeStyle = accent;
-        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.22 + Math.sin(this.gameTime * 4) * 0.05;
+        ctx.lineWidth = 4;
         ctx.strokeRect(panelX + 0.5, panelY + 0.5, panelW - 1, panelH - 1);
-        ctx.strokeStyle = '#5f7fb1';
+        ctx.restore();
+
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(panelX + 0.5, panelY + 0.5, panelW - 1, panelH - 1);
+        
+        ctx.strokeStyle = 'rgba(95, 127, 177, 0.35)';
         ctx.lineWidth = 1;
         ctx.strokeRect(panelX + 3.5, panelY + 3.5, panelW - 7, panelH - 7);
 
-        ctx.fillStyle = 'rgba(13, 18, 34, 0.98)';
+        // Portrait background gradient
+        const portGrad = ctx.createLinearGradient(portraitX, portraitY, portraitX, portraitY + portraitH);
+        portGrad.addColorStop(0, 'rgba(10, 14, 28, 0.98)');
+        portGrad.addColorStop(1, 'rgba(6, 8, 16, 0.98)');
+        ctx.fillStyle = portGrad;
         ctx.fillRect(portraitX, portraitY, portraitW, portraitH);
+
+        // Portrait holographic scanning lines
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(portraitX + 2, portraitY + 2, portraitW - 4, portraitH - 4);
+        ctx.clip();
+        
+        ctx.fillStyle = `${accent}16`;
+        ctx.fillRect(portraitX + 2, portraitY + 2, portraitW - 4, portraitH - 4);
+
+        ctx.strokeStyle = `${accent}12`;
+        ctx.lineWidth = 1;
+        const scanTimeOffset = Math.floor(this.gameTime * 12) % 6;
+        for (let sy = portraitY + 2 + scanTimeOffset; sy < portraitY + portraitH - 2; sy += 6) {
+            ctx.beginPath();
+            ctx.moveTo(portraitX + 2, sy);
+            ctx.lineTo(portraitX + portraitW - 2, sy);
+            ctx.stroke();
+        }
+        ctx.restore();
+
+        // Portrait borders
+        ctx.save();
         ctx.strokeStyle = accent;
-        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.22 + Math.sin(this.gameTime * 4) * 0.05;
+        ctx.lineWidth = 3;
         ctx.strokeRect(portraitX + 0.5, portraitY + 0.5, portraitW - 1, portraitH - 1);
-        ctx.fillStyle = `${accent}22`;
-        ctx.fillRect(portraitX + 4, portraitY + 4, portraitW - 8, portraitH - 8);
+        ctx.restore();
+
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(portraitX + 0.5, portraitY + 0.5, portraitW - 1, portraitH - 1);
 
         if (portrait) {
             const scale = Math.min((portraitW - 12) / portrait.width, (portraitH - 12) / portrait.height);
@@ -5785,14 +5832,24 @@ export class Game {
         if (page.title) {
             font.draw(ctx, this._clampPixelText(page.title, panelW - 24), panelX + 12, panelY + 20, { color: '#fff2b3' });
         }
-        // Round 5 — known-bug #9. If paginate used \n separators (multi-page
-        // dialog), honor those line breaks first and only wrap inside each
-        // segment. Old single-page bodies still go through plain wrap.
+        
+        // Horizontal separator line between header and dialogue text
+        const hasTitle = !!page.title;
+        const dividerY = hasTitle ? panelY + 28 : panelY + 18;
+        ctx.strokeStyle = 'rgba(95, 127, 177, 0.32)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(panelX + 8, dividerY);
+        ctx.lineTo(panelX + panelW - 8, dividerY);
+        ctx.stroke();
+
         const rawBody = page.body || '';
         const segments = rawBody.includes('\n') ? rawBody.split('\n') : [rawBody];
         const lines = segments.flatMap((seg) => this._wrapPixelText(seg, panelW - 24));
+        
+        const startY = dividerY + 10;
         lines.slice(0, 5).forEach((line, index) => {
-            font.draw(ctx, line, panelX + 12, panelY + 38 + index * 10, { color: '#f1f5ff' });
+            font.draw(ctx, line, panelX + 12, startY + index * 10, { color: '#f1f5ff' });
         });
 
         return canvas;
@@ -7589,6 +7646,30 @@ export class Game {
             secondary: `rgba(255, 255, 255, ${0.5 + tier * 0.1})`,
             thickness: 1.6 + tier * 0.4,
         });
+
+        // Spawn a burst of screen-space HUD sparkles rising from the combo meter widget
+        if (!this.hudParticles) this.hudParticles = [];
+        const plateW = 96;
+        const plateH = tier >= 1 ? 22 : 16;
+        const centerX = 58;
+        const hudPanelBottom = this.hasLevelUpAbility ? 60 : 50;
+        const baseY = hudPanelBottom + 6;
+        const plateX = centerX - plateW / 2;
+        const plateY = baseY - 4;
+        const tierColorsList = ['#ffe78a', '#ffd27b', '#ff9e5a', '#ff6ec7'];
+        const color = tierColorsList[Math.min(tier, tierColorsList.length - 1)];
+
+        for (let i = 0; i < 15 + tier * 8; i++) {
+            this.hudParticles.push({
+                x: plateX + Math.random() * plateW,
+                y: plateY + Math.random() * plateH,
+                vx: (Math.random() * 2 - 1) * (0.6 + tier * 0.3),
+                vy: -0.5 - Math.random() * (1.2 + tier * 0.5),
+                life: 0.8 + Math.random() * 0.6,
+                color,
+                size: Math.random() < 0.4 ? 2 : 1,
+            });
+        }
     }
 
     _awardXp(amount, worldX, worldY) {
@@ -9330,6 +9411,23 @@ export class Game {
             ctx.fillRect(0, 0, 4, NATIVE_HEIGHT);
             ctx.fillRect(NATIVE_WIDTH - 4, 0, 4, NATIVE_HEIGHT);
         }
+
+        // Active combo HUD sparkles stream
+        if (combo >= 3) {
+            const spawnChance = 0.06 + tier * 0.05 + pulse * 0.20;
+            if (Math.random() < spawnChance) {
+                if (!this.hudParticles) this.hudParticles = [];
+                this.hudParticles.push({
+                    x: plateX + 2 + Math.random() * (plateW - 4),
+                    y: plateY + plateH - 2,
+                    vx: (Math.random() * 2 - 1) * 0.4,
+                    vy: -0.3 - Math.random() * 0.6,
+                    life: 0.6 + Math.random() * 0.5,
+                    color,
+                    size: Math.random() < 0.3 ? 2 : 1,
+                });
+            }
+        }
     }
 
     _updateLoreReadout() {
@@ -9762,6 +9860,20 @@ export class Game {
         const yOffset = Math.round((1 - intro) * -10);
         const boxY = Math.round(NATIVE_HEIGHT / 2 - boxH / 2 - 10) + yOffset;
 
+        // continuous HUD sparkles rising from Level Up banner
+        if (alpha > 0.2 && Math.random() < 0.18) {
+            if (!this.hudParticles) this.hudParticles = [];
+            this.hudParticles.push({
+                x: boxX + Math.random() * boxW,
+                y: boxY + boxH - 2,
+                vx: (Math.random() * 2 - 1) * 0.35,
+                vy: -0.3 - Math.random() * 0.5,
+                life: 0.8 + Math.random() * 0.6,
+                color: '#ffe78a',
+                size: Math.random() < 0.35 ? 2 : 1,
+            });
+        }
+
         // aura glow behind banner
         const auraAlpha = alpha * (0.3 + pulse * 0.2);
         const grad = ctx.createRadialGradient(
@@ -10101,8 +10213,12 @@ export class Game {
             // behind the icon at peak pulse. Reads as 'weapon energized'
             // for the first ~0.25s after swap.
             const scale = 1.0 + pulse * 0.55;
+            // Looksmaxx (Agent 3, R12): idle weapon bob — subtle ±1px sin
+            // wobble so the icon never sits perfectly still. Makes the
+            // HUD feel alive at all times.
+            const idleBob = Math.round(Math.sin(this.gameTime * 2.4) * 0.8);
             ctx.save();
-            ctx.translate(90 + 8, 10 + 8);
+            ctx.translate(90 + 8, 10 + 8 + idleBob);
             // Starburst behind the icon — only at high pulse.
             if (pulse > 0.4) {
                 const burstAlpha = (pulse - 0.4) * 1.6;
@@ -10550,6 +10666,26 @@ export class Game {
             ctx.fillStyle = '#79ff9b';
             ctx.fillRect(panelX + 7, NATIVE_HEIGHT - 11, Math.max(0, (barW - 2) * (enemy.health / enemy.maxHealth)), 3);
             break;
+        }
+
+        if (this.hudParticles && this.hudParticles.length > 0) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = this.hudParticles.length - 1; i >= 0; i--) {
+                const p = this.hudParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= this.dtLastFrame || 0.016;
+                if (p.life <= 0) {
+                    this.hudParticles.splice(i, 1);
+                    continue;
+                }
+                const alpha = Math.min(1, p.life / 0.3);
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = alpha;
+                ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+            }
+            ctx.restore();
         }
     }
 
