@@ -6659,16 +6659,34 @@ export class Game {
                     if (landed) {
                         this._spawnDamageNumber(this.player.cx, this.player.y - 2, p.damage, { variant: 'player' });
                     }
+                    // Looksmaxx (Agent 3, R12): per-kind impact colors so the
+                    // arrow's identity shows in the burst, plus a small
+                    // crit-flash with matching tint at the player.
+                    let impactColors = ['#ffd773', '#a16030', '#ffffff'];
+                    let impactFlash = '#ffcb6b';
+                    if (p.kind === 'inkBolt' || p.kind === 'aetherBolt') {
+                        impactColors = ['#a57cff', '#caa7ff', '#dffaff', '#ffffff'];
+                        impactFlash = '#caa7ff';
+                    } else if (p.kind === 'sundustStone') {
+                        impactColors = ['#ff9d5c', '#ffa24e', '#c44b1a', '#ffffff'];
+                        impactFlash = '#ffb066';
+                    }
                     this._spawnParticles(p.x, p.y, {
-                        count: 6,
+                        count: 8,
                         spread: Math.PI * 2,
                         minSpeed: 30,
                         maxSpeed: 90,
                         friction: 0.86,
                         gravity: 50,
                         life: 0.32,
-                        colors: ['#ffd773', '#a16030', '#ffffff'],
+                        colors: impactColors,
                         size: 1,
+                    });
+                    this._spawnCritFlash(p.x, p.y, {
+                        life: 0.18,
+                        color: impactFlash,
+                        scale: 0.9,
+                        bolts: 3,
                     });
                     this.screenShake = Math.max(this.screenShake, 0.4);
                     this.projectiles.splice(i, 1);
@@ -6677,6 +6695,13 @@ export class Game {
             }
             // World collision (both friendly and hostile dissipate on terrain).
             if (this.world.collides(p.x, p.y, 1, 1)) {
+                // Looksmaxx (Agent 3, R12): per-kind terrain hit colors too.
+                let terrainColors = p.friendly ? ['#a4ddff', '#ffffff'] : ['#a18060', '#ffd773'];
+                if (p.kind === 'inkBolt' || p.kind === 'aetherBolt') {
+                    terrainColors = ['#a57cff', '#caa7ff', '#ffffff'];
+                } else if (p.kind === 'sundustStone') {
+                    terrainColors = ['#ff9d5c', '#c44b1a', '#ffffff'];
+                }
                 this._spawnParticles(p.x, p.y, {
                     count: 4,
                     spread: Math.PI * 2,
@@ -6684,7 +6709,7 @@ export class Game {
                     maxSpeed: 60,
                     friction: 0.84,
                     life: 0.25,
-                    colors: p.friendly ? ['#a4ddff', '#ffffff'] : ['#a18060', '#ffd773'],
+                    colors: terrainColors,
                     size: 1,
                 });
                 this.projectiles.splice(i, 1);
