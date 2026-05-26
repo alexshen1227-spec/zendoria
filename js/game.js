@@ -8095,6 +8095,137 @@ export class Game {
         return null;
     }
 
+    // Looksmaxx (Agent 3, R12): resolve the current objective's target
+    // world position so a quest beacon arrow can point at it. Returns
+    // { x, y } or null when there's no clear pointable target.
+    _currentObjectiveTarget() {
+        if (!this.hasTalkedToElara && this.elara) {
+            return { x: this.elara.x + this.elara.w / 2, y: this.elara.y + this.elara.h / 2 };
+        }
+        if (this.bossDefeated?.sandworm && !this.hasBoat) {
+            if (this.boatman) {
+                return { x: this.boatman.x + this.boatman.w / 2, y: this.boatman.y + this.boatman.h / 2 };
+            }
+        }
+        if (this.currentRealmId !== 'frontier'
+            && (!this.hasReachedCanyons || !this.hasReachedSaltFlats || !this.hasReachedTropics || !this.hasLevelUpAbility)) {
+            // Point at the Amberwake gate portal (the first portal in driftmere).
+            const portal = (this.portals || []).find((p) => p.targetRealmId === 'frontier');
+            if (portal) return { x: portal.cx, y: portal.cy };
+        }
+        if (this.bossState === 'fighting' && this.sandwormBoss) {
+            return { x: this.sandwormBoss.cx, y: this.sandwormBoss.cy };
+        }
+        if (!this.hasLevelUpAbility && this.treasureChest) {
+            return { x: this.treasureChest.cx, y: this.treasureChest.cy };
+        }
+        if (this.pillars && this.pillars.length > 0 && !this._allPillarsDestroyed()) {
+            // Point at the nearest non-destroyed pillar.
+            const alive = this.pillars.filter((p) => !p.destroyed);
+            if (alive.length && this.player) {
+                let best = alive[0];
+                let bestD = Infinity;
+                for (const p of alive) {
+                    const d = Math.hypot(p.cx - this.player.cx, p.cy - this.player.cy);
+                    if (d < bestD) { bestD = d; best = p; }
+                }
+                return { x: best.cx, y: best.cy };
+            }
+        }
+        return null;
+    }
+
+    _drawObjectiveArrow(ctx) {
+        if (!this.player) return;
+        const t = this._currentObjectiveTarget();
+        if (!t) return;
+        // Camera-relative position. If target is on-screen, draw a small
+        // floating chevron above it. If off-screen, draw an edge chevron
+        // pointing at it from the nearest screen edge.
+        const cam = this.camera;
+        if (!cam) return;
+        const screenX = t.x - cam.x;
+        const screenY = t.y - cam.y;
+        const onScreen = screenX > 6 && screenX < NATIVE_WIDTH - 6
+                      && screenY > 24 && screenY < NATIVE_HEIGHT - 16;
+        const pulse = Math.sin(this.gameTime * 5) * 0.5 + 0.5;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        if (onScreen) {
+            // On-screen floating chevron — a downward-pointing triangle
+            // 14px above the target, bobbing on a sin.
+            const bob = Math.sin(this.gameTime * 3) * 1.5;
+            const cx = Math.round(screenX);
+            const cy = Math.round(screenY - 18 + bob);
+            const alpha = 0.7 + pulse * 0.3;
+            // Halo behind.
+            ctx.fillStyle = `rgba(255, 220, 130, ${0.15 + pulse * 0.10})`;
+            ctx.beginPath();
+            ctx.arc(cx, cy + 2, 6, 0, Math.PI * 2);
+            ctx.fill();
+            // Triangle pointing down.
+            ctx.fillStyle = `rgba(255, 237, 170, ${alpha})`;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy + 3);
+            ctx.lineTo(cx - 4, cy - 2);
+            ctx.lineTo(cx + 4, cy - 2);
+            ctx.closePath();
+            ctx.fill();
+            // Inner white core.
+            ctx.fillStyle = `rgba(255, 255, 230, ${alpha * 0.75})`;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy + 1);
+            ctx.lineTo(cx - 2, cy - 1);
+            ctx.lineTo(cx + 2, cy - 1);
+            ctx.closePath();
+            ctx.fill();
+        } else {
+            // Off-screen — clamp to the screen edge with chevron pointing
+            // outward (the direction the player needs to go).
+            const cx = NATIVE_WIDTH / 2;
+            const cy = NATIVE_HEIGHT / 2;
+            const dx = screenX - cx;
+            const dy = screenY - cy;
+            const angle = Math.atan2(dy, dx);
+            const margin = 14;
+            // Find ray-rectangle intersection point on edge.
+            const halfW = NATIVE_WIDTH / 2 - margin;
+            const halfH = NATIVE_HEIGHT / 2 - margin - 24; // HUD margin top
+            const scale = Math.min(halfW / Math.max(0.001, Math.abs(dx)), halfH / Math.max(0.001, Math.abs(dy)));
+            const edgeX = Math.round(cx + dx * scale);
+            const edgeY = Math.round(cy + dy * scale);
+            // Backing halo.
+            const haloAlpha = 0.18 + pulse * 0.10;
+            ctx.fillStyle = `rgba(255, 220, 130, ${haloAlpha})`;
+            ctx.beginPath();
+            ctx.arc(edgeX, edgeY, 8, 0, Math.PI * 2);
+            ctx.fill();
+            // Chevron arrow.
+            ctx.save();
+            ctx.translate(edgeX, edgeY);
+            ctx.rotate(angle);
+            const arrowAlpha = 0.85 + pulse * 0.15;
+            ctx.fillStyle = `rgba(255, 237, 170, ${arrowAlpha})`;
+            ctx.beginPath();
+            ctx.moveTo(5, 0);
+            ctx.lineTo(-3, -4);
+            ctx.lineTo(-1, 0);
+            ctx.lineTo(-3, 4);
+            ctx.closePath();
+            ctx.fill();
+            // Inner white tip.
+            ctx.fillStyle = `rgba(255, 255, 230, ${arrowAlpha * 0.7})`;
+            ctx.beginPath();
+            ctx.moveTo(4, 0);
+            ctx.lineTo(0, -2);
+            ctx.lineTo(0, 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+        ctx.restore();
+    }
+
     _currentObjectiveText() {
         if (!this.hasTalkedToElara) {
             return this.currentRealmId === 'driftmere'
@@ -10674,6 +10805,14 @@ export class Game {
         if (this.player.comboCount >= 3) this._drawComboMeter(ctx);
 
         this._drawShrineBuffs(ctx);
+        // Looksmaxx (Agent 3, R12): quest beacon arrow. Drawn during normal
+        // HUD pass — points at the current objective target whether it's
+        // on-screen (floating chevron above) or off-screen (edge arrow).
+        // Skip while dialog / reward / map / dying.
+        if (!this.dialog && !this.rewardPopup && !this.worldMapOpen && !this.deathState
+            && !(this.cinematic && this.cinematic.active)) {
+            this._drawObjectiveArrow(ctx);
+        }
         this._updateLoreReadout();
         this._drawLoreReadout(ctx);
 
