@@ -2519,6 +2519,7 @@ export class Game {
             // when the gate blocked _emitAmbientBiomeParticles.
             this._updateParticles(dt);
             this._updateCritFlashes(dt);
+            this._updatePickupPulses(dt);
             this._emitAmbientBiomeParticles(dt);
             return;
         }
@@ -2656,6 +2657,7 @@ export class Game {
             this.hitStopTimer = Math.max(0, this.hitStopTimer - dt);
             this._updateParticles(dt);
             this._updateCritFlashes(dt);
+            this._updatePickupPulses(dt);
             this.toastTimer = Math.max(0, this.toastTimer - dt);
             this.importantToastTimer = Math.max(0, this.importantToastTimer - dt);
             return;
@@ -2823,6 +2825,7 @@ export class Game {
         this._updateHudInput();
         this._updateParticles(dt);
         this._updateCritFlashes(dt);
+        this._updatePickupPulses(dt);
         this._updateDamageNumbers(dt);
 
         if (this.player && this.player.justTookDamage) {
@@ -4186,6 +4189,16 @@ export class Game {
                     colors: ['#ffe9a8', '#ffcb6a', '#fff6cc'],
                     size: 1,
                 });
+                // Looksmaxx (Agent 3, R12): pickup pulse centered on the
+                // player so every grab feels like a small "claim" event.
+                this.spawnPickupPulse(this.player.cx, this.player.cy - 4, {
+                    life: 0.36,
+                    r0: 4,
+                    r1: 18,
+                    color: 'rgba(255, 220, 130, 0.95)',
+                    secondary: 'rgba(255, 245, 200, 0.55)',
+                    thickness: 1.8,
+                });
                 this.boneglassShards.splice(i, 1);
             }
         }
@@ -4636,6 +4649,16 @@ export class Game {
             // dedicated short-lived ring buffer.
             this._tombstoneRings = this._tombstoneRings || [];
             this._tombstoneRings.push({ x: px, y: py, t: 0, life: 0.6 });
+            // Looksmaxx (Agent 3, R12): pickup pulse around the player so
+            // it reads as "you were healed", not just "the stone glowed".
+            this.spawnPickupPulse(this.player.cx, this.player.cy - 4, {
+                life: 0.55,
+                r0: 6,
+                r1: 32,
+                color: 'rgba(255, 230, 150, 0.95)',
+                secondary: 'rgba(255, 250, 220, 0.55)',
+                thickness: 2,
+            });
         }
     }
 
@@ -6636,6 +6659,57 @@ export class Game {
         }
     }
 
+    /** Looksmaxx (Agent 3, R12): trigger a brief radial pulse around (x,y).
+     *  Use for pickups, level-up moments, save flash, etc. Stored in a
+     *  small ring pool drawn additively on top of particles. */
+    spawnPickupPulse(x, y, opts = {}) {
+        if (!this._pickupPulses) this._pickupPulses = [];
+        this._pickupPulses.push({
+            x, y,
+            life: opts.life != null ? opts.life : 0.45,
+            maxLife: opts.life != null ? opts.life : 0.45,
+            r0: opts.r0 != null ? opts.r0 : 4,
+            r1: opts.r1 != null ? opts.r1 : 28,
+            color: opts.color || '#fff4c0',
+            secondary: opts.secondary || null,
+            thickness: opts.thickness != null ? opts.thickness : 1.6,
+        });
+    }
+
+    _updatePickupPulses(dt) {
+        if (!this._pickupPulses || this._pickupPulses.length === 0) return;
+        for (let i = this._pickupPulses.length - 1; i >= 0; i--) {
+            const p = this._pickupPulses[i];
+            p.life -= dt;
+            if (p.life <= 0) this._pickupPulses.splice(i, 1);
+        }
+    }
+
+    _drawPickupPulses(ctx) {
+        if (!this._pickupPulses || this._pickupPulses.length === 0) return;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const p of this._pickupPulses) {
+            const t = p.life / p.maxLife;
+            const exp = 1 - t;
+            const r = p.r0 + (p.r1 - p.r0) * exp;
+            const alpha = t * 0.85;
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = Math.max(0.8, p.thickness * t);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+            ctx.stroke();
+            if (p.secondary && t > 0.4) {
+                ctx.strokeStyle = p.secondary;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, Math.max(2, r - 4), 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
+    }
+
     /** Looksmaxx (Agent 2, R12): spawn a jagged 4-bolt starburst at (x,y).
      *  Used by crits for a visceral "lightning crack" read on top of the
      *  existing spark particles. opts: { life, color, scale, bolts }. */
@@ -7043,6 +7117,7 @@ export class Game {
         this._drawSwingFx(ctx);
         this._drawParticles(ctx);
         this._drawCritFlashes(ctx);
+        this._drawPickupPulses(ctx);
         this._drawLevelUpRings(ctx);
         this._drawXpPopups(ctx);
         this._drawDamageNumbers(ctx);
@@ -9628,6 +9703,7 @@ export class Game {
         this.camera.update(dt);
         this._updateParticles(dt);
         this._updateCritFlashes(dt);
+        this._updatePickupPulses(dt);
 
         // Emit ambient biome particles during ending credits
         if (this.currentRealmId === 'submerged') {
