@@ -9264,6 +9264,38 @@ export class Game {
                         ctx.stroke();
                         ctx.restore();
                     }
+                    // Looksmaxx (Agent 3, R12): AMBER ECHO killHaste halo —
+                    // warm orange ellipse + occasional spark when the
+                    // 1.25x speed buff is ticking after a recent kill.
+                    if (this.player.killHasteTimer > 0) {
+                        const t = Math.min(1, this.player.killHasteTimer / 2.5);
+                        const pulse = Math.sin(this.gameTime * 8) * 0.5 + 0.5;
+                        ctx.save();
+                        ctx.globalCompositeOperation = 'lighter';
+                        ctx.strokeStyle = `rgba(255, 200, 130, ${t * (0.4 + pulse * 0.3)})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.ellipse(this.player.cx, this.player.y + this.player.h - 2,
+                            10, 10 * 0.32, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                        // Tiny amber sparks behind the player.
+                        if (Math.random() < 0.4 * t) {
+                            this._spawnParticles(this.player.cx, this.player.cy + 4, {
+                                count: 1,
+                                angle: Math.random() * Math.PI * 2,
+                                spread: Math.PI * 0.3,
+                                minSpeed: 8,
+                                maxSpeed: 20,
+                                friction: 0.92,
+                                gravity: -8,
+                                life: 0.35,
+                                colors: ['rgba(255, 200, 100, 0.85)', 'rgba(255, 240, 180, 0.7)'],
+                                size: 1,
+                                shrink: true,
+                            });
+                        }
+                        ctx.restore();
+                    }
                     // Looksmaxx (Agent 3, R12): SWIFT ground halo — mint
                     // green ellipse during swift buff.
                     if (this.player.buffSwiftTimer > 0) {
