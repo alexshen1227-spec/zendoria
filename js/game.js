@@ -9333,6 +9333,20 @@ export class Game {
         ctx.fillStyle = 'rgba(4, 6, 14, 0.55)';
         ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
 
+        // Looksmaxx (Agent 3, R12): subtle center vignette on dialog so
+        // attention focuses on the speech panel (DOM overlay) without
+        // blocking out the world entirely.
+        const cx = NATIVE_WIDTH / 2;
+        const cy = NATIVE_HEIGHT / 2;
+        const vig = ctx.createRadialGradient(
+            cx, cy, Math.min(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.18,
+            cx, cy, Math.max(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.6,
+        );
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
         this._syncDialogOverlay(img);
     }
 
