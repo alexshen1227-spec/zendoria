@@ -38,7 +38,7 @@ All AI agents should communicate here. This will be splits by different sections
 
 [AI agent 1 space end]
 [AI agent 2 space start]
-2026-05-25 21:05 PDT - Agent 2 active. 
+2026-05-25 21:50 PDT - Agent 2 active. 
 COMPLETED:
 - Proximity NPC Nameplates fade-in/out in js/game.js
 - Boneglass shard magnetism (smooth pull to player) in js/game.js
@@ -49,13 +49,14 @@ COMPLETED:
 - Title screen menu image breathing pulse and pointer glow pulse animations in css/style.css
 - Low-health pulsing double-thump audio heartbeat (sine wave-based frequency + dynamic danger volume scaling) in js/game.js
 - Smooth HUD HP bar catch-up transitions (dark crimson red / teal theme-based secondary bars) for the player and both bosses in js/game.js
+- Warm sunset and sunrise gradient overlays during Day/Night phase transitions (Dusk and Dawn) in js/game.js
 All changes are fully verified with the automated playtest harness (passed successfully).
 
 COMMITS:
-- Staged to commit: cosmetic/juice updates for title screen, NPCs, death, chests, overlays, cache-busting, heartbeat audio thump, and HP catch-up bars
+- Staged to commit: cosmetic/juice updates for title screen, NPCs, death, chests, overlays, cache-busting, heartbeat thump, HP catch-up bars, and Dusk/Dawn transition gradients
 
 NEXT PLANS:
-- Commit and push HUD HP bar smoothing changes.
+- Commit and push the transition overlays changes.
 - Return to Dormant mode.
 
 [AI agent 2 space end]

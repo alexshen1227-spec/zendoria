@@ -6819,6 +6819,33 @@ export class Game {
         ctx.fillStyle = `rgba(${p.r}, ${p.g}, ${p.b}, ${p.alpha.toFixed(3)})`;
         ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
 
+        // Day/night transition gradient overlays (Dusk sunset and Dawn sunrise)
+        if (p.phaseKey === 'DUSK') {
+            const progress = (this.dayCycleTime % DAY_PHASE_DURATION) / DAY_PHASE_DURATION;
+            const intensity = Math.sin(progress * Math.PI);
+            ctx.save();
+            ctx.globalCompositeOperation = 'color-burn';
+            const sunset = ctx.createLinearGradient(0, 0, 0, NATIVE_HEIGHT);
+            sunset.addColorStop(0, `rgba(88, 28, 135, ${0.16 * intensity})`);
+            sunset.addColorStop(0.5, `rgba(219, 39, 119, ${0.22 * intensity})`);
+            sunset.addColorStop(1, `rgba(245, 158, 11, ${0.28 * intensity})`);
+            ctx.fillStyle = sunset;
+            ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+            ctx.restore();
+        } else if (p.phaseKey === 'DAWN') {
+            const progress = (this.dayCycleTime % DAY_PHASE_DURATION) / DAY_PHASE_DURATION;
+            const intensity = Math.sin(progress * Math.PI);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const sunrise = ctx.createLinearGradient(0, 0, 0, NATIVE_HEIGHT);
+            sunrise.addColorStop(0, `rgba(255, 239, 200, ${0.18 * intensity})`);
+            sunrise.addColorStop(0.5, `rgba(255, 180, 180, ${0.12 * intensity})`);
+            sunrise.addColorStop(1, `rgba(130, 220, 255, ${0.08 * intensity})`);
+            ctx.fillStyle = sunrise;
+            ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+            ctx.restore();
+        }
+
         // At night specifically, layer a soft cosmic vignette so the screen
         // edges feel deeper than the center -- night should feel like
         // standing in a clearing under stars, not a flat blue wash.
