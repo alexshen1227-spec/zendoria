@@ -982,6 +982,29 @@ export class Player {
             ctx.fillStyle = grad;
             ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
             ctx.restore();
+
+            // Looksmaxx (Agent 3, R12): firefly motes orbit the player at
+            // deep night (factor > 0.45). Two motes on independent phases,
+            // additive cyan dot + occasional 1px white core flicker.
+            if (nightFactor > 0.45) {
+                const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                for (let m = 0; m < 2; m++) {
+                    const phase = now * (0.8 + m * 0.3) + m * Math.PI * 0.7;
+                    const orbitR = 14 + Math.sin(now * 1.4 + m) * 4;
+                    const ox = cx + Math.cos(phase) * orbitR;
+                    const oy = cy + Math.sin(phase) * orbitR * 0.55;
+                    const a = (0.6 + Math.sin(now * 4 + m * 2) * 0.4) * nightFactor;
+                    ctx.fillStyle = `rgba(180, 240, 255, ${a.toFixed(3)})`;
+                    ctx.fillRect(Math.round(ox - 1), Math.round(oy - 1), 2, 2);
+                    if (Math.sin(now * 6 + m) > 0.7) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(Math.round(ox), Math.round(oy), 1, 1);
+                    }
+                }
+                ctx.restore();
+            }
         }
 
         if (this.slashTrail && this.slashTrail.length > 0) {
