@@ -6738,26 +6738,75 @@ export class Game {
                     ctx.fillRect(4, -1 + ((Math.random() * 2) | 0), 1, 1);
                 }
             } else {
-                // Enemy arrow.
-                ctx.fillStyle = '#a07040';
-                ctx.fillRect(-5, -1, 10, 2);
-                ctx.fillStyle = '#e8c870';
-                ctx.fillRect(4, -1, 3, 2);
-                ctx.fillStyle = '#5a3a20';
-                ctx.fillRect(-6, -2, 2, 1);
-                ctx.fillRect(-6, 1, 2, 1);
-                // Looksmaxx (Agent 3, R12): faint amber halo behind enemy
-                // arrows for parity with the bolt glow upgrade.
-                ctx.save();
-                ctx.globalCompositeOperation = 'lighter';
-                const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 8);
-                grad.addColorStop(0, 'rgba(255, 200, 130, 0.22)');
-                grad.addColorStop(1, 'rgba(255, 180, 100, 0)');
-                ctx.fillStyle = grad;
-                ctx.beginPath();
-                ctx.arc(0, 0, 8, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
+                // Looksmaxx (Agent 3, R12): per-kind enemy projectile
+                // visuals. Default arrow stays brown, but ink bolts get a
+                // purple/black smear, sundust stones get a warm amber rock
+                // with motion trail, and sentinel/aether bolts get a soft
+                // cyan capsule like the player's bolt (but slightly dimmer).
+                const kind = p.kind || 'enemyArrow';
+                if (kind === 'inkBolt' || kind === 'aetherBolt') {
+                    // Aetheric purple bolt — used by Tidewarden volley.
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 10);
+                    grad.addColorStop(0, 'rgba(165, 124, 255, 0.55)');
+                    grad.addColorStop(0.6, 'rgba(110, 80, 200, 0.28)');
+                    grad.addColorStop(1, 'rgba(80, 60, 160, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                    ctx.fillStyle = '#1a0e2a';
+                    ctx.fillRect(-5, -1, 10, 2);
+                    ctx.fillStyle = '#a57cff';
+                    ctx.fillRect(-3, -1, 6, 2);
+                    ctx.fillStyle = '#dffaff';
+                    ctx.fillRect(2, -1, 2, 1);
+                } else if (kind === 'sundustStone') {
+                    // Hot amber rock — chunky and warm.
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 7);
+                    grad.addColorStop(0, 'rgba(255, 200, 100, 0.5)');
+                    grad.addColorStop(1, 'rgba(255, 150, 50, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                    ctx.fillStyle = '#8b4a1c';
+                    ctx.fillRect(-3, -2, 6, 4);
+                    ctx.fillStyle = '#e0934a';
+                    ctx.fillRect(-2, -2, 4, 2);
+                    ctx.fillStyle = '#ffd28a';
+                    ctx.fillRect(-1, -2, 2, 1);
+                    // Random hot ember sparkle.
+                    if (Math.random() < 0.4) {
+                        ctx.fillStyle = '#fff4c0';
+                        ctx.fillRect(((Math.random() * 4) | 0) - 2, ((Math.random() * 4) | 0) - 2, 1, 1);
+                    }
+                } else {
+                    // Default brown arrow.
+                    ctx.fillStyle = '#a07040';
+                    ctx.fillRect(-5, -1, 10, 2);
+                    ctx.fillStyle = '#e8c870';
+                    ctx.fillRect(4, -1, 3, 2);
+                    ctx.fillStyle = '#5a3a20';
+                    ctx.fillRect(-6, -2, 2, 1);
+                    ctx.fillRect(-6, 1, 2, 1);
+                    // Faint amber halo behind the arrow.
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 8);
+                    grad.addColorStop(0, 'rgba(255, 200, 130, 0.22)');
+                    grad.addColorStop(1, 'rgba(255, 180, 100, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
             }
             ctx.rotate(-p.angle);
             ctx.translate(-Math.round(p.x), -Math.round(p.y));
