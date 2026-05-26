@@ -6707,24 +6707,73 @@ export class Game {
             ctx.fillStyle = vig;
             ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
 
-            // Tiny twinkling starfield -- six fixed positions in the upper
-            // half of the screen, each pulsing on its own phase. Cheap, but
-            // the eye reads it as 'oh, it's night out'.
+            // Looksmaxx (Agent 3, R12): expanded twinkling starfield —
+            // 18 stars across the upper half (was 6) plus 3 brighter
+            // 'lead' stars with a 2px core. The big lead stars get a
+            // 4-pointed cross-pattern glow that becomes visible at deep
+            // night (factor > 0.7). Plus an occasional shooting star
+            // sweeping across.
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
             const stars = [
-                { x: 24,  y: 18, phase: 0.0 },
-                { x: 88,  y: 8,  phase: 1.4 },
-                { x: 142, y: 22, phase: 2.7 },
-                { x: 198, y: 12, phase: 0.6 },
-                { x: 232, y: 30, phase: 2.1 },
-                { x: 60,  y: 36, phase: 1.8 },
+                { x: 24,  y: 18, phase: 0.0, lead: false },
+                { x: 88,  y: 8,  phase: 1.4, lead: false },
+                { x: 142, y: 22, phase: 2.7, lead: true },
+                { x: 198, y: 12, phase: 0.6, lead: false },
+                { x: 232, y: 30, phase: 2.1, lead: false },
+                { x: 60,  y: 36, phase: 1.8, lead: false },
+                { x: 8,   y: 30, phase: 0.9, lead: false },
+                { x: 44,  y: 6,  phase: 2.4, lead: true },
+                { x: 102, y: 30, phase: 1.1, lead: false },
+                { x: 126, y: 4,  phase: 0.3, lead: false },
+                { x: 168, y: 32, phase: 2.9, lead: false },
+                { x: 184, y: 4,  phase: 1.7, lead: false },
+                { x: 216, y: 14, phase: 2.2, lead: false },
+                { x: 250, y: 22, phase: 0.4, lead: false },
+                { x: 268, y: 10, phase: 1.9, lead: true },
+                { x: 158, y: 42, phase: 2.5, lead: false },
+                { x: 72,  y: 22, phase: 0.7, lead: false },
+                { x: 296, y: 36, phase: 1.3, lead: false },
             ];
             for (const s of stars) {
                 const tw = (Math.sin(this.gameTime * 1.6 + s.phase) * 0.5 + 0.5);
                 const a = (0.45 * tw + 0.20) * p.nightFactor;
                 ctx.fillStyle = `rgba(225, 230, 255, ${a.toFixed(3)})`;
                 ctx.fillRect(s.x, s.y, 1, 1);
+                if (s.lead) {
+                    // Brighter 2px core for lead stars.
+                    ctx.fillStyle = `rgba(255, 255, 255, ${(a * 1.3).toFixed(3)})`;
+                    ctx.fillRect(s.x, s.y, 1, 1);
+                    if (p.nightFactor > 0.7) {
+                        // 4-pointed cross-pattern glow at deep night.
+                        const glow = (a * 0.55).toFixed(3);
+                        ctx.fillStyle = `rgba(180, 200, 255, ${glow})`;
+                        ctx.fillRect(s.x - 1, s.y, 1, 1);
+                        ctx.fillRect(s.x + 1, s.y, 1, 1);
+                        ctx.fillRect(s.x, s.y - 1, 1, 1);
+                        ctx.fillRect(s.x, s.y + 1, 1, 1);
+                    }
+                }
+            }
+            // Shooting star: every ~13 seconds, a streak sweeps diagonally
+            // across the top of the screen. Only at deep night (>0.5).
+            if (p.nightFactor > 0.5) {
+                const sweepPeriod = 13;
+                const sweepPhase = (this.gameTime % sweepPeriod) / sweepPeriod;
+                if (sweepPhase < 0.08) {
+                    const t = sweepPhase / 0.08;
+                    const sweepX = -20 + t * (NATIVE_WIDTH + 40);
+                    const sweepY = 8 + t * 14;
+                    const sa = Math.sin(t * Math.PI) * 0.85 * p.nightFactor;
+                    // Trailing comet — 6 fading dots.
+                    for (let k = 0; k < 6; k++) {
+                        const tx = sweepX - k * 4;
+                        const ty = sweepY - k * 0.9;
+                        const ta = sa * (1 - k * 0.16);
+                        ctx.fillStyle = `rgba(255, 255, 220, ${ta.toFixed(3)})`;
+                        ctx.fillRect(Math.round(tx), Math.round(ty), 1, 1);
+                    }
+                }
             }
             ctx.restore();
         }
