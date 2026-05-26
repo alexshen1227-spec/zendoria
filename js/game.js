@@ -4276,6 +4276,39 @@ export class Game {
             colors: ['#d8c79a', '#a89372', '#6a5a42'],
             size: 1,
         });
+        // Looksmaxx (Agent 3, R12): expanding ground shock ring + secondary
+        // hard kick from below to sell the deep-earth tremor. Plus a
+        // wider dust ring around the player feet — not just centered.
+        this.spawnPickupPulse(px, py - 1, {
+            life: 1.0,
+            r0: 12,
+            r1: 80,
+            color: 'rgba(168, 138, 90, 0.85)',
+            secondary: 'rgba(216, 199, 154, 0.55)',
+            thickness: 2.4,
+        });
+        this.applyCameraKick(0, -6, 0.45);
+        // Wider secondary dust ring at 16px radius
+        for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            this._spawnParticles(
+                px + Math.cos(a) * 16,
+                py - 1 + Math.sin(a) * 8,
+                {
+                    count: 2,
+                    angle: a,
+                    spread: Math.PI * 0.4,
+                    minSpeed: 22,
+                    maxSpeed: 50,
+                    friction: 0.9,
+                    gravity: 22,
+                    life: 0.75,
+                    colors: ['#d8c79a', '#a89372', '#6a5a42', 'rgba(216, 199, 154, 0.7)'],
+                    size: 2,
+                    shrink: true,
+                },
+            );
+        }
         const placed = this._spawnBoneglassShards();
         // Bug OT-2 fix: if the ground refused all spawn attempts (player boxed in by
         // water/props/map edge), the tremor still plays — but we re-roll the next
