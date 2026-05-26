@@ -12980,7 +12980,24 @@ export class Game {
             const titleW = font.measure(title, titleScale);
             const titleX = Math.round((NATIVE_WIDTH - titleW) / 2);
             const titleY = 12;
+            // Looksmaxx (Agent 3, R12): warm glow behind the cinematic
+            // title + a 1px shadow. Reads as the title is luminous (the
+            // word emerges from the world's own light) instead of a flat
+            // text overlay.
             ctx.globalAlpha = alpha;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const haloR = titleW * 0.7;
+            const halo = ctx.createRadialGradient(
+                titleX + titleW / 2, titleY + 8, 4,
+                titleX + titleW / 2, titleY + 8, haloR,
+            );
+            halo.addColorStop(0, `rgba(255, 220, 130, ${0.22 * alpha})`);
+            halo.addColorStop(1, 'rgba(255, 220, 130, 0)');
+            ctx.fillStyle = halo;
+            ctx.fillRect(0, 0, NATIVE_WIDTH, titleY + 24);
+            ctx.restore();
+            font.draw(ctx, title, titleX + 1, titleY + 1, { color: 'rgba(0,0,0,0.6)', scale: titleScale });
             font.draw(ctx, title, titleX, titleY, { color: '#ffe9a8', scale: titleScale });
         }
 
