@@ -1779,6 +1779,38 @@ export class Game {
             targetRealmId,
             arrivalKey,
         };
+        // Looksmaxx (Agent 3, R12): pre-portal flourish on the player so
+        // the "stepping through" reads even before the screen fades. Pulse
+        // outward + crit flash + 16 arcane sparkles + camera kick upward.
+        if (this.player) {
+            this.spawnPickupPulse(this.player.cx, this.player.cy - 6, {
+                life: 0.5,
+                r0: 6,
+                r1: 36,
+                color: 'rgba(170, 220, 255, 0.95)',
+                secondary: 'rgba(255, 255, 220, 0.7)',
+                thickness: 2.2,
+            });
+            this._spawnCritFlash(this.player.cx, this.player.cy - 6, {
+                life: 0.4,
+                color: '#bff1ff',
+                scale: 2,
+                bolts: 8,
+            });
+            this._spawnParticles(this.player.cx, this.player.cy - 6, {
+                count: 16,
+                spread: Math.PI * 2,
+                minSpeed: 30,
+                maxSpeed: 100,
+                friction: 0.88,
+                gravity: -20,
+                life: 1.0,
+                colors: ['#a4ddff', '#dffaff', '#c8b0ff', '#ffffff'],
+                size: 1,
+                shrink: true,
+            });
+            this.applyCameraKick(0, -4, 0.3);
+        }
     }
 
     _updateRealmFade(dt) {
