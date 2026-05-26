@@ -4228,6 +4228,35 @@ export class Game {
             colors: ['#e8d6ff', '#c2b0ff'],
             size: 2,
         });
+        // Looksmaxx (Agent 3, R12): mnemoforge re-temper feels like a soul
+        // re-knitting — stack a crit-flash + pickup pulse + camera kick
+        // upward to sell the moment.
+        this._spawnCritFlash(altar.cx, altar.cy, {
+            life: 0.4,
+            color: '#c2b0ff',
+            scale: 2,
+            bolts: 6,
+        });
+        this.spawnPickupPulse(altar.cx, altar.cy, {
+            life: 0.55,
+            r0: 4,
+            r1: 30,
+            color: 'rgba(194, 176, 255, 0.9)',
+            secondary: 'rgba(255, 184, 245, 0.6)',
+            thickness: 1.8,
+        });
+        if (this.player) {
+            this.applyCameraKick(0, -6, 0.3);
+            // Pulse on the player too (the soul-cost lands on them).
+            this.spawnPickupPulse(this.player.cx, this.player.cy - 4, {
+                life: 0.5,
+                r0: 5,
+                r1: 24,
+                color: 'rgba(255, 184, 245, 0.85)',
+                secondary: 'rgba(194, 176, 255, 0.6)',
+                thickness: 1.6,
+            });
+        }
     }
 
     _rollOuroborosInterval(bias = 0) {
