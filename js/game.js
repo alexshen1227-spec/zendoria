@@ -6653,6 +6653,25 @@ export class Game {
             colors: ['#ffd98a', '#ffa24e', '#ff6ec7', '#ffffff'],
             size: 2,
         });
+        // Looksmaxx (Agent 3, R12): amberwake cleave pulse + crit flash —
+        // every 5th swing should READ as a special attack, not just more
+        // particles. Big radial pulse matches the cleave radius, plus an
+        // 8-bolt amber/pink crit flash at the cleave origin.
+        this.spawnPickupPulse(px, py, {
+            life: 0.55,
+            r0: 10,
+            r1: radius + 4,
+            color: 'rgba(255, 170, 80, 0.95)',
+            secondary: 'rgba(255, 200, 180, 0.65)',
+            thickness: 2.4,
+        });
+        this._spawnCritFlash(px, py, {
+            life: 0.4,
+            color: '#ffd98a',
+            scale: 2.5,
+            bolts: 8,
+        });
+        this.applyCameraKick(0, -4, 0.25);
 
         for (const enemy of this.enemies) {
             if (!enemy.isTargetable()) continue;
