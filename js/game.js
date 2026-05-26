@@ -2797,6 +2797,58 @@ export class Game {
             if (damageTaken > 0) {
                 this._spawnDamageNumber(this.player.cx, this.player.y - 2, damageTaken, { variant: 'player' });
             }
+            // Looksmaxx (Agent 3, R12): aggro acquisition flash. Detect the
+            // moment an enemy transitions into 'chase' for the first time
+            // since its last non-chase state, then emit a 2-mote red eye
+            // flash above the head + a small ground exclamation puff.
+            const prevState = enemy._lastSeenState;
+            enemy._lastSeenState = enemy.state;
+            if (prevState && prevState !== 'chase' && enemy.state === 'chase' && enemy.health > 0) {
+                // Twin red eye motes — slightly above the sprite head.
+                const eyeY = enemy.y + (enemy.h * 0.25);
+                const eyeColor = enemy.kind === 'shroudWisp' ? ['#bff1ff', '#ffffff']
+                    : enemy.kind === 'deepveilSpecter' ? ['#caa7ff', '#ffffff']
+                    : ['#ff7068', '#ffd0c0'];
+                // Two eyes at ±3px from center.
+                this._spawnParticles(enemy.cx - 3, eyeY, {
+                    count: 2,
+                    angle: -Math.PI / 2,
+                    spread: Math.PI * 0.3,
+                    minSpeed: 2,
+                    maxSpeed: 8,
+                    friction: 0.92,
+                    gravity: 12,
+                    life: 0.45,
+                    colors: eyeColor,
+                    size: 2,
+                });
+                this._spawnParticles(enemy.cx + 3, eyeY, {
+                    count: 2,
+                    angle: -Math.PI / 2,
+                    spread: Math.PI * 0.3,
+                    minSpeed: 2,
+                    maxSpeed: 8,
+                    friction: 0.92,
+                    gravity: 12,
+                    life: 0.45,
+                    colors: eyeColor,
+                    size: 2,
+                });
+                // Small surprise puff at the enemy's feet.
+                this._spawnParticles(enemy.cx, enemy.y + enemy.h - 2, {
+                    count: 3,
+                    angle: -Math.PI / 2,
+                    spread: Math.PI * 0.65,
+                    minSpeed: 12,
+                    maxSpeed: 28,
+                    friction: 0.9,
+                    gravity: -30,
+                    life: 0.4,
+                    colors: ['rgba(255, 120, 120, 0.4)', 'rgba(255, 80, 80, 0.5)', 'rgba(255, 255, 255, 0.5)'],
+                    size: 2,
+                });
+            }
+
             // Looksmaxx (Agent 3, R12): wounded-enemy bleed trail. When an
             // enemy is below 50% HP and actively chasing, emit a small
             // color-coded drip every ~0.4s. Tiny perf cost (1-2 particles
