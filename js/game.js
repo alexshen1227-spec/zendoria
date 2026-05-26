@@ -2683,6 +2683,7 @@ export class Game {
         if (this.ridingBoat && this.boat) {
             this.boat.x = this.player.x + 2;
             this.boat.y = this.player.y + 21;
+            this._emitBoatWake(dt);
         }
         if (this.tombstone) this.tombstone.update(dt);
 
@@ -2764,6 +2765,38 @@ export class Game {
             if (damageTaken > 0) {
                 this._spawnDamageNumber(this.player.cx, this.player.y - 2, damageTaken, { variant: 'player' });
             }
+            // Looksmaxx (Agent 3, R12): wounded-enemy bleed trail. When an
+            // enemy is below 50% HP and actively chasing, emit a small
+            // color-coded drip every ~0.4s. Tiny perf cost (1-2 particles
+            // per wounded enemy per tick), reads as "this thing is bleeding
+            // out" — great for telegraphing kill priority.
+            if (enemy.state === 'chase' && enemy.health > 0 && enemy.maxHealth > 0
+                && enemy.health / enemy.maxHealth < 0.5 && !enemy.config?.isBoss) {
+                enemy._bleedTrailTimer = (enemy._bleedTrailTimer || 0) - dt;
+                if (enemy._bleedTrailTimer <= 0) {
+                    enemy._bleedTrailTimer = 0.32 + Math.random() * 0.18;
+                    const bleedColor = enemy.kind === 'shroudWisp' ? ['rgba(127, 229, 255, 0.55)', 'rgba(80, 180, 220, 0.45)']
+                        : enemy.kind === 'blightworm' ? ['rgba(180, 160, 130, 0.55)', 'rgba(140, 120, 90, 0.45)']
+                        : enemy.kind === 'sunscarab' ? ['rgba(255, 162, 78, 0.55)', 'rgba(196, 75, 26, 0.45)']
+                        : enemy.kind === 'duneWarden' ? ['rgba(214, 169, 106, 0.55)', 'rgba(168, 130, 75, 0.45)']
+                        : enemy.kind === 'coralCrawler' ? ['rgba(255, 143, 174, 0.55)', 'rgba(255, 85, 119, 0.45)']
+                        : enemy.kind === 'deepveilSpecter' ? ['rgba(165, 124, 255, 0.55)', 'rgba(120, 80, 180, 0.45)']
+                        : ['rgba(200, 80, 80, 0.55)', 'rgba(160, 60, 60, 0.45)'];
+                    this._spawnParticles(enemy.cx, enemy.cy + 4, {
+                        count: 2,
+                        angle: Math.PI / 2,        // dripping downward
+                        spread: Math.PI * 0.45,
+                        minSpeed: 6,
+                        maxSpeed: 14,
+                        friction: 0.92,
+                        gravity: 70,
+                        life: 0.55,
+                        colors: bleedColor,
+                        size: 2,
+                        shrink: true,
+                    });
+                }
+            }
             // Harvest archer arrows
             if (typeof enemy.consumeProjectile === 'function') {
                 const proj = enemy.consumeProjectile();
@@ -2844,6 +2877,39 @@ export class Game {
 
         this._updateBossState(dt);
         this._updateTidewardenState(dt);
+
+        // Smooth HP bar visual catch-up updates
+        const playerHpPct = this.player.maxHealth > 0 ? this.player.health / this.player.maxHealth : 1;
+        if (this._visualPlayerHp === undefined) this._visualPlayerHp = playerHpPct;
+        if (this._visualPlayerHp < playerHpPct) {
+            this._visualPlayerHp = playerHpPct;
+        } else if (this._visualPlayerHp > playerHpPct) {
+            this._visualPlayerHp = Math.max(playerHpPct, this._visualPlayerHp - dt * 0.38);
+        }
+
+        if (this.sandwormBoss) {
+            const sandwormHpPct = this.sandwormBoss.health / this.sandwormBoss.maxHealth;
+            if (this._visualSandwormHp === undefined) this._visualSandwormHp = sandwormHpPct;
+            if (this._visualSandwormHp < sandwormHpPct) {
+                this._visualSandwormHp = sandwormHpPct;
+            } else if (this._visualSandwormHp > sandwormHpPct) {
+                this._visualSandwormHp = Math.max(sandwormHpPct, this._visualSandwormHp - dt * 0.3);
+            }
+        } else {
+            this._visualSandwormHp = undefined;
+        }
+
+        if (this.tidewardenBoss) {
+            const tidewardenHpPct = this.tidewardenBoss.health / this.tidewardenBoss.maxHealth;
+            if (this._visualTidewardenHp === undefined) this._visualTidewardenHp = tidewardenHpPct;
+            if (this._visualTidewardenHp < tidewardenHpPct) {
+                this._visualTidewardenHp = tidewardenHpPct;
+            } else if (this._visualTidewardenHp > tidewardenHpPct) {
+                this._visualTidewardenHp = Math.max(tidewardenHpPct, this._visualTidewardenHp - dt * 0.3);
+            }
+        } else {
+            this._visualTidewardenHp = undefined;
+        }
 
         // Low-health pulse: fades in below 30% HP, pulses with sine, fades out above.
         const hpFrac = this.player.maxHealth > 0 ? this.player.health / this.player.maxHealth : 1;
@@ -8494,6 +8560,11 @@ export class Game {
         // Bar interior
         ctx.fillStyle = '#1a0e0e';
         ctx.fillRect(x, y, barW, barH);
+        const visualRatio = this._visualSandwormHp ?? ratio;
+        if (visualRatio > ratio) {
+            ctx.fillStyle = '#6e0f0f';
+            ctx.fillRect(x + 1, y + 1, Math.max(0, Math.round((barW - 2) * visualRatio)), barH - 2);
+        }
         const fillW = Math.max(0, Math.round((barW - 2) * ratio));
         if (fillW > 0) {
             // Red gradient with hot streak
@@ -8544,6 +8615,11 @@ export class Game {
 
         ctx.fillStyle = '#0a141c';
         ctx.fillRect(x, y, barW, barH);
+        const visualRatio = this._visualTidewardenHp ?? ratio;
+        if (visualRatio > ratio) {
+            ctx.fillStyle = phase2 ? '#15323c' : '#0a232f';
+            ctx.fillRect(x + 1, y + 1, Math.max(0, Math.round((barW - 2) * visualRatio)), barH - 2);
+        }
         const fillW = Math.max(0, Math.round((barW - 2) * ratio));
         if (fillW > 0) {
             const grad = ctx.createLinearGradient(x, y, x + fillW, y);
@@ -9045,6 +9121,7 @@ export class Game {
         const barX = 12;
         const barY = 31;
         const barW = 78;
+        const hpPct = this.player.maxHealth > 0 ? this.player.health / this.player.maxHealth : 1;
         ctx.fillStyle = '#211923';
         ctx.fillRect(barX, barY, barW, 5);
         
@@ -9052,8 +9129,12 @@ export class Game {
         const hpColor = hpFlash > 0
             ? (Math.floor(this.gameTime * 24) % 2 === 0 ? '#ffffff' : '#ff4d4d')
             : '#ef7d57';
+        if (this._visualPlayerHp !== undefined && this._visualPlayerHp > hpPct) {
+            ctx.fillStyle = '#b13e34';
+            ctx.fillRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * this._visualPlayerHp), 3);
+        }
         ctx.fillStyle = hpColor;
-        ctx.fillRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * (this.player.health / this.player.maxHealth)), 3);
+        ctx.fillRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * hpPct), 3);
         font.draw(ctx, 'HP', 93, 29, { color: '#fff6d3' });
 
         // Mana bar — only when Aether Staff is unlocked, drawn directly below HP.
