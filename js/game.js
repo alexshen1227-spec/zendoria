@@ -11186,21 +11186,68 @@ export class Game {
             const boxH = 12 + lines.length * lineH;
             const boxX = Math.round((NATIVE_WIDTH - boxW) / 2);
             const boxY = Math.round((NATIVE_HEIGHT - boxH) / 2 - 8);
+
+            // Looksmaxx (Agent 3, R12): importantToast banner now slides in
+            // from the top, holds at center, and has a warm halo behind it.
+            // The 'THE TIDEWARDEN AWAKENS' moment finally lands like a
+            // Souls-style boss intro card.
+            if (this._importantToastShown !== this.importantToast) {
+                this._importantToastShown = this.importantToast;
+                this._importantToastAge = 0;
+            }
+            this._importantToastAge = (this._importantToastAge || 0) + (this.dtLastFrame || 0.016);
+            const introT = Math.min(1, this._importantToastAge / 0.4);
+            const introEase = introT * introT * (3 - 2 * introT);
+            const slideY = Math.round((1 - introEase) * -20);
+            const drawY = boxY + slideY;
+            const fadeOut = Math.min(1, this.importantToastTimer / 0.5);
+            const fadeEase = fadeOut * fadeOut * (3 - 2 * fadeOut);
+            const alpha = introEase * fadeEase;
+            const pulse = Math.sin(this.gameTime * 4) * 0.5 + 0.5;
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            // Halo behind banner.
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const halo = ctx.createRadialGradient(
+                NATIVE_WIDTH / 2, drawY + boxH / 2, 8,
+                NATIVE_WIDTH / 2, drawY + boxH / 2, boxW * 0.8,
+            );
+            halo.addColorStop(0, `rgba(255, 180, 100, ${0.32 + pulse * 0.10})`);
+            halo.addColorStop(1, 'rgba(255, 180, 100, 0)');
+            ctx.fillStyle = halo;
+            ctx.fillRect(0, drawY - 20, NATIVE_WIDTH, boxH + 40);
+            ctx.restore();
             // Solid backing for legibility against any biome background.
             ctx.fillStyle = 'rgba(2, 4, 10, 0.92)';
-            ctx.fillRect(boxX - 2, boxY - 2, boxW + 4, boxH + 4);
+            ctx.fillRect(boxX - 2, drawY - 2, boxW + 4, boxH + 4);
             ctx.fillStyle = '#3a1410';
-            ctx.fillRect(boxX, boxY, boxW, boxH);
-            ctx.strokeStyle = '#ffb866';
+            ctx.fillRect(boxX, drawY, boxW, boxH);
+            ctx.strokeStyle = `rgba(255, 184, 102, ${0.7 + pulse * 0.3})`;
             ctx.lineWidth = 1;
-            ctx.strokeRect(boxX + 0.5, boxY + 0.5, boxW - 1, boxH - 1);
+            ctx.strokeRect(boxX + 0.5, drawY + 0.5, boxW - 1, boxH - 1);
+            // Corner accent ticks (Souls-style).
+            ctx.fillStyle = `rgba(255, 220, 130, ${0.85 + pulse * 0.15})`;
+            ctx.fillRect(boxX, drawY, 4, 1);
+            ctx.fillRect(boxX, drawY, 1, 4);
+            ctx.fillRect(boxX + boxW - 4, drawY, 4, 1);
+            ctx.fillRect(boxX + boxW - 1, drawY, 1, 4);
+            ctx.fillRect(boxX, drawY + boxH - 1, 4, 1);
+            ctx.fillRect(boxX, drawY + boxH - 4, 1, 4);
+            ctx.fillRect(boxX + boxW - 4, drawY + boxH - 1, 4, 1);
+            ctx.fillRect(boxX + boxW - 1, drawY + boxH - 4, 1, 4);
             lines.forEach((line, i) => {
                 const lw = lineWidths[i];
                 const lineX = boxX + Math.round((boxW - lw) / 2);
-                const lineY = boxY + 6 + i * lineH;
+                const lineY = drawY + 6 + i * lineH;
                 font.draw(ctx, line, lineX + 1, lineY + 1, { color: 'rgba(0, 0, 0, 0.7)', scale });
                 font.draw(ctx, line, lineX, lineY, { color: '#ffe78a', scale });
             });
+            ctx.restore();
+        } else if (this._importantToastShown && this.importantToastTimer <= 0) {
+            this._importantToastShown = null;
+            this._importantToastAge = 0;
         }
 
         for (const enemy of this.enemies) {
