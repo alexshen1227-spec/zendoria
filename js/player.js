@@ -935,6 +935,11 @@ export class Player {
     }
 
     draw(ctx, nightFactor = 0) {
+        // Looksmaxx (Agent 3, R12): tint echo trail cyan during dash for a
+        // motion-streak read. Regular walking echoes (alpha ~0.16) stay
+        // unstyled. We re-draw the trail with the existing sprite call but
+        // overlay an additive cyan re-blit when this is a dash echo
+        // (detected by alpha > 0.3 which only dash-trail uses).
         for (const echo of this.echoTrail) {
             const frame = typeof echo.frame === 'object'
                 ? echo.frame
@@ -944,6 +949,18 @@ export class Player {
                 originX: this.w / 2,
                 originY: this.h / 2,
             });
+            // Dash echoes: stamp an additive cyan overlay for motion streak.
+            if (echo.alpha > 0.3) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalAlpha = echo.alpha * 0.6;
+                this.playerSheet.drawFrame(ctx, frame.col, frame.row, echo.x, echo.y, {
+                    flipX: echo.facingLeft,
+                    originX: this.w / 2,
+                    originY: this.h / 2,
+                });
+                ctx.restore();
+            }
         }
 
         // Shardfang inner glow at night: a small cyan radial halo behind the
