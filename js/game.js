@@ -2848,8 +2848,22 @@ export class Game {
             const target = 0.5 + 0.5 * Math.sin(this.gameTime * 5.5);
             const severity = 1 - hpFrac / 0.3;
             this.lowHealthPulse += ((0.35 + 0.65 * target) * (0.5 + severity * 0.5) - this.lowHealthPulse) * Math.min(1, dt * 6);
+
+            // Heartbeat audio thump
+            this._heartbeatAudioTimer = (this._heartbeatAudioTimer || 0) - dt;
+            if (this._heartbeatAudioTimer <= 0) {
+                this._heartbeatAudioTimer = 1.14; // match the 5.5 rad/s visual frequency
+                const vol = 0.22 * severity;
+                this._playBeep(65, 0.09, 'sine', vol);
+                setTimeout(() => {
+                    if (this.player && this.player.health > 0 && (this.player.health / this.player.maxHealth) <= 0.3) {
+                        this._playBeep(55, 0.12, 'sine', vol * 0.85);
+                    }
+                }, 140);
+            }
         } else {
             this.lowHealthPulse = Math.max(0, this.lowHealthPulse - dt * 2.5);
+            this._heartbeatAudioTimer = 0;
         }
 
         this.camera.follow(this.player, this.world.pixelW, this.world.pixelH, dt);
@@ -5677,19 +5691,68 @@ export class Game {
         };
         const colors = palette[biome.key] || palette.driftmere;
 
-        this._spawnParticles(this.player.cx, this.player.y + this.player.h - 2, {
-            count: 2,
+        // Looksmaxx (Agent 3, R12): the base every-step puff stays cheap (3
+        // particles) but every OTHER step we add a fatter heel-strike puff
+        // — bigger, more saturated, slightly forward-kicked in the player's
+        // facing direction. Gives walking a discernible alternating cadence.
+        this._stepCounter = ((this._stepCounter || 0) + 1) % 2;
+        const heelStrike = this._stepCounter === 0;
+
+        const feetY = this.player.y + this.player.h - 2;
+        this._spawnParticles(this.player.cx, feetY, {
+            count: 3,
             angle: -Math.PI / 2,
             spread: Math.PI * 0.55,
-            minSpeed: 8,
-            maxSpeed: 18,
-            life: 0.32,
-            gravity: -40,
+            minSpeed: 10,
+            maxSpeed: 22,
+            life: 0.34,
+            gravity: -42,
             friction: 0.86,
             colors,
             size: 2,
             shrink: true,
         });
+
+        if (heelStrike) {
+            // Forward-kicked heel puff. Picks an X direction based on
+            // facing so it reads as motion, not just a vertical poof.
+            const kickX = this.player.facingLeft ? 1 : -1;
+            this._spawnParticles(this.player.cx - kickX * 3, feetY, {
+                count: 4,
+                angle: Math.PI + kickX * 0.35, // mostly backwards
+                spread: Math.PI * 0.45,
+                minSpeed: 18,
+                maxSpeed: 36,
+                life: 0.42,
+                gravity: 90,
+                friction: 0.88,
+                colors,
+                size: 3,
+                shrink: true,
+            });
+            // Faint darker shadow scuff on the ground.
+            const darkColors = colors.map((c) => {
+                // RGB hex to a darker version by halving channels.
+                if (!c.startsWith('#') || c.length !== 7) return c;
+                const r = Math.max(0, Math.round(parseInt(c.slice(1, 3), 16) * 0.55));
+                const g = Math.max(0, Math.round(parseInt(c.slice(3, 5), 16) * 0.55));
+                const b = Math.max(0, Math.round(parseInt(c.slice(5, 7), 16) * 0.55));
+                return `rgba(${r}, ${g}, ${b}, 0.55)`;
+            });
+            this._spawnParticles(this.player.cx, feetY + 1, {
+                count: 2,
+                angle: -Math.PI / 2,
+                spread: Math.PI * 0.85,
+                minSpeed: 4,
+                maxSpeed: 12,
+                life: 0.6,
+                gravity: -10,
+                friction: 0.92,
+                colors: darkColors,
+                size: 2,
+                shrink: true,
+            });
+        }
     }
 
     // Ambient biome particles — a constant low-density drift that varies per
