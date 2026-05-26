@@ -339,6 +339,40 @@ export class CrystalCluster {
             ctx.fillStyle = this.colorB;
             ctx.fillRect(this.x + 5, this.y + this.h - 4, 3, 2);
             ctx.fillRect(this.x + this.w - 8, this.y + this.h - 4, 3, 2);
+            // Looksmaxx (Agent 3, R12): shatter burst on the frame the
+            // crystal cracks open — shock ring + 5 radiating chip lines.
+            if (this.shatterTimer > 0) {
+                const t = this.shatterTimer / 0.6;
+                const exp = 1 - t;
+                const baseX = this.cx;
+                const baseY = this.cy;
+                const rgb = this._hexToRgb(this.colorA);
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.strokeStyle = `rgba(${rgb}, ${t * 0.9})`;
+                ctx.lineWidth = 1.5 * t;
+                ctx.beginPath();
+                ctx.arc(baseX, baseY, 6 + exp * 22, 0, Math.PI * 2);
+                ctx.stroke();
+                for (let i = 0; i < 5; i++) {
+                    const ang = (i / 5) * Math.PI * 2 + this.glowTimer * 0.4;
+                    ctx.beginPath();
+                    ctx.moveTo(baseX + Math.cos(ang) * 3, baseY + Math.sin(ang) * 3);
+                    ctx.lineTo(
+                        baseX + Math.cos(ang) * (3 + exp * 18),
+                        baseY + Math.sin(ang) * (3 + exp * 12),
+                    );
+                    ctx.stroke();
+                }
+                // White hot core at the moment of break.
+                if (t > 0.5) {
+                    ctx.fillStyle = `rgba(255, 255, 255, ${(t - 0.5) * 2})`;
+                    ctx.beginPath();
+                    ctx.arc(baseX, baseY, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
             return;
         }
 
