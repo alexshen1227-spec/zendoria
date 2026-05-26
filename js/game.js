@@ -9834,6 +9834,16 @@ export class Game {
             const yOff = Math.round(p.y - t * (p.isCombo ? 8 : 4));
             const xOff = Math.round(p.x - font.measure(p.text, scale) / 2);
             const color = p.isCombo ? '#ffd27b' : '#a6ffcb';
+            // Looksmaxx (Agent 3, R12): combo XP popups get a brighter
+            // ghost glow behind them since they're rarer + more impactful.
+            if (p.isCombo && alpha > 0.5) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                font.draw(ctx, p.text, xOff - 1, yOff, { color: '#fff0a0', alpha: alpha * 0.4, scale });
+                font.draw(ctx, p.text, xOff + 1, yOff, { color: '#fff0a0', alpha: alpha * 0.4, scale });
+                font.draw(ctx, p.text, xOff, yOff - 1, { color: '#fff0a0', alpha: alpha * 0.4, scale });
+                ctx.restore();
+            }
             font.draw(ctx, p.text, xOff + 1, yOff + 1, { color: 'rgba(5, 10, 20, 0.75)', alpha, scale });
             font.draw(ctx, p.text, xOff, yOff, { color, alpha, scale });
         }
