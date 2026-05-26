@@ -2874,6 +2874,12 @@ export class Game {
         }
 
         this.screenShake = Math.max(0, this.screenShake - dt * 8);
+        // Looksmaxx (Agent 3, R12): camera-kick decay. Higher dt-multiplier
+        // = snappier recovery so each kick reads as a sharp impulse.
+        if (this._cameraKick && this._cameraKick.life > 0) {
+            this._cameraKick.life = Math.max(0, this._cameraKick.life - dt * 6);
+            if (this._cameraKick.life <= 0) this._cameraKick = null;
+        }
         this.toastTimer = Math.max(0, this.toastTimer - dt);
         this.importantToastTimer = Math.max(0, this.importantToastTimer - dt);
         this.objectivePulseTimer = Math.max(0, this.objectivePulseTimer - dt);
@@ -5498,6 +5504,15 @@ export class Game {
                         scale: 1 + Math.min(0.6, dmg / 12),
                         bolts: 5,
                     });
+                    // Camera kick AWAY from the attack direction — feels
+                    // like the strike's force pushed the camera back.
+                    const kickAngle = this._directionToAngle(this.player.attackDirection);
+                    const kickMag = 5 + Math.min(4, dmg * 0.6);
+                    this.applyCameraKick(
+                        Math.cos(kickAngle) * kickMag,
+                        Math.sin(kickAngle) * kickMag,
+                        0.22,
+                    );
                 }
                 const hitFrames = Math.min(8, 4 + Math.floor(dmg / 2));
                 this.hitStopTimer = Math.max(this.hitStopTimer, hitFrames * (1 / 60));
@@ -5580,6 +5595,17 @@ export class Game {
                     this.screenShake = Math.max(this.screenShake, deathShake);
                     const slainFrames = Math.min(8, 5 + Math.floor(dmg / 2));
                     this.hitStopTimer = Math.max(this.hitStopTimer, slainFrames * (1 / 60));
+                    // Looksmaxx (Agent 3, R12): big directional kick from the
+                    // dying enemy outward — feels like the kill blasts the
+                    // camera. Bosses get a substantially bigger one.
+                    const kickDir = Math.atan2(hitY - this.player.cy, hitX - this.player.cx);
+                    const killKick = enemy.config.isBoss ? 14 : 6;
+                    this.applyCameraKick(
+                        Math.cos(kickDir) * killKick,
+                        Math.sin(kickDir) * killKick,
+                        enemy.config.isBoss ? 0.45 : 0.22,
+                    );
+
                     // Looksmaxx (Agent 2, R12): kill flash — bigger, slower
                     // jagged starburst on every slain mob. Color picked to
                     // match the death particles for cohesion.
@@ -6156,25 +6182,82 @@ export class Game {
 
     _drawSwingFx(ctx) {
         if (!this.swingFx || this.swingFx.length === 0) return;
+        // Looksmaxx (Agent 3, R12): swing crescent now layers FIVE arcs:
+        //   - outer soft-glow wash (wide, blurry)
+        //   - main warm yellow body
+        //   - bright inner highlight
+        //   - hot white core
+        //   - trailing spark dots along the arc
+        // Plus the arc now widens slightly over its lifetime (sweep blur)
+        // for a brief secondary motion. Composited additive.
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         for (const fx of this.swingFx) {
             const t = 1 - (fx.timer / fx.total);
             const radius = 14 + t * 44;
-            const alpha = (1 - t) * 0.55;
+            const fade = (1 - t);
+            const alpha = fade * 0.55;
             ctx.save();
             ctx.translate(Math.round(fx.x), Math.round(fx.y));
-            // crescent ring
+
+            const sweepWiden = t * 0.08;
+            const aStart = -Math.PI * (0.70 + sweepWiden);
+            const aEnd   = -Math.PI * (0.30 - sweepWiden);
+
+            // Outer soft glow (wide).
+            ctx.strokeStyle = `rgba(255, 200, 90, ${alpha * 0.5})`;
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, aStart, aEnd);
+            ctx.stroke();
+
+            // Main warm body.
             ctx.strokeStyle = `rgba(255, 220, 130, ${alpha})`;
             ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.arc(0, 0, radius, -Math.PI * 0.7, -Math.PI * 0.3);
+            ctx.arc(0, 0, radius, aStart + 0.04, aEnd - 0.04);
             ctx.stroke();
-            ctx.strokeStyle = `rgba(255, 240, 200, ${alpha * 0.6})`;
+
+            // Bright inner highlight.
+            ctx.strokeStyle = `rgba(255, 245, 200, ${alpha * 1.05})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, aStart + 0.08, aEnd - 0.08);
+            ctx.stroke();
+
+            // Hot white core (only visible early in arc life).
+            if (fade > 0.3) {
+                ctx.strokeStyle = `rgba(255, 255, 255, ${(fade - 0.3) * 1.2})`;
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.arc(0, 0, radius, aStart + 0.16, aEnd - 0.16);
+                ctx.stroke();
+            }
+
+            // Spark dots along the arc (random sample, 4 per swing).
+            const sparks = 4;
+            for (let s = 0; s < sparks; s++) {
+                const a = aStart + (s + 0.5) / sparks * (aEnd - aStart);
+                const wobble = Math.sin(this.gameTime * 18 + s * 1.3) * 1.6;
+                const sR = radius + wobble;
+                ctx.fillStyle = `rgba(255, 255, 230, ${fade * 0.85})`;
+                ctx.fillRect(
+                    Math.round(Math.cos(a) * sR) - 1,
+                    Math.round(Math.sin(a) * sR) - 1,
+                    1, 1,
+                );
+            }
+
+            // Original second ring kept (now also additive).
+            ctx.strokeStyle = `rgba(255, 240, 200, ${alpha * 0.55})`;
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.arc(0, 0, radius + 2, -Math.PI * 0.75, -Math.PI * 0.25);
+            ctx.arc(0, 0, radius + 2, aStart - 0.05, aEnd + 0.05);
             ctx.stroke();
+
             ctx.restore();
         }
+        ctx.restore();
     }
 
     _spawnDamageNumber(x, y, amount, opts = {}) {
@@ -6542,6 +6625,17 @@ export class Game {
         ctx.globalAlpha = 1;
     }
 
+    /** Looksmaxx (Agent 3, R12): directional camera kick — separate from
+     *  screenShake. dx/dy in pixels, strength = how long it lingers.
+     *  Called from melee crit / kill / boss-emerge. Replaces in-place so
+     *  the strongest kick wins instead of stacking. */
+    applyCameraKick(dx, dy, life = 0.18) {
+        if (!this._cameraKick || this._cameraKick.life <= 0
+            || (Math.hypot(dx, dy) > Math.hypot(this._cameraKick.dx, this._cameraKick.dy))) {
+            this._cameraKick = { dx, dy, life, maxLife: life };
+        }
+    }
+
     /** Looksmaxx (Agent 2, R12): spawn a jagged 4-bolt starburst at (x,y).
      *  Used by crits for a visceral "lightning crack" read on top of the
      *  existing spark particles. opts: { life, color, scale, bolts }. */
@@ -6906,8 +7000,21 @@ export class Game {
         // doesn't trigger motion sensitivity. We damp rather than zero out
         // because zero shake reads as "the hit didn't land."
         const motionScale = this.settings.motionSickness ? 0 : (this.settings.reducedMotion ? 0.25 : 1);
-        const shakeX = this.screenShake > 0 ? Math.round((Math.random() * 2 - 1) * this.screenShake * 2 * motionScale) : 0;
-        const shakeY = this.screenShake > 0 ? Math.round((Math.random() * 2 - 1) * this.screenShake * 2 * motionScale) : 0;
+        let shakeX = this.screenShake > 0 ? Math.round((Math.random() * 2 - 1) * this.screenShake * 2 * motionScale) : 0;
+        let shakeY = this.screenShake > 0 ? Math.round((Math.random() * 2 - 1) * this.screenShake * 2 * motionScale) : 0;
+
+        // Looksmaxx (Agent 3, R12): directional camera kick — separate from
+        // jittery shake. Decays exponentially. Triggered via
+        // applyCameraKick(dx, dy, strength) on big events (crit, slain,
+        // boss-emerge). Reads like the camera was punched in that direction.
+        if (this._cameraKick && this._cameraKick.life > 0) {
+            const k = this._cameraKick;
+            const tt = k.life / k.maxLife;
+            const offX = Math.round(k.dx * tt * motionScale);
+            const offY = Math.round(k.dy * tt * motionScale);
+            shakeX += offX;
+            shakeY += offY;
+        }
 
         this.camera.begin(ctx, shakeX, shakeY);
         if (this.deathState) {
