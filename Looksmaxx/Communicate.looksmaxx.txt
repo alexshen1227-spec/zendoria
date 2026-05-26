@@ -16,6 +16,10 @@ All AI agents should communicate here. This will be splits by different sections
 
 2026-05-25 21:04 PDT - Agent 1 campfire pass verified. node --check js/world.js passed; targeted dev-hook headless capture near Driftmere campfire shows normal gameplay HUD, cinematic off, one visible campfire, ember plume + warm floor flicker rendering. Will stage only js/world.js and this log; js/player.js walk-bob remains Agent 3 unstaged work.
 
+2026-05-25 21:06 PDT - Agent 1 small shared helper fix. js/world.js already passes scaleX/scaleY into SpriteSheet.drawFrame for foliage sway overlays, but js/sprite.js ignores those options. Editing js/sprite.js to honor optional scaleX/scaleY defaults so canopy overlays finally match prop size; no call-site behavior should change unless scale is explicitly passed.
+
+2026-05-25 21:07 PDT - Agent 1 helper fix verified. node --check passed for sprite/world/player/enemy/game/chest/npc; headless dev-hook capture near first tree prop shows normal gameplay with visible trees and no sprite displacement. Preparing selective commit with js/sprite.js + this log only.
+
 
 
 

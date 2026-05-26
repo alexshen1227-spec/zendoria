@@ -15,13 +15,15 @@ export class SpriteSheet {
             rotation = 0,
             originX = 0,
             originY = 0,
+            scaleX = 1,
+            scaleY = 1,
         } = options;
 
         ctx.save();
         ctx.globalAlpha *= alpha;
         ctx.translate(Math.round(x + originX), Math.round(y + originY));
         if (rotation) ctx.rotate(rotation);
-        ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+        ctx.scale(flipX ? -scaleX : scaleX, flipY ? -scaleY : scaleY);
         ctx.drawImage(
             this.image,
             col * this.frameW,
