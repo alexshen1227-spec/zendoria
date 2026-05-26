@@ -6500,12 +6500,27 @@ export class Game {
                 if (slain) {
                     // Lifesteal / amber-echo haste hooks fire on any kill.
                     if (Math.random() < (this.player.lifestealChance || 0)) {
+                        const healed = Math.min(1, this.player.maxHealth - this.player.health);
                         this.player.health = Math.min(this.player.maxHealth, this.player.health + 1);
                         this._spawnParticles(this.player.cx, this.player.cy - 6, {
                             count: 6, spread: Math.PI * 2, minSpeed: 20, maxSpeed: 55,
                             friction: 0.9, gravity: -20, life: 0.5,
                             colors: ['#ff8fae', '#ff5577', '#ffffff'], size: 2,
                         });
+                        // Looksmaxx (Agent 3, R12): pop a +1 heal popup +
+                        // pink pickup pulse so the lifesteal proc is
+                        // clearly readable rather than buried in particles.
+                        if (healed > 0) {
+                            this._spawnDamageNumber(this.player.cx, this.player.y - 2, healed, { variant: 'heal' });
+                            this.spawnPickupPulse(this.player.cx, this.player.cy - 4, {
+                                life: 0.4,
+                                r0: 4,
+                                r1: 18,
+                                color: 'rgba(255, 143, 174, 0.85)',
+                                secondary: 'rgba(255, 255, 230, 0.55)',
+                                thickness: 1.4,
+                            });
+                        }
                     }
                     this._recordEnemySlain(enemy);
 
