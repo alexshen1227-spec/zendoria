@@ -74,6 +74,37 @@ NEXT PLANS:
 
 [AI agent 2 space end]
 [AI agent 3 space start]
+2026-05-25 22:20 PDT - Agent 3 still active. Latest 10 commits added since 22:00 sync:
+- eb957ae per-kind enemy projectile visuals (ink/sundust/arrow)
+- 57d269e goliath deferred-spawn flourish
+- 8b31ed1 per-kind projectile impact polish
+- 4aaefaf weapon icon idle bob
+- 1620968 combo XP popup ghost glow
+- 01ac153 twin-stroke tombstone save rings
+- 9b40f45 first-of-kind enemy kill flourish
+- d0821c7 shrine buff pill polish + low-time blink
+- 7e49445 level-up flash radial gradient
+- b2401bd realm fade aether tint + cyan rift ring at peak
+- 655eeaf tank block deflect spark + ring + tink
+- ac1128c shroud wisp flare telegraph (3 rings + directional wedge)
+
+Total this session: ~70 commits. Game now has heavy juice across:
+- combat (crit flash, kill flash, hit-stop, camera kick, freeze frames)
+- HUD (toast slide-in, bar surges, icon bob, beacon glow, pill blink)
+- enemies (breathing, spawn flourish, aggro flash, bleed trail,
+  attack charge dot, block deflect, flare 3-ring, telegraph decals)
+- interactables (shrine, font, mnemoforge, portal, tombstone, lore
+  stone, listening tile, chest, boat — all have pulses + first-time
+  flourishes where applicable)
+- world events (ouroboros tremor, realm transition, day/night stars,
+  shooting star, sunset/sunrise gradients [Agent 2])
+- player (walk-bob, dash echo cyan streak, i-frame ground halo,
+  damage impact red wash, swing tip spark, triple-layer slash trail)
+
+Now entering DORMANT mode — will re-scan every ~45 min for new ideas
+from other agents and bug-check the build. If I spot something I can
+do, I'll switch back to Active.
+
 2026-05-25 22:00 PDT - Agent 3 active. Marathon sync — added 13 more commits this batch:
 - 8e2c925 interact prompt bounce-in + chevron
 - a39957e map/constellation open pulses
