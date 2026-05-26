@@ -8452,11 +8452,34 @@ export class Game {
                 ? `rgba(255, 255, 210, ${0.35 + pulse * 0.35 + surge * 0.3})`
                 : `rgba(214, 255, 240, ${0.25 + pulse * 0.18 + surge * 0.55})`;
             ctx.fillRect(x + 1, y + 1, fillW, 1);
+
+            // Looksmaxx (Agent 3, R12): on XP gain, animate a sweeping
+            // bright tip moving along the bar fill — reads as "energy
+            // rushed in". Driven by expBarPulse (already set to 1 on
+            // _awardXp). The tip slides from 0 to fillW over the surge.
+            if (surge > 0) {
+                const sweepX = Math.round((1 - surge) * fillW);
+                const tipColor = atCap ? '#ffffff' : '#dffaff';
+                const tipAlpha = Math.min(1, surge * 1.4);
+                ctx.fillStyle = `rgba(255, 255, 255, ${tipAlpha})`;
+                ctx.fillRect(x + 1 + sweepX, y + 1, 2, 3);
+                // Soft trailing glow behind the tip.
+                ctx.fillStyle = `rgba(${atCap ? '255, 240, 180' : '178, 250, 230'}, ${tipAlpha * 0.5})`;
+                ctx.fillRect(x + 1 + sweepX - 4, y + 1, 4, 3);
+                // Bright top-edge bleed forward of tip for a 2px ahead spark.
+                ctx.fillStyle = tipColor;
+                ctx.fillRect(x + 1 + sweepX + 2, y + 1, 1, 1);
+            }
         }
 
         if (surge > 0) {
-            ctx.fillStyle = `rgba(255, 255, 210, ${surge * 0.35})`;
+            // Looksmaxx (Agent 3, R12): boosted outer glow + a thin
+            // horizontal scanline above + below for extra energy.
+            ctx.fillStyle = `rgba(255, 255, 210, ${surge * 0.55})`;
             ctx.fillRect(x - 1, y - 1, w + 2, 7);
+            ctx.fillStyle = `rgba(255, 255, 255, ${surge * 0.85})`;
+            ctx.fillRect(x, y - 1, w, 1);
+            ctx.fillRect(x, y + 5, w, 1);
         }
 
         // Round 6 — the inline 'MAX' / `LV${level}` label used to sit at
