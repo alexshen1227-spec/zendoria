@@ -1268,6 +1268,47 @@ export class Game {
             colors: ['#e4c078', '#c89460', '#ffe0a2', '#a77042'],
             size: 2,
         });
+        // Looksmaxx (Agent 3, R12): boss-emerge full cinematic stack —
+        // shockwave pulse + amber crit-flash + screen flash + camera kick
+        // downward (the desert just opened up).
+        this.spawnPickupPulse(spawn.cx, spawn.cy + 10, {
+            life: 1.0,
+            r0: 12,
+            r1: 90,
+            color: 'rgba(232, 201, 138, 0.95)',
+            secondary: 'rgba(255, 220, 130, 0.65)',
+            thickness: 3,
+        });
+        this._spawnCritFlash(spawn.cx, spawn.cy, {
+            life: 0.6,
+            color: '#ffd773',
+            scale: 3.2,
+            bolts: 12,
+        });
+        this.applyCameraKick(0, 12, 0.7);
+        this.levelUpFlash = Math.max(this.levelUpFlash || 0, 1.0);
+        this.screenShake = Math.max(this.screenShake, 2.5);
+        // Wider secondary dust ring around the emerge point.
+        for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2;
+            this._spawnParticles(
+                spawn.cx + Math.cos(a) * 28,
+                spawn.cy + 8 + Math.sin(a) * 14,
+                {
+                    count: 2,
+                    angle: a,
+                    spread: Math.PI * 0.5,
+                    minSpeed: 30,
+                    maxSpeed: 80,
+                    friction: 0.88,
+                    gravity: 50,
+                    life: 0.9,
+                    colors: ['#e4c078', '#c89460', '#a77042', 'rgba(228, 192, 120, 0.6)'],
+                    size: 2,
+                    shrink: true,
+                },
+            );
+        }
     }
 
     _updateTidewardenState(dt) {
@@ -1333,6 +1374,47 @@ export class Game {
             colors: ['#7fe5ff', '#dffaff', '#3a8bb0', '#ffffff'],
             size: 2,
         });
+        // Looksmaxx (Agent 3, R12): tidewarden-emerge cinematic stack —
+        // cyan shockwave + bigger crit-flash + screen flash + upward kick
+        // (she rose from the water).
+        this.spawnPickupPulse(spawn.cx, spawn.cy, {
+            life: 1.2,
+            r0: 14,
+            r1: 100,
+            color: 'rgba(127, 229, 255, 0.95)',
+            secondary: 'rgba(220, 250, 255, 0.7)',
+            thickness: 3,
+        });
+        this._spawnCritFlash(spawn.cx, spawn.cy, {
+            life: 0.7,
+            color: '#7fe5ff',
+            scale: 3.5,
+            bolts: 14,
+        });
+        this.applyCameraKick(0, -10, 0.7);
+        this.levelUpFlash = Math.max(this.levelUpFlash || 0, 1.0);
+        this.screenShake = Math.max(this.screenShake, 2.0);
+        // Wider water-plume ring around the emerge point.
+        for (let i = 0; i < 14; i++) {
+            const a = (i / 14) * Math.PI * 2;
+            this._spawnParticles(
+                spawn.cx + Math.cos(a) * 32,
+                spawn.cy + Math.sin(a) * 16,
+                {
+                    count: 2,
+                    angle: a - Math.PI / 2,
+                    spread: Math.PI * 0.45,
+                    minSpeed: 30,
+                    maxSpeed: 90,
+                    friction: 0.9,
+                    gravity: 30,
+                    life: 1.1,
+                    colors: ['#7fe5ff', '#dffaff', '#a4ddff', 'rgba(220, 250, 255, 0.7)'],
+                    size: 2,
+                    shrink: true,
+                },
+            );
+        }
     }
 
     _spawnTidewardenSummon(boss, request) {
