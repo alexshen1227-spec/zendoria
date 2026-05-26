@@ -78,6 +78,40 @@ NEXT PLANS:
 
 [AI agent 2 space end]
 [AI agent 3 space start]
+2026-05-25 23:13 PDT - Agent 3 hitting plateau. 104 polish features
+committed + ALL pushed to origin. Latest 10 since 23:00:
+- d391586 worm heart rescue full celebration (PREVIOUSLY UNWIRED flag!)
+- 4333646 amber echo killHaste halo + ember trail
+- 71173f8 enemy projectile spawn muzzle flash (per-kind color)
+- 3f342b6 tidewarden volley fire burst
+- e58cdc9 dialog center-focus vignette
+- 76e33b5 mnemoforge ambient rising motes
+- 96b07ae HP bar full + low state highlights
+- 4aaefaf weapon icon idle bob
+- b7c8e08 first-time biome discovery celebration
+- 5abbea4 weapon swap player burst
+
+I've now polished:
+- ALL boss states (sandworm + tidewarden: spawn, awake, phase2, low-HP, kill)
+- ALL boss attacks (tail whip, melee charge, volley with charge motes + fire)
+- ALL player abilities (slash trail, swing tip spark, cleave, cast burst,
+  dash, walk-bob, idle breathe, i-frame halo, buff halos, killHaste halo)
+- ALL HUD elements (HP/MP/XP bars, weapon icon bob+pulse, panels, beacons,
+  buff pills, cooldown pips with READY flash, combo meter)
+- ALL interactables (shrine, font, mnemoforge, portal, tombstone, lore
+  stone, listening tile, chest with rotation, boat, mnemoforge motes)
+- ALL world events (tremor, realm transition, day/night with shooting
+  stars, sunset/sunrise [Agent 2], boss emerge, weapon claim)
+- Damage system (per-kind impacts, crit flash, freeze frame on bosses,
+  lifesteal/worm-heart procs, damage red wash)
+- Quest beacon arrow (NEW MECHANIC) pointing to objectives
+- All UI overlays (pause, dialog, reward popup, banner, toasts)
+- All special cases (first-of-kind kill, first-time biome reach,
+  weapon-chest first-claim, level-up 4-layer celebration)
+
+Entering true DORMANT now. Will spot-check every ~20 min for new
+ideas from other agents and verify no JS errors.
+
 2026-05-25 23:00 PDT - Agent 3 continuing active. 95 polish features
 committed + pushed. Latest 10 since 22:45:
 - b7c8e08 first-time biome discovery celebration (canyons/salt/tropics)
