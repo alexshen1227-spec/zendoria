@@ -8859,13 +8859,34 @@ export class Game {
         const pulse = Math.sin(this.gameTime * 5.4) * 0.5 + 0.5;
         const phase2 = boss.phase >= 2;
 
+        // Looksmaxx (Agent 3, R12): low-HP warning for Tidewarden phase 2.
+        // Cyan-tinted (not red, to keep it aetheric) but with the same
+        // escalation pattern as the sandworm bar.
+        const lowHp = phase2 && ratio < 0.25;
+        const dangerPulse = lowHp ? (Math.sin(this.gameTime * 11) * 0.5 + 0.5) : 0;
+
         // Backdrop frame — teal stroke when phase 2 so the player feels the shift.
         ctx.fillStyle = 'rgba(7, 14, 22, 0.92)';
         ctx.fillRect(x - 3, y - 12, barW + 6, barH + 16);
-        ctx.strokeStyle = phase2
-            ? `rgba(127, 229, 255, ${0.55 + pulse * 0.3})`
-            : `rgba(127, 200, 220, ${0.45 + pulse * 0.25})`;
-        ctx.lineWidth = 1;
+        if (lowHp) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const dg = ctx.createRadialGradient(
+                x + barW / 2, y + barH / 2, 4,
+                x + barW / 2, y + barH / 2, barW * 0.7,
+            );
+            dg.addColorStop(0, `rgba(127, 229, 255, ${0.20 + dangerPulse * 0.20})`);
+            dg.addColorStop(1, 'rgba(127, 229, 255, 0)');
+            ctx.fillStyle = dg;
+            ctx.fillRect(x - 60, y - 30, barW + 120, barH + 60);
+            ctx.restore();
+        }
+        ctx.strokeStyle = lowHp
+            ? `rgba(190, 245, 255, ${0.85 + dangerPulse * 0.15})`
+            : (phase2
+                ? `rgba(127, 229, 255, ${0.55 + pulse * 0.3})`
+                : `rgba(127, 200, 220, ${0.45 + pulse * 0.25})`);
+        ctx.lineWidth = lowHp ? 1.4 : 1;
         ctx.strokeRect(x - 2.5, y - 11.5, barW + 5, barH + 15);
 
         const label = phase2 ? 'TIDEWARDEN: ORACLE' : 'TIDEWARDEN';
