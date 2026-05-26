@@ -132,7 +132,15 @@ export class TreasureChest {
             ctx.save();
             ctx.globalAlpha = opacity;
 
-            const glowR = 16;
+            // Looksmaxx (Agent 3, R12): the reward item now subtly rotates
+            // around its center (±10° via sin) AND has a starburst
+            // expanding behind it through the first half of the animation.
+            // Reads as a victorious presentation rather than a static
+            // floating sprite.
+            const rotPhase = this.glowTimer * 3.2;
+            const rot = Math.sin(rotPhase) * 0.18;
+
+            const glowR = 16 + Math.sin(this.glowTimer * 4) * 2;
             const glow = ctx.createRadialGradient(
                 this.cx,
                 drawY + this.itemImage.height / 2,
@@ -141,15 +149,43 @@ export class TreasureChest {
                 drawY + this.itemImage.height / 2,
                 glowR
             );
-            glow.addColorStop(0, 'rgba(255, 224, 116, 0.6)');
-            glow.addColorStop(0.5, 'rgba(255, 182, 82, 0.3)');
+            glow.addColorStop(0, 'rgba(255, 224, 116, 0.7)');
+            glow.addColorStop(0.5, 'rgba(255, 182, 82, 0.35)');
             glow.addColorStop(1, 'rgba(255, 182, 82, 0)');
             ctx.fillStyle = glow;
             ctx.beginPath();
             ctx.arc(this.cx, drawY + this.itemImage.height / 2, glowR, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.drawImage(this.itemImage, drawX, drawY);
+            // Starburst — 4 short lines radiating, only during opening burst.
+            if (progress < 0.6) {
+                const bAlpha = (1 - progress / 0.6) * 0.6;
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.strokeStyle = `rgba(255, 240, 200, ${bAlpha})`;
+                ctx.lineWidth = 1;
+                const bcx = this.cx;
+                const bcy = drawY + this.itemImage.height / 2;
+                for (let b = 0; b < 4; b++) {
+                    const a = (b / 4) * Math.PI * 2 + Math.PI / 4 + rotPhase * 0.1;
+                    const r0 = 8;
+                    const r1 = 18;
+                    ctx.beginPath();
+                    ctx.moveTo(bcx + Math.cos(a) * r0, bcy + Math.sin(a) * r0);
+                    ctx.lineTo(bcx + Math.cos(a) * r1, bcy + Math.sin(a) * r1);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // Rotated sprite.
+            ctx.translate(this.cx, drawY + this.itemImage.height / 2);
+            ctx.rotate(rot);
+            ctx.drawImage(
+                this.itemImage,
+                -this.itemImage.width / 2,
+                -this.itemImage.height / 2,
+            );
             ctx.restore();
         }
     }
