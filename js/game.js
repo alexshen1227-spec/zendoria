@@ -3215,6 +3215,31 @@ export class Game {
         this.toastTimer = 2.2;
         this._playBeep(620, 0.08, 'triangle', 0.12);
         this._refreshEntityColliders();
+        // Looksmaxx (Agent 3, R12): water splash on board — emit foam +
+        // pulse ring at the boat waterline.
+        const bx = this.boat.x + this.boat.w / 2;
+        const by = this.boat.y + this.boat.h - 2;
+        this._spawnParticles(bx, by, {
+            count: 16,
+            angle: -Math.PI / 2,
+            spread: Math.PI * 0.95,
+            minSpeed: 30,
+            maxSpeed: 90,
+            friction: 0.86,
+            gravity: 80,
+            life: 0.65,
+            colors: ['rgba(220, 240, 255, 0.85)', 'rgba(180, 220, 240, 0.7)', '#ffffff'],
+            size: 2,
+            shrink: true,
+        });
+        this.spawnPickupPulse(bx, by, {
+            life: 0.45,
+            r0: 5,
+            r1: 26,
+            color: 'rgba(200, 230, 255, 0.85)',
+            secondary: 'rgba(255, 255, 255, 0.6)',
+            thickness: 1.5,
+        });
     }
 
     _tryDismountBoat() {
@@ -3259,6 +3284,30 @@ export class Game {
                         this.toastTimer = 1.6;
                         this._playBeep(520, 0.08, 'triangle', 0.12);
                         this._refreshEntityColliders();
+                        // Looksmaxx (Agent 3, R12): step-ashore splash.
+                        const sx = this.player.cx;
+                        const sy = this.player.y + this.player.h - 2;
+                        this._spawnParticles(sx, sy, {
+                            count: 8,
+                            angle: -Math.PI / 2,
+                            spread: Math.PI * 0.9,
+                            minSpeed: 18,
+                            maxSpeed: 50,
+                            friction: 0.88,
+                            gravity: 60,
+                            life: 0.5,
+                            colors: ['rgba(220, 240, 255, 0.8)', '#ffffff', 'rgba(180, 220, 240, 0.6)'],
+                            size: 2,
+                            shrink: true,
+                        });
+                        this.spawnPickupPulse(sx, sy, {
+                            life: 0.35,
+                            r0: 4,
+                            r1: 18,
+                            color: 'rgba(200, 230, 255, 0.7)',
+                            secondary: 'rgba(255, 255, 255, 0.5)',
+                            thickness: 1.3,
+                        });
                         return true;
                     }
                 }
