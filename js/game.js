@@ -9417,18 +9417,53 @@ export class Game {
             const toastH = 4 + lines.length * lineH;
             const toastX = Math.round((NATIVE_WIDTH - toastWidth) / 2);
             const beaconActive = this.hasLevelUpAbility && this.player.skillPoints > 0;
-            // Push toast below the HUD panel. The HUD top-right column with
-            // OBJECTIVE / RETURN / ESC MENU lines can grow to 4-5 lines on
-            // multi-line objectives, so anchor below the worst-case height.
-            // 68 leaves clearance for the ESC MENU line + a small visual gap.
             const hudBottom = 68;
-            const toastY = beaconActive ? Math.max(hudBottom + 8, 78) : (this.hasLevelUpAbility ? Math.max(hudBottom, 64) : hudBottom);
+            const toastBaseY = beaconActive ? Math.max(hudBottom + 8, 78) : (this.hasLevelUpAbility ? Math.max(hudBottom, 64) : hudBottom);
+
+            // Looksmaxx (Agent 3, R12): slide-in + alpha curve. Toast rises
+            // 8px on appearance and fades out smoothly in the last 0.32s
+            // of its life rather than vanishing on a flag flip. Total life
+            // is whatever was set (toastTimer), so longer toasts spend more
+            // time at full visibility.
+            // We don't know maxTimer here (one number), so derive: appear
+            // animates over first 0.18s, vanish over last 0.32s.
+            const remain = this.toastTimer;
+            const appearProgress = Math.min(1, (1.0 - Math.min(1, remain / 1.0)) / 0.18); // bogus; we want different
+            // Compute appear progress: if toastTimer >= (full - 0.18), still appearing.
+            // Heuristic: any toast appearing in last 1.4s + remain > 1.2 → still appearing.
+            // Simpler: use saturate(1 - remain - 0.6) for fade OUT, saturate((life - remain) / 0.18) for fade IN.
+            // We don't have life, so use a fade-in via "first 0.18s after spawn" cached on this.toast.
+            if (this._toastShown !== this.toast) {
+                this._toastShown = this.toast;
+                this._toastAge = 0;
+            }
+            this._toastAge = (this._toastAge || 0) + (this.dtLastFrame || 0.016);
+            const appearT = Math.min(1, this._toastAge / 0.18);
+            const appearEase = appearT * appearT * (3 - 2 * appearT);
+            const fadeOut = Math.min(1, remain / 0.32);
+            const fadeEase = fadeOut * fadeOut * (3 - 2 * fadeOut);
+            const alpha = appearEase * fadeEase;
+            const slideY = Math.round((1 - appearEase) * 8); // start 8px lower, slide up
+            const toastY = toastBaseY + slideY;
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            // Soft outer glow behind the toast.
+            ctx.fillStyle = 'rgba(141, 247, 210, 0.10)';
+            ctx.fillRect(toastX - 4, toastY - 2, toastWidth + 8, toastH + 4);
             ctx.fillStyle = 'rgba(7, 11, 19, 0.82)';
             ctx.fillRect(toastX, toastY, toastWidth, toastH);
+            // Thin accent rule on the left edge for a HUD chip read.
+            ctx.fillStyle = 'rgba(141, 247, 210, 0.85)';
+            ctx.fillRect(toastX, toastY, 1, toastH);
             lines.forEach((line, i) => {
                 const lw = lineWidths[i];
-                font.draw(ctx, line, toastX + Math.round((toastWidth - lw) / 2), toastY + 2 + i * lineH, { color: '#8df7d2', scale: toastScale });
+                font.draw(ctx, line, toastX + Math.round((toastWidth - lw) / 2), toastY + 2 + i * lineH, { color: '#8df7d2', scale: toastScale, alpha });
             });
+            ctx.restore();
+        } else if (this._toastShown && this.toastTimer <= 0) {
+            this._toastShown = null;
+            this._toastAge = 0;
         }
 
         // Important toast: center-screen, 2x scale, drop shadow, high-contrast
