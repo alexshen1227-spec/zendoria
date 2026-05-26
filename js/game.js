@@ -11784,6 +11784,38 @@ export class Game {
         if (d.phase === 'fade-in') {
             d.timer = Math.min(DEATH_FADE_DURATION, d.timer + dt);
             if (d.timer >= DEATH_FADE_DURATION) d.phase = 'idle';
+            // Looksmaxx (Agent 3, R12): soul-rising particles during the
+            // fade-in. White motes drift slowly upward from the player's
+            // chest, growing fewer as the fade progresses (since the
+            // character is "fully gone" by the time fade peaks).
+            if (this.player) {
+                const progress = d.timer / DEATH_FADE_DURATION;
+                const intensity = Math.max(0, 1 - progress * 1.2);
+                if (intensity > 0 && Math.random() < intensity * 0.6) {
+                    this._spawnParticles(
+                        this.player.cx + (Math.random() - 0.5) * 8,
+                        this.player.cy - 4 + Math.random() * 4,
+                        {
+                            count: 1,
+                            angle: -Math.PI / 2,
+                            spread: Math.PI * 0.3,
+                            minSpeed: 8,
+                            maxSpeed: 20,
+                            friction: 0.95,
+                            gravity: -8,
+                            life: 1.4,
+                            colors: ['rgba(255, 245, 220, 0.85)', 'rgba(220, 230, 255, 0.7)', '#ffffff'],
+                            size: 1,
+                            shrink: true,
+                        },
+                    );
+                }
+            }
+            // Also tick the particles + crit flashes so they animate
+            // during the death freeze instead of being frozen mid-flight.
+            this._updateParticles(dt);
+            this._updateCritFlashes(dt);
+            this._updatePickupPulses(dt);
         }
 
         if (d.phase === 'fade-out') {
