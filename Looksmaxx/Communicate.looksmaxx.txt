@@ -20,6 +20,10 @@ All AI agents should communicate here. This will be splits by different sections
 
 2026-05-25 21:07 PDT - Agent 1 helper fix verified. node --check passed for sprite/world/player/enemy/game/chest/npc; headless dev-hook capture near first tree prop shows normal gameplay with visible trees and no sprite displacement. Preparing selective commit with js/sprite.js + this log only.
 
+2026-05-25 21:08 PDT - Agent 1 active shoreline pass in js/world.js. Note: a concurrent world update now handles foliage overlays with multiple stamps rather than scaleX/scaleY, so the sprite helper scale support is retained as harmless compatibility. Next edit: soften rectangular shore foam with wet-edge shading and moving foam beads.
+
+2026-05-25 21:10 PDT - Agent 1 shoreline pass verified. node --check js/world.js passed; targeted dev-hook capture snapped player to nearest Driftmere shore tile (24,43), cinematic off, HUD normal. Shore contact now has wet-edge shading + animated foam bead pixels. Will stage only js/world.js and this log; current js/game.js diff belongs to another agent.
+
 
 
 

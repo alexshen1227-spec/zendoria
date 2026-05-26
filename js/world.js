@@ -3880,26 +3880,49 @@ export class World {
     _drawFoam(ctx, x, y, row, col, time, biomeKey) {
         const pulse = Math.sin(time * 2 + row + col) * 0.5 + 0.5;
         const fleck = Math.floor(time * 6 + row * 2 + col) % 5;
-        ctx.fillStyle = biomeKey === 'tropics'
+        const bead = Math.floor(time * 4 + this._hash(col, row)) % 10;
+        const wet = biomeKey === 'driftmere'
+            ? 'rgba(35, 82, 70, 0.22)'
+            : biomeKey === 'tropics'
+                ? 'rgba(22, 119, 105, 0.18)'
+                : 'rgba(42, 74, 92, 0.20)';
+        const foam = biomeKey === 'tropics'
             ? `rgba(180, 255, 244, ${0.16 + pulse * 0.1})`
             : biomeKey === 'driftmere'
                 ? `rgba(196, 255, 240, ${0.14 + pulse * 0.1})`
                 : `rgba(240, 248, 255, ${0.16 + pulse * 0.1})`;
+        ctx.fillStyle = foam;
         if (this.tileAt(col, row - 1) <= 1) {
+            ctx.fillStyle = wet;
+            ctx.fillRect(x + 1, y, TILE - 2, 1);
+            ctx.fillStyle = foam;
             ctx.fillRect(x + 1, y + 1, TILE - 2, 2);
             ctx.fillRect(x + 2 + fleck, y + 4, 4, 1);
+            ctx.fillRect(x + 3 + bead, y + 3, 1, 1);
         }
         if (this.tileAt(col, row + 1) <= 1) {
+            ctx.fillStyle = wet;
+            ctx.fillRect(x + 1, y + TILE - 1, TILE - 2, 1);
+            ctx.fillStyle = foam;
             ctx.fillRect(x + 1, y + TILE - 3, TILE - 2, 2);
             ctx.fillRect(x + 8 - fleck, y + TILE - 6, 4, 1);
+            ctx.fillRect(x + 12 - bead, y + TILE - 5, 1, 1);
         }
         if (this.tileAt(col - 1, row) <= 1) {
+            ctx.fillStyle = wet;
+            ctx.fillRect(x, y + 1, 1, TILE - 2);
+            ctx.fillStyle = foam;
             ctx.fillRect(x + 1, y + 1, 2, TILE - 2);
             ctx.fillRect(x + 4, y + 3 + fleck, 1, 4);
+            ctx.fillRect(x + 3, y + 3 + bead, 1, 1);
         }
         if (this.tileAt(col + 1, row) <= 1) {
+            ctx.fillStyle = wet;
+            ctx.fillRect(x + TILE - 1, y + 1, 1, TILE - 2);
+            ctx.fillStyle = foam;
             ctx.fillRect(x + TILE - 3, y + 1, 2, TILE - 2);
             ctx.fillRect(x + TILE - 6, y + 8 - fleck, 1, 4);
+            ctx.fillRect(x + TILE - 4, y + 12 - bead, 1, 1);
         }
     }
 
