@@ -10570,6 +10570,33 @@ export class Game {
         this._playDeathSound();
         this._showDeathOverlay();
         this._playBeep(120, 0.8, 'sawtooth', 0.16);
+
+        // Looksmaxx (Agent 3, R12): final-moment polish — a 16-frame
+        // hit-stop so the death lands with weight, a big red shock
+        // centered on the player, and a hard camera-kick downward
+        // (like the player crumpled). The crit-flash uses a deep
+        // crimson tint so the player reads death even before the
+        // grayscale fade kicks in.
+        this.hitStopTimer = Math.max(this.hitStopTimer, 16 * (1 / 60));
+        this._spawnCritFlash(this.player.cx, this.player.cy, {
+            life: 0.5,
+            color: '#ff6060',
+            scale: 2.8,
+            bolts: 10,
+        });
+        this._spawnParticles(this.player.cx, this.player.cy, {
+            count: 22,
+            spread: Math.PI * 2,
+            minSpeed: 40,
+            maxSpeed: 140,
+            friction: 0.86,
+            gravity: 80,
+            life: 1.1,
+            colors: ['#ff4d4d', '#a02828', '#ff8866', '#ffffff'],
+            size: 2,
+        });
+        this.applyCameraKick(0, 12, 0.65);
+        this.screenShake = Math.max(this.screenShake, 1.6);
     }
 
     _showDeathOverlay() {
