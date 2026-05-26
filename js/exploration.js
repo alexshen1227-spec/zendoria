@@ -102,6 +102,48 @@ export class LoreStone {
             const sparkColor = isCb ? 'rgba(255, 230, 0, ' : 'rgba(169, 240, 255, ';
             ctx.fillStyle = sparkColor + `${0.4 + pulse * 0.4})`;
             ctx.fillRect(Math.round(this.cx - 1), Math.round(this.y - 2 + bob), 2, 2);
+
+            // Looksmaxx (Agent 3, R12): three small orbiting "rune" motes
+            // circle the stele head. Distinct phase per mote so they sweep
+            // around, plus an additive glow when crossing in front for an
+            // extra "alive" read. Cheaper than a particle system since
+            // there are only 3 dots per stone and no allocations.
+            const orbitR = 12;
+            for (let m = 0; m < 3; m++) {
+                const a = this.glowTimer * (1.1 + m * 0.18) + m * (Math.PI * 2 / 3);
+                const ox = this.cx + Math.cos(a) * orbitR;
+                const oy = (this.y + this.h * 0.32) + Math.sin(a) * (orbitR * 0.45);
+                const front = Math.sin(a) > 0;
+                const moteAlpha = front
+                    ? 0.55 + pulse * 0.30
+                    : 0.18 + pulse * 0.12;
+                ctx.save();
+                if (front) ctx.globalCompositeOperation = 'lighter';
+                ctx.fillStyle = sparkColor + `${moteAlpha})`;
+                ctx.fillRect(Math.round(ox - 1), Math.round(oy - 1), 2, 2);
+                if (front) {
+                    // 1px brighter core when in front.
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+                    ctx.fillRect(Math.round(ox), Math.round(oy), 1, 1);
+                }
+                ctx.restore();
+            }
+        }
+
+        // Read-pulse: a one-shot expanding gold ring when the stone is
+        // first read. Persists for ~0.7s after setRead(true).
+        if (this.readPulse > 0) {
+            const p = 1 - this.readPulse;
+            const radius = 14 + p * 22;
+            const alpha = this.readPulse * 0.55;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(255, 220, 140, ${alpha})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.y + this.h * 0.42, radius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
         }
     }
 }
