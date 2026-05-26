@@ -2149,8 +2149,15 @@ export class SandwormBoss extends Enemy {
         if (this.biteWindupTimer > 0) {
             const progress = 1 - this.biteWindupTimer / this.config.biteWindup;
             const radius = 50 + progress * 12;
-            ctx.strokeStyle = `rgba(255, 120, 120, ${0.3 + progress * 0.5})`;
-            ctx.lineWidth = 1;
+            // Looksmaxx (Agent 3, R12): warning ring now pulses + has a faint
+            // filled wash so it reads at a glance.
+            const pulse = 0.65 + 0.35 * Math.sin(progress * 24);
+            ctx.fillStyle = `rgba(255, 90, 90, ${0.06 + progress * 0.10})`;
+            ctx.beginPath();
+            ctx.arc(this.x + this.w / 2, this.y + this.h / 2, radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = `rgba(255, 130, 110, ${(0.32 + progress * 0.55) * pulse})`;
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
             ctx.arc(this.x + this.w / 2, this.y + this.h / 2, radius, 0, Math.PI * 2);
             ctx.stroke();
@@ -2161,11 +2168,51 @@ export class SandwormBoss extends Enemy {
             const windup = this.config.tailWhipWindup || 0.42;
             const strikeTime = this.tailWhipTotal - windup;
             const striking = this.tailWhipTimer <= strikeTime;
+            const radius = this.config.tailWhipRadius || 46;
             const alpha = striking ? 0.65 : 0.28;
+
+            // Looksmaxx (Agent 3, R12): cracked-ground decal underneath the
+            // strike radius — six jagged spokes radiating from the tail tip.
+            // During WINDUP they're orange/yellow and pulse; during STRIKE
+            // they go white-hot and stay still for the impact frame.
+            const windupProgress = striking ? 1 : 1 - (this.tailWhipTimer - strikeTime) / windup;
+            const filled = striking ? 0.42 : 0.20 + windupProgress * 0.18;
+            ctx.fillStyle = striking
+                ? 'rgba(255, 220, 140, 0.32)'
+                : `rgba(255, 170, 70, ${filled})`;
+            ctx.beginPath();
+            ctx.arc(tail.cx, tail.cy, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = striking
+                ? 'rgba(255, 240, 180, 0.95)'
+                : `rgba(255, 180, 80, ${0.55 + windupProgress * 0.35})`;
+            ctx.lineWidth = striking ? 2 : 1.4;
+            const seedT = this._tailDecalSeed != null ? this._tailDecalSeed : (this._tailDecalSeed = Math.random() * 7);
+            for (let i = 0; i < 6; i++) {
+                const a = (i / 6) * Math.PI * 2 + seedT;
+                const innerR = radius * 0.15;
+                const outerR = radius * (0.78 + (i % 2) * 0.12);
+                const mid1R = radius * 0.45;
+                const mid2R = radius * 0.65;
+                const j1 = (i * 0.7) % 0.6 - 0.3;
+                const j2 = ((i + 3) * 0.5) % 0.6 - 0.3;
+                ctx.beginPath();
+                ctx.moveTo(tail.cx + Math.cos(a) * innerR, tail.cy + Math.sin(a) * innerR);
+                ctx.lineTo(tail.cx + Math.cos(a + j1) * mid1R, tail.cy + Math.sin(a + j1) * mid1R);
+                ctx.lineTo(tail.cx + Math.cos(a + j2) * mid2R, tail.cy + Math.sin(a + j2) * mid2R);
+                ctx.lineTo(tail.cx + Math.cos(a) * outerR, tail.cy + Math.sin(a) * outerR);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Outer ring (kept from prior pass for AOE clarity).
             ctx.strokeStyle = `rgba(255, 214, 122, ${alpha})`;
             ctx.lineWidth = striking ? 3 : 1;
             ctx.beginPath();
-            ctx.arc(tail.cx, tail.cy, this.config.tailWhipRadius || 46, 0, Math.PI * 2);
+            ctx.arc(tail.cx, tail.cy, radius, 0, Math.PI * 2);
             ctx.stroke();
         }
     }
@@ -2641,10 +2688,41 @@ export class TidewardenBoss extends Enemy {
         // Melee windup ring (red telegraph)
         if (this.meleeWindupTimer > 0) {
             const progress = 1 - this.meleeWindupTimer / (this.config.meleeChargeWindup || 0.45);
-            ctx.strokeStyle = `rgba(255, 90, 90, ${0.4 + progress * 0.4})`;
-            ctx.lineWidth = 1;
+            const radius = 38 + progress * 18;
+
+            // Looksmaxx (Agent 3, R12): cyan/cyan ground-rune decal that
+            // expands and pulses during the charge windup. Aetheric arcane
+            // crackle, four arms, plus a charging-up centered pulse so the
+            // player can read "incoming" without studying the boss sprite.
+            const pulse = 0.55 + 0.45 * Math.sin(progress * 18);
+            ctx.fillStyle = `rgba(127, 229, 255, ${0.04 + progress * 0.12})`;
             ctx.beginPath();
-            ctx.arc(this.cx, this.cy, 38 + progress * 18, 0, Math.PI * 2);
+            ctx.arc(this.cx, this.cy, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = `rgba(170, 240, 255, ${(0.35 + progress * 0.45) * pulse})`;
+            ctx.lineWidth = 1.4;
+            const seed = this._meleeDecalSeed != null ? this._meleeDecalSeed : (this._meleeDecalSeed = Math.random() * 6);
+            for (let i = 0; i < 4; i++) {
+                const a = (i / 4) * Math.PI * 2 + seed * 0.3 + progress * 0.6;
+                const r0 = radius * 0.12;
+                const r1 = radius * 0.85;
+                ctx.beginPath();
+                ctx.moveTo(this.cx + Math.cos(a) * r0, this.cy + Math.sin(a) * r0);
+                ctx.lineTo(this.cx + Math.cos(a + 0.18) * r1 * 0.55, this.cy + Math.sin(a + 0.18) * r1 * 0.55);
+                ctx.lineTo(this.cx + Math.cos(a - 0.12) * r1, this.cy + Math.sin(a - 0.12) * r1);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Outer warning ring (escalates from red->white as windup peaks).
+            const r = progress;
+            ctx.strokeStyle = `rgba(${Math.round(255 * (1 - r * 0.4))}, ${Math.round(90 + r * 120)}, ${Math.round(90 + r * 90)}, ${0.4 + progress * 0.5})`;
+            ctx.lineWidth = 1 + progress;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.cy, radius, 0, Math.PI * 2);
             ctx.stroke();
         }
 

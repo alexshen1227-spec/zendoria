@@ -6079,17 +6079,29 @@ export class Game {
         if (variant === 'heal') text = `+${amount}`;
         else if (crit) text = `${amount}!`;
         else text = `${amount}`;
+        // Looksmaxx (Agent 3, R12): damage tiers — bigger numbers get bigger
+        // pops + longer life so they read like an event. Tier picked by
+        // amount (caps at 3) for graceful escalation regardless of crit flag.
+        const tier = crit
+            ? 3
+            : amount >= 8 ? 3 : amount >= 4 ? 2 : 1;
+        const baseScale = crit ? 2.4 : (tier === 3 ? 1.8 : tier === 2 ? 1.4 : 1);
+        const life = crit ? 0.95 : 0.7 + (tier - 1) * 0.08;
+        // Crit launch: faster up + slightly more horizontal kick.
+        const launchY = crit ? -64 : -42 - Math.random() * 14;
         this.damageNumbers.push({
             x: x + jx,
             y: y - 2,
-            vy: -42 - Math.random() * 14,
-            vx: jx * 1.4,
+            vy: launchY,
+            vx: jx * (crit ? 2.2 : 1.4),
             text,
             variant,
             crit,
-            timer: 0.7,
-            maxTimer: 0.7,
-            scale: crit ? 2 : 1,
+            tier,
+            timer: life,
+            maxTimer: life,
+            scale: baseScale,
+            popPhase: Math.random() * Math.PI * 2,
         });
     }
 
@@ -6140,15 +6152,47 @@ export class Game {
         for (const d of this.damageNumbers) {
             const t = 1 - d.timer / d.maxTimer;
             const alpha = d.timer > 0.18 ? 1 : Math.max(0, d.timer / 0.18);
-            const popScale = t < 0.18 ? d.scale * (0.6 + (t / 0.18) * 0.4) : d.scale;
-            const color = d.variant === 'player'
-                ? (cb ? '#ffa552' : '#ff6b6b')
-                : d.variant === 'heal'
-                    ? (cb ? '#fff2a6' : '#8dffc2')
-                    : d.crit ? '#ffec80' : '#ffffff';
+
+            // Looksmaxx (Agent 3, R12): elastic pop curve — overshoot to
+            // 1.15x then settle to base scale. Crits get a tiny ongoing
+            // breathing wobble so they read as "hot" the whole way up.
+            let popScale;
+            if (t < 0.18) {
+                const eased = t / 0.18;
+                const overshoot = 1 + 0.18 * Math.sin(eased * Math.PI);
+                popScale = d.scale * (0.55 + eased * 0.45) * overshoot;
+            } else {
+                popScale = d.scale;
+                if (d.crit) {
+                    popScale *= 1 + 0.06 * Math.sin((t * 14) + (d.popPhase || 0));
+                }
+            }
+
+            // Tier-based color: T3 (8+ dmg) goes hot orange, T2 (4-7) goes
+            // amber, T1 stays white. Crit beats tier coloring (always gold).
+            let color;
+            if (d.variant === 'player') color = cb ? '#ffa552' : '#ff6b6b';
+            else if (d.variant === 'heal') color = cb ? '#fff2a6' : '#8dffc2';
+            else if (d.crit) color = '#ffec80';
+            else if (d.tier === 3) color = '#ffb05a';
+            else if (d.tier === 2) color = '#ffe78a';
+            else color = '#ffffff';
+
             const w = font.measure(d.text, popScale);
             const xOff = Math.round(d.x - w / 2);
             const yOff = Math.round(d.y);
+            // Crit ghost: brief halo behind the number for a beefier read.
+            if (d.crit && t < 0.5) {
+                const glowAlpha = (1 - t * 2) * 0.45;
+                if (glowAlpha > 0) {
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    font.draw(ctx, d.text, xOff - 1, yOff, { color: '#fff0a0', alpha: glowAlpha, scale: popScale });
+                    font.draw(ctx, d.text, xOff + 1, yOff, { color: '#fff0a0', alpha: glowAlpha, scale: popScale });
+                    font.draw(ctx, d.text, xOff, yOff - 1, { color: '#fff0a0', alpha: glowAlpha, scale: popScale });
+                    ctx.restore();
+                }
+            }
             font.draw(ctx, d.text, xOff + 1, yOff + 1, { color: 'rgba(5, 8, 15, 0.85)', alpha, scale: popScale });
             font.draw(ctx, d.text, xOff, yOff, { color, alpha, scale: popScale });
         }
