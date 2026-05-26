@@ -8134,7 +8134,33 @@ export class Game {
         if (!this.ridingBoat) {
             drawables.push({
                 sortY: this.player.y + this.player.h,
-                draw: () => this.player.draw(ctx, nightFactor),
+                draw: () => {
+                    // Looksmaxx (Agent 3, R12): i-frame ground halo —
+                    // when player is invulnerable, draw a sweeping
+                    // additive ring at their feet so the i-frames are
+                    // legibly visible (the existing sprite blink is
+                    // easy to miss in a hectic moment).
+                    if (this.player.invulnTimer > 0) {
+                        const t = Math.min(1, this.player.invulnTimer / 1.0);
+                        const r = 14 + Math.sin(this.gameTime * 14) * 2;
+                        ctx.save();
+                        ctx.globalCompositeOperation = 'lighter';
+                        ctx.strokeStyle = `rgba(180, 240, 255, ${t * 0.7})`;
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.ellipse(this.player.cx, this.player.y + this.player.h - 2,
+                            r, r * 0.35, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.strokeStyle = `rgba(255, 255, 255, ${t * 0.4})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.ellipse(this.player.cx, this.player.y + this.player.h - 2,
+                            r - 3, (r - 3) * 0.35, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                    this.player.draw(ctx, nightFactor);
+                },
             });
         }
 
