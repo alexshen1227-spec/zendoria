@@ -4998,6 +4998,18 @@ export class Game {
         this.worldMapOpen = true;
         this.worldMapMode = 'relative';
         this._playBeep(720, 0.08, 'triangle', 0.12);
+        // Looksmaxx (Agent 3, R12): small celebratory pulse on the player
+        // when the map first opens (the constellation is "remembered").
+        if (this.player) {
+            this.spawnPickupPulse(this.player.cx, this.player.cy - 6, {
+                life: 0.35,
+                r0: 5,
+                r1: 22,
+                color: 'rgba(180, 220, 255, 0.85)',
+                secondary: 'rgba(255, 255, 220, 0.55)',
+                thickness: 1.5,
+            });
+        }
     }
 
     _closeWorldMap() {
@@ -5019,6 +5031,34 @@ export class Game {
         this.constellationOpenedOnce = true;
         if (wasFirstOpen) this._saveGame();
         this._playBeep(720, 0.10, 'triangle', 0.12);
+        // Looksmaxx (Agent 3, R12): bigger pulse + sparkles on first
+        // opening of the constellation — once-per-run moment, deserves
+        // a stronger reaction. Subsequent opens still pulse softly.
+        if (this.player) {
+            const isFirst = wasFirstOpen;
+            this.spawnPickupPulse(this.player.cx, this.player.cy - 6, {
+                life: isFirst ? 0.7 : 0.4,
+                r0: isFirst ? 8 : 5,
+                r1: isFirst ? 40 : 22,
+                color: 'rgba(200, 230, 255, 0.95)',
+                secondary: 'rgba(255, 255, 220, 0.65)',
+                thickness: isFirst ? 2.2 : 1.5,
+            });
+            if (isFirst) {
+                this._spawnParticles(this.player.cx, this.player.cy - 6, {
+                    count: 22,
+                    spread: Math.PI * 2,
+                    minSpeed: 30,
+                    maxSpeed: 90,
+                    friction: 0.88,
+                    gravity: -10,
+                    life: 1.0,
+                    colors: ['#a4ddff', '#dffaff', '#ffe78a', '#ffffff'],
+                    size: 1,
+                    shrink: true,
+                });
+            }
+        }
         this._playBeep(900, 0.14, 'sine', 0.08);
     }
 
