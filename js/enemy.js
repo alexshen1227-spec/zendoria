@@ -1007,6 +1007,37 @@ export class Enemy {
         }
 
         if (hasTransform) ctx.restore();
+
+        // Looksmaxx (Agent 3, R12): attack-charge dot above the head for any
+        // enemy that has an attackTimer ticking (RangedEnemy, TankEnemy in
+        // its AOE windup, etc). Brightens as the windup peaks so the player
+        // gets a clear "an attack is about to happen" read on top of the
+        // sprite's hold-pose. Skipped on bosses (they have richer telegraphs).
+        if (this.attackTimer && this.attackTimer > 0 && !this.config.isBoss && this.attackTotal) {
+            const chargeT = 1 - Math.max(0, Math.min(1, this.attackTimer / this.attackTotal));
+            const dotX = this.x + this.w / 2;
+            const dotY = this.y - 4;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            // Color hot orange for melee/AOE, cyan for ranged. Use kind to switch.
+            const isRanged = this.config.projectileKind || this.config.arrowSpeed
+                || this.config.projectileSpeed;
+            const baseRgb = isRanged ? '170, 240, 255' : '255, 180, 100';
+            const r = 2 + chargeT * 3;
+            const alpha = 0.55 + chargeT * 0.4;
+            ctx.fillStyle = `rgba(${baseRgb}, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(dotX, dotY, r, 0, Math.PI * 2);
+            ctx.fill();
+            // White hot core near release.
+            if (chargeT > 0.5) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${(chargeT - 0.5) * 1.6})`;
+                ctx.beginPath();
+                ctx.arc(dotX, dotY, Math.max(0.8, r * 0.5), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
     }
 
     _currentFrame() {
