@@ -8053,6 +8053,31 @@ export class Game {
         this._clampSkillSelection();
         this._playBeep(720, 0.08, 'triangle', 0.14);
         this._playBeep(940, 0.12, 'sine', 0.1);
+        // Looksmaxx (Agent 3, R12): pop a celebratory pulse on the player
+        // (where the panel is conceptually opening from). Small enough not
+        // to distract from the panel itself once it fades in.
+        if (this.player) {
+            this.spawnPickupPulse(this.player.cx, this.player.cy - 6, {
+                life: 0.45,
+                r0: 6,
+                r1: 28,
+                color: 'rgba(168, 245, 200, 0.95)',
+                secondary: 'rgba(255, 255, 220, 0.65)',
+                thickness: 1.8,
+            });
+            this._spawnParticles(this.player.cx, this.player.cy - 6, {
+                count: 12,
+                spread: Math.PI * 2,
+                minSpeed: 26,
+                maxSpeed: 90,
+                friction: 0.88,
+                gravity: -15,
+                life: 0.7,
+                colors: ['#a8f5c8', '#dffaff', '#ffffff'],
+                size: 1,
+                shrink: true,
+            });
+        }
     }
 
     _closeSkillTree() {
@@ -9497,8 +9522,34 @@ export class Game {
             ctx.fillStyle = '#10182a';
             ctx.fillRect(barX, mY, barW, 5);
             const manaPct = this.player.maxMana > 0 ? (this.visualMana || this.player.mana) / this.player.maxMana : 0;
-            ctx.fillStyle = '#5dbcff';
+            // Looksmaxx (Agent 3, R12): mana low warning — color shifts to
+            // dim+desat blue when below 25% (can't cast), brighter cyan
+            // when full, and pulses subtly when right at the threshold.
+            const isLow = manaPct < 0.25;
+            const isFull = manaPct >= 0.99;
+            const manaPulse = Math.sin(this.gameTime * 5) * 0.5 + 0.5;
+            let manaColor = '#5dbcff';
+            if (isLow) {
+                manaColor = `rgb(${Math.round(70 + manaPulse * 30)}, ${Math.round(110 + manaPulse * 40)}, ${Math.round(160 + manaPulse * 40)})`;
+            } else if (isFull) {
+                manaColor = '#a4ddff';
+            }
+            ctx.fillStyle = manaColor;
             ctx.fillRect(barX + 1, mY + 1, Math.max(0, (barW - 2) * Math.min(1, manaPct)), 3);
+            // Top-edge bright stripe (matches HP bar style).
+            ctx.fillStyle = isFull
+                ? `rgba(255, 255, 255, ${0.5 + manaPulse * 0.3})`
+                : `rgba(200, 230, 255, ${0.3 + manaPulse * 0.15})`;
+            ctx.fillRect(barX + 1, mY + 1, Math.max(0, (barW - 2) * Math.min(1, manaPct)), 1);
+            // FULL halo: when mana hits cap, brief outline pop.
+            if (isFull) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.strokeStyle = `rgba(164, 221, 255, ${0.55 + manaPulse * 0.30})`;
+                ctx.lineWidth = 1;
+                ctx.strokeRect(barX - 0.5, mY - 0.5, barW + 1, 6);
+                ctx.restore();
+            }
             font.draw(ctx, 'MP', 93, mY - 2, { color: '#a4ddff' });
             nextBarY = mY + 8;
         }
