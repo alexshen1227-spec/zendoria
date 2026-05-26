@@ -1393,6 +1393,39 @@ export class Game {
             }
             this._recordEnemySlain(this.tidewardenBoss);
             this._createCheckpoint('Tidewarden Felled');
+            // Looksmaxx (Agent 3, R12): TIDEWARDEN DEFEAT — the
+            // game-ending boss falls. Massive cinematic burst before
+            // the ending sequence takes over the screen.
+            this.spawnPickupPulse(this.tidewardenBoss.cx, this.tidewardenBoss.cy, {
+                life: 1.6,
+                r0: 18,
+                r1: 140,
+                color: 'rgba(127, 229, 255, 0.98)',
+                secondary: 'rgba(220, 250, 255, 0.75)',
+                thickness: 3.4,
+            });
+            this._spawnCritFlash(this.tidewardenBoss.cx, this.tidewardenBoss.cy, {
+                life: 1.1,
+                color: '#7fe5ff',
+                scale: 5.0,
+                bolts: 18,
+            });
+            this._spawnParticles(this.tidewardenBoss.cx, this.tidewardenBoss.cy, {
+                count: 60,
+                spread: Math.PI * 2,
+                minSpeed: 60,
+                maxSpeed: 220,
+                friction: 0.88,
+                gravity: -5,
+                life: 1.8,
+                colors: ['#7fe5ff', '#dffaff', '#a4ddff', '#ffffff'],
+                size: 2,
+                shrink: true,
+            });
+            this.applyCameraKick(0, -14, 1.2);
+            this.levelUpFlash = Math.max(this.levelUpFlash || 0, 1.6);
+            this.hitStopTimer = Math.max(this.hitStopTimer, 0.5);
+            this.screenShake = Math.max(this.screenShake, 2.8);
             // Begin ending sequence.
             this.endingState = 'cutscene';
             this.endingPage = 0;
