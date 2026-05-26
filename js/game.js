@@ -4555,16 +4555,25 @@ export class Game {
         const fadeOut = Math.min(1, Math.max(0, s.life) / 4); // last 4s tapers
         const alpha = fadeIn * fadeOut * (0.7 + pulse * 0.3);
         if (alpha <= 0) return;
+        // Looksmaxx (Agent 3, R12): vertical bob (subtle hover) + bigger
+        // additive halo via radial gradient for that ethereal pickup feel.
+        const bobY = Math.sin(s.phase * 1.7) * 1.3;
         ctx.save();
         ctx.globalAlpha = alpha;
-        // Amber glow halo
-        ctx.fillStyle = 'rgba(255, 206, 120, 0.22)';
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, 4 + pulse * 2, 0, Math.PI * 2);
-        ctx.fill();
-        // Shard body — jagged amber splinter
+        // Big additive radial halo (was a single flat circle before).
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const haloR = 6 + pulse * 3;
+        const grad = ctx.createRadialGradient(s.x, s.y + bobY, 0, s.x, s.y + bobY, haloR);
+        grad.addColorStop(0, `rgba(255, 220, 140, ${0.55 + pulse * 0.20})`);
+        grad.addColorStop(0.55, `rgba(255, 180, 70, ${0.20 + pulse * 0.15})`);
+        grad.addColorStop(1, 'rgba(255, 180, 70, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(s.x - haloR, s.y + bobY - haloR, haloR * 2, haloR * 2);
+        ctx.restore();
+        // Shard body — jagged amber splinter (bobs with hover).
         const sx = Math.round(s.x);
-        const sy = Math.round(s.y);
+        const sy = Math.round(s.y + bobY);
         ctx.fillStyle = '#fff1b8';
         ctx.fillRect(sx - 1, sy - 3, 2, 6);
         ctx.fillStyle = '#f5b85a';
@@ -4572,6 +4581,19 @@ export class Game {
         ctx.fillRect(sx + 1, sy - 1, 1, 1);
         ctx.fillStyle = '#fffbe0';
         ctx.fillRect(sx, sy - 2, 1, 1);
+        // Tiny tip sparkle that flickers in and out.
+        if (Math.sin(s.phase * 3) > 0.7) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(sx, sy - 3, 1, 1);
+            ctx.restore();
+        }
+        // Ground shadow ellipse beneath the shard (stays put even as it bobs).
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.32 * fadeOut})`;
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y + 3, 3, 1, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
     }
 
