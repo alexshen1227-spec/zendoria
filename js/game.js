@@ -6988,6 +6988,28 @@ export class Game {
         // Soft chime so the cast feels good.
         this._playBeep(820, 0.06, 'triangle', 0.12);
         this._playBeep(1180, 0.08, 'sine', 0.08);
+        // Looksmaxx (Agent 3, R12): cast burst — small cyan crit flash +
+        // spark cone in the cast direction. Reads as the staff releasing
+        // a charge rather than just appearing-bolt.
+        this._spawnCritFlash(cast.originX, cast.originY, {
+            life: 0.18,
+            color: '#bff1ff',
+            scale: 0.9,
+            bolts: 3,
+        });
+        this._spawnParticles(cast.originX, cast.originY, {
+            count: 5,
+            angle,
+            spread: Math.PI * 0.35,
+            minSpeed: 40,
+            maxSpeed: 100,
+            friction: 0.88,
+            gravity: 0,
+            life: 0.2,
+            colors: ['#dffaff', '#a4ddff', '#ffffff'],
+            size: 1,
+            shrink: true,
+        });
     }
 
     _updateProjectiles(dt) {
