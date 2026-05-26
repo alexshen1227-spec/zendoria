@@ -1900,8 +1900,45 @@ export class Game {
         } else {
             alpha = Math.max(0, 1 - this.realmFade.t / this.realmFade.inDuration);
         }
-        ctx.fillStyle = `rgba(0, 0, 0, ${alpha.toFixed(3)})`;
+        // Looksmaxx (Agent 3, R12): realm fade now uses a deep aether-tinted
+        // radial gradient (dark cosmic blue from center) so it reads as
+        // 'stepping into a rift', not a generic black. Plus a swirling
+        // arcane ring at the peak of the fade.
+        const cx = NATIVE_WIDTH / 2;
+        const cy = NATIVE_HEIGHT / 2;
+        const grad = ctx.createRadialGradient(
+            cx, cy, 0,
+            cx, cy, Math.max(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.7,
+        );
+        grad.addColorStop(0, `rgba(20, 8, 40, ${alpha.toFixed(3)})`);
+        grad.addColorStop(0.5, `rgba(8, 4, 20, ${alpha.toFixed(3)})`);
+        grad.addColorStop(1, `rgba(0, 0, 0, ${alpha.toFixed(3)})`);
+        ctx.fillStyle = grad;
         ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
+        // Peak swirl: at full-black moment (alpha > 0.85), draw a cyan ring
+        // that contracts toward center — gives the player a sense of being
+        // pulled through the rift.
+        if (alpha > 0.85) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const ringPhase = this.realmFade.phase === 'out'
+                ? (this.realmFade.t / this.realmFade.outDuration)
+                : (1 - this.realmFade.t / this.realmFade.inDuration);
+            const ringR = 40 + (1 - ringPhase) * 60;
+            const ringA = (alpha - 0.85) * 4 * 0.5;
+            ctx.strokeStyle = `rgba(127, 229, 255, ${ringA})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = `rgba(180, 240, 255, ${ringA * 0.6})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(cx, cy, ringR + 6, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
     }
 
     _updateTitleInput() {
