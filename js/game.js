@@ -8996,6 +8996,53 @@ export class Game {
                         ctx.stroke();
                         ctx.restore();
                     }
+                    // Looksmaxx (Agent 3, R12): WARD buff ground halo —
+                    // gentle pale-blue ellipse around the feet when buff
+                    // is active. Tells the player "you're warded".
+                    if (this.player.buffWardTimer > 0) {
+                        const pulse = Math.sin(this.gameTime * 3.5) * 0.5 + 0.5;
+                        const r = 12 + pulse * 2;
+                        ctx.save();
+                        ctx.globalCompositeOperation = 'lighter';
+                        ctx.strokeStyle = `rgba(223, 246, 255, ${0.32 + pulse * 0.18})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.ellipse(this.player.cx, this.player.y + this.player.h - 2,
+                            r, r * 0.32, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                    // Looksmaxx (Agent 3, R12): MIGHT ground halo — warm
+                    // orange ellipse during might buff. Distinct color from
+                    // ward so the player reads which buff is up at a glance.
+                    if (this.player.buffMightTimer > 0) {
+                        const pulse = Math.sin(this.gameTime * 4) * 0.5 + 0.5;
+                        const r = 12 + pulse * 2;
+                        ctx.save();
+                        ctx.globalCompositeOperation = 'lighter';
+                        ctx.strokeStyle = `rgba(255, 154, 112, ${0.32 + pulse * 0.18})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.ellipse(this.player.cx, this.player.y + this.player.h - 2,
+                            r, r * 0.32, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                    // Looksmaxx (Agent 3, R12): SWIFT ground halo — mint
+                    // green ellipse during swift buff.
+                    if (this.player.buffSwiftTimer > 0) {
+                        const pulse = Math.sin(this.gameTime * 5) * 0.5 + 0.5;
+                        const r = 12 + pulse * 2;
+                        ctx.save();
+                        ctx.globalCompositeOperation = 'lighter';
+                        ctx.strokeStyle = `rgba(142, 255, 236, ${0.32 + pulse * 0.18})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.ellipse(this.player.cx, this.player.y + this.player.h - 2,
+                            r, r * 0.32, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
                     this.player.draw(ctx, nightFactor);
                 },
             });
