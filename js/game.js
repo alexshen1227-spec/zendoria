@@ -9982,9 +9982,28 @@ export class Game {
             ctx.fillStyle = gradRight;
             ctx.fillRect(116, 6, 134, rightPanelH);
             if (pulseStrength > 0) {
-                ctx.strokeStyle = `rgba(255, 222, 138, ${0.35 + pulseFlash * 0.55 * pulseStrength})`;
+                // Looksmaxx (Agent 3, R12): expanded objective-pulse glow.
+                // The existing 1px stroke stays as the base, but we now layer
+                // an outer additive wash and a soft corner-flare so the
+                // change-of-objective event reads at a glance even if the
+                // player wasn't looking at the panel.
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.fillStyle = `rgba(255, 222, 138, ${0.06 + pulseFlash * 0.10 * pulseStrength})`;
+                ctx.fillRect(114, 4, 138, rightPanelH + 4);
+                ctx.restore();
+                ctx.strokeStyle = `rgba(255, 222, 138, ${0.45 + pulseFlash * 0.55 * pulseStrength})`;
                 ctx.lineWidth = 1;
                 ctx.strokeRect(116.5, 6.5, 133, rightPanelH - 1);
+                // Corner flare ticks (top-left + top-right) for a small
+                // "ATTENTION" marker. Faded by pulseStrength so they only
+                // appear during active change-flash window.
+                const tickAlpha = (0.5 + pulseFlash * 0.5) * pulseStrength;
+                ctx.fillStyle = `rgba(255, 240, 180, ${tickAlpha})`;
+                ctx.fillRect(116, 6, 3, 1);
+                ctx.fillRect(116, 6, 1, 3);
+                ctx.fillRect(247, 6, 3, 1);
+                ctx.fillRect(249, 6, 1, 3);
             }
             const headerColor = pulseStrength > 0
                 ? (pulseFlash > 0.5 ? '#ffe78a' : '#fff1b5')
