@@ -5476,9 +5476,43 @@ export class Game {
             title,
             image,
             body,
+            openedAt: this.gameTime || 0,
         };
         if (this.input) this.input.pressed = {};
         this._playBeep(880, 0.14, 'triangle', 0.16);
+        // Looksmaxx (Agent 3, R12): big celebration on reward popup — this is
+        // usually weapon unlocks, the rarest event in the game. Pulse +
+        // bright sparkles around player, screen flash bump, camera kick up.
+        if (this.player) {
+            this.spawnPickupPulse(this.player.cx, this.player.cy - 6, {
+                life: 0.8,
+                r0: 8,
+                r1: 50,
+                color: 'rgba(255, 240, 180, 0.95)',
+                secondary: 'rgba(255, 255, 230, 0.7)',
+                thickness: 2.4,
+            });
+            this._spawnCritFlash(this.player.cx, this.player.cy - 6, {
+                life: 0.6,
+                color: '#ffe78a',
+                scale: 3,
+                bolts: 10,
+            });
+            this._spawnParticles(this.player.cx, this.player.cy - 6, {
+                count: 40,
+                spread: Math.PI * 2,
+                minSpeed: 50,
+                maxSpeed: 160,
+                friction: 0.85,
+                gravity: -5,
+                life: 1.4,
+                colors: ['#ffe78a', '#fff6d3', '#a4ddff', '#ffffff', '#ff9e5a'],
+                size: 2,
+                shrink: true,
+            });
+            this.applyCameraKick(0, -10, 0.5);
+            this.levelUpFlash = Math.max(this.levelUpFlash || 0, 1.1);
+        }
     }
 
     _updateRewardPopup() {
