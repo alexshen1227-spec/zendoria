@@ -1343,6 +1343,10 @@ export class TankEnemy extends Enemy {
             const reduced = Math.max(0, Math.round(afterResist * (1 - this.config.blockReduction)));
             this.blockTimer = this.blockTotal;
             this.flashTimer = 0.12;
+            // Looksmaxx (Agent 3, R12): flag the block so game.js can spawn
+            // a deflect-spark + small ring at the hit point. Consumed once
+            // per frame in the enemy-loop processing.
+            this.pendingBlockFx = true;
             // Light knockback even on block
             const push = dirToVector(direction);
             this.knockback = {

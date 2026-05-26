@@ -2959,6 +2959,37 @@ export class Game {
             if (damageTaken > 0) {
                 this._spawnDamageNumber(this.player.cx, this.player.y - 2, damageTaken, { variant: 'player' });
             }
+            // Looksmaxx (Agent 3, R12): tank block deflect VFX. Consumes
+            // pendingBlockFx set by TankEnemy.takeHit when a block triggers.
+            if (enemy.pendingBlockFx) {
+                enemy.pendingBlockFx = false;
+                // Bright white deflect ring + 6-spark burst at the hit point
+                // (we approximate hit point with enemy center top since the
+                // exact hitbox-edge is wherever player swing landed).
+                const bx = enemy.cx;
+                const by = enemy.cy - 4;
+                this.spawnPickupPulse(bx, by, {
+                    life: 0.3,
+                    r0: 6,
+                    r1: 18,
+                    color: 'rgba(255, 255, 230, 0.9)',
+                    secondary: 'rgba(200, 230, 255, 0.6)',
+                    thickness: 1.5,
+                });
+                this._spawnParticles(bx, by, {
+                    count: 6,
+                    spread: Math.PI * 2,
+                    minSpeed: 30,
+                    maxSpeed: 90,
+                    friction: 0.86,
+                    gravity: 30,
+                    life: 0.25,
+                    colors: ['#ffffff', '#ffeb99', '#dffaff'],
+                    size: 1,
+                });
+                this._playBeep(880, 0.04, 'square', 0.05);
+            }
+
             // Looksmaxx (Agent 3, R12): aggro acquisition flash. Detect the
             // moment an enemy transitions into 'chase' for the first time
             // since its last non-chase state, then emit a 2-mote red eye
