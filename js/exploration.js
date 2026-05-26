@@ -258,6 +258,44 @@ export class BuffShrine {
             ctx.fillStyle = this.color;
             ctx.fillRect(this.x + 3, this.y + this.h - 1, Math.round((this.w - 6) * frac), 2);
         }
+
+        // Looksmaxx (Agent 3, R12): activation flash — when activateFlash
+        // > 0 (set in activate()), draw a big expanding ring + 6 vertical
+        // ember sprites jetting up from the bowl. Sells the moment the
+        // shrine triggers way harder than the existing alpha bump did.
+        if (this.activateFlash > 0) {
+            const t = this.activateFlash;
+            const exp = 1 - t;
+            const rgb = this._hexToRgb(this.color);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            // Expanding shock ring at the bowl height.
+            ctx.strokeStyle = `rgba(${rgb}, ${t * 0.9})`;
+            ctx.lineWidth = 1.5 * t + 0.5;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.y + 3, 4 + exp * 28, 0, Math.PI * 2);
+            ctx.stroke();
+            // Inner brighter ring.
+            ctx.strokeStyle = `rgba(255, 255, 230, ${t * 0.7})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(this.cx, this.y + 3, Math.max(2, 4 + exp * 18), 0, Math.PI * 2);
+            ctx.stroke();
+            // Six ember motes jetting upward from bowl.
+            for (let i = 0; i < 6; i++) {
+                const aoff = (i / 6) * Math.PI * 2;
+                const ex = this.cx + Math.cos(aoff) * 3 + Math.sin(this.glowTimer * 4 + i) * 1.5;
+                const ey = this.y + 1 - exp * (10 + (i % 3) * 4);
+                ctx.fillStyle = `rgba(${rgb}, ${t * 0.8})`;
+                ctx.fillRect(Math.round(ex - 1), Math.round(ey - 1), 2, 2);
+                // White hot tip.
+                if (i % 2 === 0) {
+                    ctx.fillStyle = `rgba(255, 255, 240, ${t})`;
+                    ctx.fillRect(Math.round(ex), Math.round(ey), 1, 1);
+                }
+            }
+            ctx.restore();
+        }
     }
 
     _hexToRgb(hex) {
