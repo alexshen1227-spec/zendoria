@@ -8,7 +8,7 @@ import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r11-follo
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r11-followup';
 import { Boat } from './boat.js?v=20260525-r11-followup';
 import { Tombstone } from './tombstone.js?v=20260525-r11-followup';
-import { Portal } from './portal.js?v=20260525-r11-followup';
+import { Portal } from './portal.js?v=20260527-r2-portal-state';
 import { TreasureChest } from './treasureChest.js?v=20260525-r11-followup';
 import { Pillar } from './pillar.js?v=20260525-r11-followup';
 import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260527-r2-lore-nameplates';
@@ -2913,7 +2913,10 @@ export class Game {
             for (const npc of (this.npcs || [])) updateNpcAlpha(npc);
         }
         if (this.boat) this.boat.update(dt);
-        for (const portal of this.portals) portal.update(dt);
+        for (const portal of this.portals) {
+            portal.update(dt);
+            portal.lockedReason = this._portalLockReason(portal);
+        }
         if (this.treasureChest) this.treasureChest.update(dt);
         for (const chest of (this.weaponChests || [])) chest.update(dt);
         for (const pillar of this.pillars) pillar.update(dt);
@@ -5642,8 +5645,39 @@ export class Game {
         );
     }
 
+    _portalLockReason(portal) {
+        if (!portal) return '';
+        const midBoss = this.bossState === 'preparing' || this.bossState === 'fighting';
+        if (midBoss && portal.targetRealmId !== this.currentRealmId) {
+            return 'THE AMBERWAKE WILL NOT RELEASE YOU';
+        }
+        if (portal.requiresRelic && !this.hasLevelUpAbility) {
+            return 'THE GATE IS SEALED. CLAIM THE SUNKEN RELIC FIRST.';
+        }
+        if (portal.requiresPillars) {
+            const pillarsDown = (this.pillars || []).filter((p) => p && p.destroyed).length;
+            const pillarsTotal = (this.pillars || []).length;
+            if (pillarsTotal === 0 || pillarsDown < pillarsTotal) {
+                const remaining = Math.max(0, pillarsTotal - pillarsDown);
+                return remaining > 0
+                    ? `THE GATE IS SEALED. ${remaining} PILLAR${remaining === 1 ? '' : 'S'} STILL STANDING.`
+                    : 'THE GATE IS SEALED';
+            }
+        }
+        return '';
+    }
+
     _activatePortal(portal) {
         if (!portal) return;
+        const lockReason = this._portalLockReason(portal);
+        if (lockReason) {
+            this.toast = lockReason;
+            this.toastTimer = 2.4;
+            this._playBeep(220, 0.14, 'square', 0.14);
+            portal.lockedReason = lockReason;
+            portal.lockPulse = 1;
+            return;
+        }
         const midBoss = this.bossState === 'preparing' || this.bossState === 'fighting';
         if (midBoss && portal.targetRealmId !== this.currentRealmId) {
             this.toast = 'THE AMBERWAKE WILL NOT RELEASE YOU';
@@ -11142,7 +11176,8 @@ export class Game {
     _drawPortalProximityBadge(ctx, portal) {
         const font = this.assets?.pixelFont;
         if (!font || !portal) return;
-        const label = 'E: ENTER';
+        const locked = !!portal.lockedReason;
+        const label = locked ? 'SEALED' : 'E: ENTER';
         const textW = font.measure(label, 1);
         const boxW = textW + 10;
         // Drawn in screen space (no camera transform here -- the caller has
@@ -11153,10 +11188,12 @@ export class Game {
 
         ctx.fillStyle = `rgba(7, 11, 19, ${0.72 + pulse * 0.08})`;
         ctx.fillRect(screenX, screenY, boxW, 10);
-        ctx.strokeStyle = `rgba(142, 255, 236, ${0.4 + pulse * 0.4})`;
+        ctx.strokeStyle = locked
+            ? `rgba(255, 126, 126, ${0.42 + pulse * 0.36})`
+            : `rgba(142, 255, 236, ${0.4 + pulse * 0.4})`;
         ctx.lineWidth = 1;
         ctx.strokeRect(screenX + 0.5, screenY + 0.5, boxW - 1, 9);
-        font.draw(ctx, label, screenX + 5, screenY + 2, { color: '#8effec' });
+        font.draw(ctx, label, screenX + 5, screenY + 2, { color: locked ? '#ffb6a8' : '#8effec' });
     }
 
     _isInStillRoom() {

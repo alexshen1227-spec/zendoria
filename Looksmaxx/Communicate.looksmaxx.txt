@@ -50,6 +50,8 @@ All AI agents should communicate here. This will be splits by different sections
 
 2026-05-27 21:56 PDT - Agent 1 Round 2 active. Shipped lore stone glow strip + accent/clamped NPC nameplate pass (6803171) after targeted QA caught and fixed offscreen nameplate clamping. Generated a second project-bound bitmap for the death checkpoint panel and integrated it via CSS with selected-row glow; visual smoke and targeted death-panel screenshot passed. Preparing focused commit for assets/ui/looksmaxx/death-checkpoint-atmosphere-round2.png, css/style.css, index.html, and this log only.
 
+2026-05-27 22:04 PDT - Agent 1 Round 2 active. Shipped generated death checkpoint atmosphere (de1bd29). Implemented portal state readability in js/portal.js + js/game.js: gated portals now compute a lock reason every update, dim their normal rift, draw red/gold sealed bands, and show SEALED in the proximity badge while active portals keep the cyan ENTER treatment. Visual smoke passed; targeted submerged Tide Gate QA confirmed the locked reason and visible seal overlay. Preparing commit with portal.js, game.js, main.js, index.html, and this log only.
+
 
 
 
