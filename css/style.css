@@ -626,6 +626,57 @@ body::before {
     backdrop-filter: blur(4px);
 }
 
+.panel-card {
+    position: relative;
+    overflow: hidden;
+    border-color: rgba(156, 232, 255, 0.30);
+    background:
+        linear-gradient(180deg, rgba(6, 10, 21, 0.86), rgba(3, 7, 16, 0.96)),
+        rgba(7, 12, 24, 0.94);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 231, 138, 0.10),
+        inset 0 0 38px rgba(99, 221, 255, 0.05),
+        0 18px 52px rgba(0, 0, 0, 0.48),
+        0 0 32px rgba(99, 221, 255, 0.12),
+        0 0 42px rgba(255, 190, 90, 0.08);
+}
+
+.panel-card::before,
+.panel-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.panel-card::before {
+    background-image:
+        linear-gradient(180deg, rgba(3, 6, 14, 0.50), rgba(3, 6, 14, 0.76)),
+        url("../assets/ui/looksmaxx/pause-atmosphere-round2.png?v=20260528-r2-pause");
+    background-size: cover;
+    background-position: center;
+    opacity: 0.42;
+    mix-blend-mode: screen;
+    animation: title-modal-atmosphere-drift 14s ease-in-out infinite;
+}
+
+.panel-card::after {
+    border: 1px solid rgba(255, 231, 138, 0.14);
+    box-shadow:
+        inset 0 0 0 1px rgba(143, 255, 225, 0.08),
+        inset 0 0 20px rgba(255, 231, 138, 0.05);
+    background:
+        linear-gradient(90deg, rgba(143, 255, 225, 0.12), transparent 18%, transparent 82%, rgba(255, 214, 126, 0.12)),
+        repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 5px);
+    opacity: 0.32;
+    mix-blend-mode: screen;
+}
+
+.panel-card > * {
+    position: relative;
+    z-index: 1;
+}
+
 .pause-panel {
     position: relative;
     width: min(640px, calc(100vw - 32px));
@@ -690,6 +741,17 @@ body::before {
     }
 }
 
+@keyframes title-modal-atmosphere-drift {
+    0%, 100% {
+        transform: translate3d(0.35%, -0.25%, 0) scale(1.014);
+        opacity: 0.36;
+    }
+    50% {
+        transform: translate3d(-0.45%, 0.35%, 0) scale(1.024);
+        opacity: 0.48;
+    }
+}
+
 .panel-banner {
     width: min(100%, 520px);
     margin: 0 auto 4px;
@@ -705,7 +767,9 @@ body::before {
 .title-modal-body,
 .title-modal-foot {
     border: 1px solid rgba(143, 255, 225, 0.18);
-    background: rgba(7, 12, 24, 0.68);
+    background:
+        linear-gradient(90deg, rgba(255, 220, 130, 0.08), rgba(7, 12, 24, 0.74), rgba(143, 255, 225, 0.06)),
+        rgba(7, 12, 24, 0.72);
     text-align: left;
 }
 
