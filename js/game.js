@@ -7155,14 +7155,14 @@ export class Game {
         const y = this.camera.y + Math.random() * (NATIVE_HEIGHT + margin * 2) - margin;
 
         let recipes = {
-            desert: { colors: ['#ffd98a', '#e3b56b'], vx: 18, vy: 4, life: 1.6, size: 1 },
-            canyon: { colors: ['#ffd98a', '#d18a64'], vx: 12, vy: 2, life: 1.6, size: 1 },
-            salt:   { colors: ['#ffffff', '#cfe6ff'], vx: -6, vy: -4, life: 2.2, size: 1 },
-            tropics:{ colors: ['#ff99aa', '#ffccd5', '#ffe5ec'], vx: 22, vy: 0, life: 2.6, size: 1 },
-            ruins:  { colors: ['rgba(170, 245, 255, 0.45)', 'rgba(255, 255, 255, 0.35)', 'rgba(100, 220, 255, 0.4)'], vx: 0, vy: 0, life: 3.2, size: 2.5, caustic: true },
-            steppe: { colors: ['#caa86a', '#a37c44'], vx: 16, vy: 2, life: 1.8, size: 1 },
-            burnt:  { colors: ['#ff9d5c', '#ffa24e', '#c44b1a'], vx: 4, vy: -15, life: 1.8, size: 1.2 },
-            driftmere: { colors: ['#a2f2e5', '#8cd5ff', '#ffffff'], vx: 0, vy: -12, life: 2.8, size: 1.2 },
+            desert: { colors: ['#ffd98a', '#e3b56b'], vx: 18, vy: 4, life: 1.6, size: 1, strip: this.assets?.frontierDustMotesStrip, spriteScale: 0.42, additive: true },
+            canyon: { colors: ['#ffd98a', '#d18a64'], vx: 12, vy: 2, life: 1.6, size: 1, strip: this.assets?.frontierDustMotesStrip, spriteScale: 0.40, additive: true },
+            salt:   { colors: ['#ffffff', '#cfe6ff'], vx: -6, vy: -4, life: 2.2, size: 1, strip: this.assets?.driftmereBiolumeMotesStrip, spriteScale: 0.34, additive: true },
+            tropics:{ colors: ['#ff99aa', '#ffccd5', '#ffe5ec'], vx: 22, vy: 0, life: 2.6, size: 1, strip: this.assets?.sunkenCoralMotesStrip, spriteScale: 0.38, additive: true },
+            ruins:  { colors: ['rgba(170, 245, 255, 0.45)', 'rgba(255, 255, 255, 0.35)', 'rgba(100, 220, 255, 0.4)'], vx: 0, vy: 0, life: 3.2, size: 2.5, caustic: true, strip: this.assets?.submergedCausticMotesStrip, spriteScale: 0.58, additive: true },
+            steppe: { colors: ['#caa86a', '#a37c44'], vx: 16, vy: 2, life: 1.8, size: 1, strip: this.assets?.frontierDustMotesStrip, spriteScale: 0.38, additive: true },
+            burnt:  { colors: ['#ff9d5c', '#ffa24e', '#c44b1a'], vx: 4, vy: -15, life: 1.8, size: 1.2, strip: this.assets?.frontierDustMotesStrip, spriteScale: 0.44, additive: true },
+            driftmere: { colors: ['#a2f2e5', '#8cd5ff', '#ffffff'], vx: 0, vy: -12, life: 2.8, size: 1.2, strip: this.assets?.driftmereBiolumeMotesStrip, spriteScale: 0.42, additive: true },
         };
 
         let r = recipes[biome.key] || recipes.driftmere;
@@ -7175,7 +7175,10 @@ export class Game {
                 vy: -14,
                 life: 3.2,
                 size: 1.5,
-                shroud: true
+                shroud: true,
+                strip: this.assets?.driftmereBiolumeMotesStrip,
+                spriteScale: 0.36,
+                additive: true,
             };
         }
 
@@ -7193,7 +7196,13 @@ export class Game {
             size: r.size + (Math.random() < 0.2 ? 1 : 0),
             shrink: r.shroud || false,
             ambient: true,
-            caustic: r.caustic || false
+            caustic: r.caustic || false,
+            strip: r.strip || null,
+            spriteScale: r.spriteScale || 1,
+            spriteFrameRate: r.caustic ? 8 : 10,
+            spriteFrameOffset: Math.floor(Math.random() * 1000),
+            rotation: (Math.random() - 0.5) * 0.35,
+            additive: !!r.additive,
         });
     }
 
@@ -7209,6 +7218,10 @@ export class Game {
         const colors = opts.colors || [opts.color || '#ffe78a'];
         const size = opts.size != null ? opts.size : 2;
         const shrink = opts.shrink !== false;
+        const strip = opts.strip || null;
+        const spriteScale = opts.spriteScale != null ? opts.spriteScale : 1;
+        const spriteFrameRate = opts.spriteFrameRate != null ? opts.spriteFrameRate : 12;
+        const additive = !!opts.additive;
 
         for (let i = 0; i < count; i++) {
             const angle = baseAngle != null
@@ -7227,6 +7240,12 @@ export class Game {
                 color: colors[(Math.random() * colors.length) | 0],
                 size: size + (Math.random() < 0.25 ? 1 : 0),
                 shrink,
+                strip,
+                spriteScale,
+                spriteFrameRate,
+                spriteFrameOffset: Math.floor(Math.random() * 1000),
+                rotation: opts.rotation || 0,
+                additive,
             });
         }
     }
@@ -8176,14 +8195,39 @@ export class Game {
         for (const p of this.particles) {
             const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
             const size = p.shrink ? Math.max(1, Math.ceil(p.size * alpha)) : p.size;
-            ctx.globalAlpha = alpha;
-            ctx.fillStyle = p.color;
-            ctx.fillRect(
-                Math.round(p.x - size / 2),
-                Math.round(p.y - size / 2),
-                size,
-                size,
-            );
+            ctx.globalAlpha = 1;
+            if (p.strip && typeof p.strip.drawFrame === 'function') {
+                const frameCount = Math.max(1, p.strip.cols * p.strip.rows);
+                const frame = Math.floor(this.gameTime * (p.spriteFrameRate || 12) + (p.spriteFrameOffset || 0)) % frameCount;
+                const scale = (p.spriteScale || 1) * (p.shrink ? Math.max(0.28, alpha) : 1);
+                ctx.save();
+                if (p.additive) ctx.globalCompositeOperation = 'lighter';
+                p.strip.drawFrame(
+                    ctx,
+                    frame % p.strip.cols,
+                    Math.floor(frame / p.strip.cols),
+                    Math.round(p.x - p.strip.frameW / 2),
+                    Math.round(p.y - p.strip.frameH / 2),
+                    {
+                        alpha,
+                        rotation: p.rotation || 0,
+                        originX: Math.round(p.strip.frameW / 2),
+                        originY: Math.round(p.strip.frameH / 2),
+                        scaleX: scale,
+                        scaleY: scale,
+                    },
+                );
+                ctx.restore();
+            } else {
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(
+                    Math.round(p.x - size / 2),
+                    Math.round(p.y - size / 2),
+                    size,
+                    size,
+                );
+            }
         }
         ctx.globalAlpha = 1;
     }
