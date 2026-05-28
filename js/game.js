@@ -5920,9 +5920,38 @@ export class Game {
         const stones = this._constellationStones || [];
         const viewW = NATIVE_WIDTH;
         const viewH = NATIVE_HEIGHT;
-        // Backdrop — deep starless night.
-        ctx.fillStyle = 'rgba(7, 9, 16, 0.96)';
-        ctx.fillRect(0, 0, viewW, viewH);
+        // Backdrop: generated celestial archive with a dark readability veil.
+        const atmosphere = this.assets?.constellationAtmosphereImage;
+        if (atmosphere) {
+            const imgAspect = atmosphere.width / atmosphere.height;
+            const viewAspect = viewW / viewH;
+            let sx = 0;
+            let sy = 0;
+            let sw = atmosphere.width;
+            let sh = atmosphere.height;
+            if (imgAspect > viewAspect) {
+                sw = Math.round(atmosphere.height * viewAspect);
+                sx = Math.round((atmosphere.width - sw) / 2);
+            } else {
+                sh = Math.round(atmosphere.width / viewAspect);
+                sy = Math.round((atmosphere.height - sh) / 2);
+            }
+            const previousSmoothing = ctx.imageSmoothingEnabled;
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(atmosphere, sx, sy, sw, sh, 0, 0, viewW, viewH);
+            ctx.imageSmoothingEnabled = previousSmoothing;
+            ctx.fillStyle = 'rgba(4, 6, 13, 0.48)';
+            ctx.fillRect(0, 0, viewW, viewH);
+            const veil = ctx.createRadialGradient(viewW / 2, viewH * 0.43, 18, viewW / 2, viewH * 0.43, viewW * 0.68);
+            veil.addColorStop(0, 'rgba(0, 0, 0, 0.10)');
+            veil.addColorStop(0.56, 'rgba(4, 7, 14, 0.34)');
+            veil.addColorStop(1, 'rgba(1, 2, 8, 0.76)');
+            ctx.fillStyle = veil;
+            ctx.fillRect(0, 0, viewW, viewH);
+        } else {
+            ctx.fillStyle = 'rgba(7, 9, 16, 0.96)';
+            ctx.fillRect(0, 0, viewW, viewH);
+        }
 
         // Pre-compute star positions and read totals for the phase check.
         const readStones = stones.filter(s => s.read);
@@ -5930,6 +5959,21 @@ export class Game {
         const totalStones = stones.length;
         const positions = {};
         for (const s of stones) positions[s.id] = this._constellationStarPosition(s.id, viewW, viewH);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const drift = this.settings.reducedMotion ? 0 : this.gameTime * 0.18;
+        for (let i = 0; i < 28; i++) {
+            const x = (17 + i * 43 + Math.floor(drift * (i % 5 + 1) * 11)) % viewW;
+            const y = 12 + ((i * 29 + Math.floor(drift * 17)) % 142);
+            const alpha = 0.08 + ((i * 7) % 11) / 100;
+            ctx.fillStyle = i % 3 === 0
+                ? `rgba(255, 226, 160, ${alpha})`
+                : `rgba(127, 229, 255, ${alpha})`;
+            ctx.fillRect(x, y, 1, 1);
+            if (i % 7 === 0) ctx.fillRect(Math.max(0, x - 1), y, 3, 1);
+        }
+        ctx.restore();
 
         // Lines first (under stars). Only when both endpoints are read AND
         // share a group.
@@ -5961,6 +6005,25 @@ export class Game {
             }
         }
 
+        for (const g of Object.keys(byGroup)) {
+            const members = byGroup[g];
+            if (members.length < 2) continue;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.16;
+            ctx.strokeStyle = groupColors[g] || 'rgba(160,160,170,0.4)';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < members.length - 1; i++) {
+                const a = positions[members[i].id];
+                const b = positions[members[i + 1].id];
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
         // Stars
         const starColors = {
             aether:  '#a9f0ff',
@@ -5978,6 +6041,9 @@ export class Game {
             } else {
                 // Read — small filled circle with soft aura.
                 const col = starColors[s.group] || '#fff';
+                const shimmer = this.settings.reducedMotion
+                    ? 0.55
+                    : Math.sin(this.gameTime * 3.4 + p.x * 0.13 + p.y * 0.09) * 0.25 + 0.55;
                 const aura = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 6);
                 aura.addColorStop(0, col);
                 // Soft white inner falloff. The previous form chained
@@ -5987,6 +6053,14 @@ export class Game {
                 // every Constellation frame.
                 aura.addColorStop(0.6, 'rgba(255, 255, 255, 0.3)');
                 aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalAlpha = 0.10 + shimmer * 0.14;
+                ctx.fillStyle = aura;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
                 ctx.fillStyle = col;
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
@@ -6061,7 +6135,7 @@ export class Game {
         let hintScale = fontScale;
         if (font.measure(hint, hintScale) > viewW - 8) hintScale = 1;
         const hw = font.measure(hint, hintScale);
-        font.draw(ctx, hint, Math.round((viewW - hw) / 2), viewH - (isLarge ? 12 : 7), { color: '#5a6a7a', scale: hintScale });
+        font.draw(ctx, hint, Math.round((viewW - hw) / 2), viewH - (isLarge ? 14 : 10), { color: '#6f8394', scale: hintScale });
 
         // Phase 3 reveal — when every visible stone is read.
         if (totalStones > 0 && totalRead >= totalStones) {

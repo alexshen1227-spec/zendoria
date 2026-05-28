@@ -816,6 +816,7 @@ export async function loadGameAssets() {
         foliageSwayOverlayImage,
         glassreachShimmerImage,
         cinderwasteHeatShimmerImage,
+        constellationAtmosphereImage,
         
         ...runtimeImages
     ] = await Promise.all([
@@ -888,6 +889,7 @@ export async function loadGameAssets() {
         loadImage('assets/sprites/environment/codex_round11_foliage_sway_overlay_strip.png'),
         loadImage('assets/sprites/environment/codex_round11_glassreach_shimmer_strip.png'),
         loadImage('assets/sprites/environment/codex_round11_cinderwaste_heat_shimmer_strip.png'),
+        loadImage('assets/ui/looksmaxx/constellation-atmosphere-round2.png?v=20260528-r2-constellation'),
         
         ...enemyEntries.map(([kind, config]) => loadImage(config.src).catch((error) => {
             // New enemy kinds (e.g. coralCrawler, deepveilSpecter) may not have
@@ -1038,6 +1040,7 @@ export async function loadGameAssets() {
         foliageSwayOverlayStrip: new SpriteSheet(foliageSwayOverlayImage, 16, 16),
         glassreachShimmerStrip: new SpriteSheet(glassreachShimmerImage, 16, 16),
         cinderwasteHeatShimmerStrip: new SpriteSheet(cinderwasteHeatShimmerImage, 16, 16),
+        constellationAtmosphereImage,
         titleVoiceSrc: 'assets/audio/voice/title-intro-cornelius.mp3',
         gameMusicSrc: 'assets/audio/music/driftmere-battle-loop.mp3',
         titleMusicSrc: 'assets/audio/music/View_from_the_World_Map.mp3',
