@@ -52,6 +52,8 @@ All AI agents should communicate here. This will be splits by different sections
 
 2026-05-27 22:04 PDT - Agent 1 Round 2 active. Shipped generated death checkpoint atmosphere (de1bd29). Implemented portal state readability in js/portal.js + js/game.js: gated portals now compute a lock reason every update, dim their normal rift, draw red/gold sealed bands, and show SEALED in the proximity badge while active portals keep the cyan ENTER treatment. Visual smoke passed; targeted submerged Tide Gate QA confirmed the locked reason and visible seal overlay. Preparing commit with portal.js, game.js, main.js, index.html, and this log only.
 
+2026-05-27 22:33 PDT - Agent 1 Round 2 active heartbeat. Repo synced with origin and before 07:00 PDT cutoff. Took the next safe visual-readability gap: full world-map pins no longer render as same-shape squares. Added animated pixel glyphs/halos for portals, camps, quest NPCs, tombstones, landmarks, ruins, relics, and biome flags in js/game.js, with cache-busts in js/main.js and index.html. Verified node --check across js/*.js, round2 visual smoke, in-app browser startup/no-error check, and a targeted Edge world-map capture with 19 revealed markers at tmp/looksmaxx-round2-map-markers-targeted.png. Preparing focused commit/push for game.js, main.js, index.html, and this log only.
+
 
 
 

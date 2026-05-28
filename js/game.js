@@ -11987,6 +11987,173 @@ export class Game {
         return canvas;
     }
 
+    _worldMapMarkerStyle(type) {
+        const styles = {
+            camp: { color: '#8fffe1', dark: '#072d36', halo: 'rgba(143, 255, 225, 0.38)', shape: 'camp', speed: 4.2 },
+            portal: { color: '#8fe0ff', dark: '#061b38', halo: 'rgba(104, 222, 255, 0.42)', shape: 'portal', speed: 5.8 },
+            canyon: { color: '#ff9a70', dark: '#402015', halo: 'rgba(255, 154, 112, 0.24)', shape: 'flag', speed: 3.6 },
+            salt: { color: '#dff6ff', dark: '#233447', halo: 'rgba(223, 246, 255, 0.22)', shape: 'flag', speed: 3.6 },
+            tropics: { color: '#6fffd5', dark: '#103926', halo: 'rgba(111, 255, 213, 0.25)', shape: 'flag', speed: 3.6 },
+            relic: { color: '#ffe78a', dark: '#443412', halo: 'rgba(255, 231, 138, 0.36)', shape: 'relic', speed: 5.2 },
+            tombstone: { color: '#d8e2ff', dark: '#26314a', halo: 'rgba(216, 226, 255, 0.30)', shape: 'tombstone', speed: 2.6 },
+            lighthouse: { color: '#fff2a0', dark: '#443712', halo: 'rgba(255, 242, 160, 0.34)', shape: 'lighthouse', speed: 4.6 },
+            wreck: { color: '#c4a078', dark: '#382817', halo: 'rgba(196, 160, 120, 0.22)', shape: 'wreck', speed: 2.8 },
+            watchtower: { color: '#c8ffb0', dark: '#203c1c', halo: 'rgba(200, 255, 176, 0.28)', shape: 'watchtower', speed: 4.0 },
+            stones: { color: '#bba67a', dark: '#342c1b', halo: 'rgba(187, 166, 122, 0.20)', shape: 'stones', speed: 2.4 },
+            desert: { color: '#ffd27b', dark: '#493218', halo: 'rgba(255, 210, 123, 0.24)', shape: 'flag', speed: 3.2 },
+            ruins: { color: '#f6a7ff', dark: '#3a1d46', halo: 'rgba(246, 167, 255, 0.30)', shape: 'ruins', speed: 4.8 },
+            burnt: { color: '#ff7a4a', dark: '#40160d', halo: 'rgba(255, 122, 74, 0.26)', shape: 'flag', speed: 4.4 },
+            steppe: { color: '#c8b06a', dark: '#363019', halo: 'rgba(200, 176, 106, 0.22)', shape: 'flag', speed: 3.2 },
+            npc: { color: '#f6a7ff', dark: '#351943', halo: 'rgba(246, 167, 255, 0.24)', shape: 'npc', speed: 3.8 },
+            npcReady: { color: '#ffe78a', dark: '#483615', halo: 'rgba(255, 231, 138, 0.45)', shape: 'questReady', speed: 6.2 },
+            npcComplete: { color: '#7b8b94', dark: '#1c252d', halo: 'rgba(170, 196, 205, 0.16)', shape: 'questDone', speed: 2.2 },
+        };
+        return styles[type] || { color: '#eaf2ff', dark: '#1a2230', halo: 'rgba(234, 242, 255, 0.22)', shape: 'diamond', speed: 3.4 };
+    }
+
+    _drawWorldMapMarker(ctx, marker, tx, ty, worldMode) {
+        const style = this._worldMapMarkerStyle(marker.type);
+        const seed = marker.x * 0.031 + marker.y * 0.047;
+        const pulse = Math.sin(this.gameTime * style.speed + seed) * 0.5 + 0.5;
+        const sizeBoost = worldMode ? 0 : 1;
+        const glowSize = 4 + sizeBoost + Math.round(pulse * 2);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.25 + pulse * 0.28;
+        ctx.fillStyle = style.halo;
+        ctx.fillRect(tx - glowSize, ty - 1, glowSize * 2 + 1, 3);
+        ctx.fillRect(tx - 1, ty - glowSize, 3, glowSize * 2 + 1);
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        ctx.fillStyle = 'rgba(4, 7, 14, 0.82)';
+        ctx.fillRect(tx - 4 - sizeBoost, ty - 4 - sizeBoost, 9 + sizeBoost * 2, 9 + sizeBoost * 2);
+
+        switch (style.shape) {
+            case 'portal':
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx - 3, ty - 3, 7, 1);
+                ctx.fillRect(tx - 3, ty + 3, 7, 1);
+                ctx.fillRect(tx - 3, ty - 2, 1, 5);
+                ctx.fillRect(tx + 3, ty - 2, 1, 5);
+                ctx.fillStyle = style.dark;
+                ctx.fillRect(tx - 1, ty - 1, 3, 3);
+                ctx.fillStyle = pulse > 0.55 ? '#ffffff' : '#baf3ff';
+                ctx.fillRect(tx, ty - 3, 1, 1);
+                ctx.fillRect(tx + 3, ty, 1, 1);
+                ctx.fillRect(tx, ty + 3, 1, 1);
+                ctx.fillRect(tx - 3, ty, 1, 1);
+                break;
+            case 'camp':
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx - 1, ty - 4, 3, 1);
+                ctx.fillRect(tx - 2, ty - 3, 5, 1);
+                ctx.fillRect(tx - 3, ty - 2, 7, 4);
+                ctx.fillStyle = style.dark;
+                ctx.fillRect(tx - 1, ty - 1, 3, 3);
+                ctx.fillStyle = '#ffe78a';
+                ctx.fillRect(tx + 3, ty + 2, 1, 1);
+                break;
+            case 'flag':
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx - 3, ty - 4, 1, 8);
+                ctx.fillRect(tx - 2, ty - 4, 5, 1);
+                ctx.fillRect(tx - 2, ty - 3, 4, 2);
+                ctx.fillStyle = style.dark;
+                ctx.fillRect(tx - 1, ty - 2, 2, 1);
+                break;
+            case 'relic':
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx, ty - 4, 1, 1);
+                ctx.fillRect(tx - 2, ty - 3, 5, 1);
+                ctx.fillRect(tx - 3, ty - 2, 7, 3);
+                ctx.fillRect(tx - 2, ty + 1, 5, 1);
+                ctx.fillRect(tx, ty + 2, 1, 2);
+                ctx.fillStyle = '#fffef0';
+                ctx.fillRect(tx, ty - 1, 1, 1);
+                break;
+            case 'tombstone':
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx - 2, ty - 4, 5, 1);
+                ctx.fillRect(tx - 3, ty - 3, 7, 6);
+                ctx.fillRect(tx - 2, ty + 3, 5, 1);
+                ctx.fillStyle = style.dark;
+                ctx.fillRect(tx - 1, ty - 1, 3, 1);
+                ctx.fillRect(tx, ty, 1, 2);
+                break;
+            case 'lighthouse':
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx - 1, ty - 4, 3, 8);
+                ctx.fillRect(tx - 3, ty - 2, 7, 1);
+                ctx.fillRect(tx - 2, ty + 3, 5, 1);
+                ctx.fillStyle = pulse > 0.45 ? '#ffffff' : '#ffe78a';
+                ctx.fillRect(tx - 3, ty - 4, 7, 1);
+                break;
+            case 'wreck':
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx - 4, ty - 1, 7, 3);
+                ctx.fillRect(tx - 2, ty - 3, 2, 2);
+                ctx.fillStyle = style.dark;
+                ctx.fillRect(tx + 1, ty, 2, 1);
+                break;
+            case 'watchtower':
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx - 3, ty - 4, 7, 2);
+                ctx.fillRect(tx - 2, ty - 1, 1, 5);
+                ctx.fillRect(tx + 2, ty - 1, 1, 5);
+                ctx.fillRect(tx - 3, ty + 3, 7, 1);
+                break;
+            case 'stones':
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx - 4, ty, 3, 4);
+                ctx.fillRect(tx - 1, ty - 3, 3, 7);
+                ctx.fillRect(tx + 2, ty - 1, 3, 5);
+                break;
+            case 'ruins':
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx - 3, ty - 3, 7, 2);
+                ctx.fillRect(tx - 3, ty, 2, 4);
+                ctx.fillRect(tx + 2, ty, 2, 4);
+                ctx.fillStyle = style.dark;
+                ctx.fillRect(tx, ty, 1, 4);
+                break;
+            case 'questReady':
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx - 1, ty - 4, 3, 6);
+                ctx.fillRect(tx - 2, ty + 3, 5, 1);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(tx, ty - 3, 1, 3);
+                ctx.fillRect(tx, ty + 2, 1, 1);
+                break;
+            case 'questDone':
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx - 3, ty - 3, 7, 7);
+                ctx.fillStyle = '#dff6ff';
+                ctx.fillRect(tx - 2, ty, 2, 1);
+                ctx.fillRect(tx, ty + 1, 1, 1);
+                ctx.fillRect(tx + 1, ty - 1, 2, 1);
+                break;
+            case 'npc':
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx - 2, ty - 4, 5, 5);
+                ctx.fillRect(tx - 3, ty + 1, 7, 3);
+                ctx.fillStyle = style.dark;
+                ctx.fillRect(tx - 1, ty - 2, 1, 1);
+                ctx.fillRect(tx + 1, ty - 2, 1, 1);
+                break;
+            default:
+                ctx.fillStyle = style.color;
+                ctx.fillRect(tx, ty - 4, 1, 1);
+                ctx.fillRect(tx - 2, ty - 3, 5, 1);
+                ctx.fillRect(tx - 3, ty - 2, 7, 5);
+                ctx.fillRect(tx - 2, ty + 3, 5, 1);
+                ctx.fillStyle = style.dark;
+                ctx.fillRect(tx - 1, ty - 1, 3, 3);
+                break;
+        }
+    }
+
     _drawWorldMap(ctx) {
         const font = this.assets.pixelFont;
         const biomeInfo = this.world.getBiomeInfoAtWorld(this.player.cx, this.player.cy);
@@ -12042,35 +12209,12 @@ export class Game {
         ctx.fillRect(frameX - 2, frameY + frameH - 2, 4, 4);
         ctx.fillRect(frameX + frameW - 2, frameY + frameH - 2, 4, 4);
 
-        const markerStyles = {
-            camp: '#8fffe1',
-            portal: '#8fe0ff',
-            canyon: '#ff9a70',
-            salt: '#dff6ff',
-            tropics: '#6fffd5',
-            relic: '#ffe78a',
-            tombstone: '#d8e2ff',
-            lighthouse: '#fff2a0',
-            wreck: '#c4a078',
-            watchtower: '#c8ffb0',
-            stones: '#bba67a',
-            desert: '#ffd27b',
-            ruins: '#f6a7ff',
-            burnt: '#ff7a4a',
-            steppe: '#c8b06a',
-            npc: '#f6a7ff',
-            npcReady: '#ffe78a',
-            npcComplete: '#7b8b94',
-        };
         for (const marker of this._getMapMarkers()) {
             if (marker.x < srcX || marker.x > srcX + sourceW || marker.y < srcY || marker.y > srcY + sourceH) continue;
             if (!this._markerRevealed(marker)) continue; // fog hides undiscovered pins
             const tx = frameX + Math.round(((marker.x - srcX) / sourceW) * frameW);
             const ty = frameY + Math.round(((marker.y - srcY) / sourceH) * frameH);
-            ctx.fillStyle = markerStyles[marker.type] || '#eaf2ff';
-            ctx.fillRect(tx - 2, ty - 2, 4, 4);
-            ctx.fillStyle = '#0a1020';
-            ctx.fillRect(tx - 1, ty - 1, 2, 2);
+            this._drawWorldMapMarker(ctx, marker, tx, ty, worldMode);
         }
 
         const pulse = Math.sin(this.gameTime * 6) * 0.5 + 0.5;
