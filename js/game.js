@@ -9779,14 +9779,82 @@ export class Game {
         const imageTop = panelY + 10 + titleBlockH + 4;
         const imageBottom = bodyLines.length > 0 ? bodyBoxY - 6 : footerY - 6;
 
-        ctx.fillStyle = 'rgba(9, 10, 19, 0.9)';
+        ctx.fillStyle = 'rgba(9, 10, 19, 0.92)';
+        ctx.fillRect(panelX - 4, panelY - 4, panelW + 8, panelH + 8);
+        ctx.fillStyle = '#2a1d18';
         ctx.fillRect(panelX - 3, panelY - 3, panelW + 6, panelH + 6);
-        ctx.fillStyle = '#3b2d20';
+        ctx.fillStyle = '#d8a84e';
         ctx.fillRect(panelX - 2, panelY - 2, panelW + 4, panelH + 4);
-        ctx.fillStyle = '#8a6a44';
+        ctx.fillStyle = '#4b3523';
         ctx.fillRect(panelX - 1, panelY - 1, panelW + 2, panelH + 2);
-        ctx.fillStyle = 'rgba(7, 11, 19, 0.92)';
-        ctx.fillRect(panelX, panelY, panelW, panelH);
+
+        const atmosphere = this.assets?.rewardAtmosphereImage;
+        if (atmosphere) {
+            const imgAspect = atmosphere.width / atmosphere.height;
+            const panelAspect = panelW / panelH;
+            let sx = 0;
+            let sy = 0;
+            let sw = atmosphere.width;
+            let sh = atmosphere.height;
+            if (imgAspect > panelAspect) {
+                sw = Math.round(atmosphere.height * panelAspect);
+                sx = Math.round((atmosphere.width - sw) / 2);
+            } else {
+                sh = Math.round(atmosphere.width / panelAspect);
+                sy = Math.round((atmosphere.height - sh) / 2);
+            }
+            const previousSmoothing = ctx.imageSmoothingEnabled;
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(atmosphere, sx, sy, sw, sh, panelX, panelY, panelW, panelH);
+            ctx.imageSmoothingEnabled = previousSmoothing;
+            const veil = ctx.createRadialGradient(
+                panelX + panelW / 2,
+                panelY + panelH * 0.47,
+                12,
+                panelX + panelW / 2,
+                panelY + panelH * 0.47,
+                panelW * 0.62,
+            );
+            veil.addColorStop(0, 'rgba(2, 5, 12, 0.10)');
+            veil.addColorStop(0.54, 'rgba(4, 7, 15, 0.42)');
+            veil.addColorStop(1, 'rgba(3, 5, 12, 0.72)');
+            ctx.fillStyle = veil;
+            ctx.fillRect(panelX, panelY, panelW, panelH);
+        } else {
+            ctx.fillStyle = 'rgba(7, 11, 19, 0.92)';
+            ctx.fillRect(panelX, panelY, panelW, panelH);
+        }
+
+        const pulse = this.settings.reducedMotion ? 0.5 : (Math.sin(this.gameTime * 4.2) + 1) * 0.5;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = `rgba(255, 224, 126, ${0.10 + pulse * 0.08})`;
+        ctx.fillRect(panelX + 12, panelY + 5, panelW - 24, 1);
+        ctx.fillRect(panelX + 12, panelY + panelH - 6, panelW - 24, 1);
+        ctx.fillStyle = `rgba(111, 216, 255, ${0.08 + pulse * 0.06})`;
+        ctx.fillRect(panelX + 6, panelY + 12, 1, panelH - 24);
+        ctx.fillRect(panelX + panelW - 7, panelY + 12, 1, panelH - 24);
+        for (let i = 0; i < 18; i++) {
+            const side = i % 2;
+            const phase = this.settings.reducedMotion ? 0 : Math.floor(this.gameTime * (8 + (i % 3) * 2));
+            const x = side ? panelX + panelW - 31 - ((i * 7) % 28) : panelX + 20 + ((i * 11) % 34);
+            const y = panelY + 20 + ((i * 19 + phase) % Math.max(24, panelH - 44));
+            const a = 0.12 + ((i * 13) % 9) / 100;
+            ctx.fillStyle = i % 3 === 0 ? `rgba(124, 230, 255, ${a})` : `rgba(255, 221, 122, ${a})`;
+            ctx.fillRect(x, y, 1, 1);
+            if (i % 5 === 0) ctx.fillRect(x - 1, y, 3, 1);
+        }
+        ctx.restore();
+
+        ctx.fillStyle = 'rgba(255, 226, 142, 0.78)';
+        ctx.fillRect(panelX + 2, panelY + 2, 9, 1);
+        ctx.fillRect(panelX + 2, panelY + 2, 1, 9);
+        ctx.fillRect(panelX + panelW - 11, panelY + 2, 9, 1);
+        ctx.fillRect(panelX + panelW - 3, panelY + 2, 1, 9);
+        ctx.fillRect(panelX + 2, panelY + panelH - 3, 9, 1);
+        ctx.fillRect(panelX + 2, panelY + panelH - 11, 1, 9);
+        ctx.fillRect(panelX + panelW - 11, panelY + panelH - 3, 9, 1);
+        ctx.fillRect(panelX + panelW - 3, panelY + panelH - 11, 1, 9);
 
         for (let i = 0; i < titleLines.length; i++) {
             font.draw(ctx, titleLines[i], panelX + Math.round(panelW / 2), panelY + 8 + i * 10, {
@@ -9804,11 +9872,28 @@ export class Game {
             const drawH = Math.max(1, Math.round(img.height * ratio));
             const drawX = panelX + Math.round((panelW - drawW) / 2);
             const drawY = imageTop + Math.max(0, Math.round((maxH - drawH) / 2));
+            const cx = drawX + drawW / 2;
+            const cy = drawY + drawH / 2;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const itemGlow = ctx.createRadialGradient(cx, cy, 2, cx, cy, Math.max(drawW, drawH) * 0.92);
+            itemGlow.addColorStop(0, `rgba(255, 232, 145, ${0.34 + pulse * 0.10})`);
+            itemGlow.addColorStop(0.45, 'rgba(118, 224, 255, 0.12)');
+            itemGlow.addColorStop(1, 'rgba(255, 189, 81, 0)');
+            ctx.fillStyle = itemGlow;
+            ctx.fillRect(panelX + 22, imageTop - 6, panelW - 44, maxH + 12);
+            ctx.fillStyle = `rgba(255, 235, 172, ${0.18 + pulse * 0.10})`;
+            ctx.fillRect(Math.round(cx) - Math.round(drawW * 0.62), Math.round(cy), Math.round(drawW * 1.24), 1);
+            ctx.fillRect(Math.round(cx), Math.round(cy) - Math.round(drawH * 0.62), 1, Math.round(drawH * 1.24));
+            ctx.restore();
             ctx.drawImage(img, drawX, drawY, drawW, drawH);
         }
 
         if (bodyLines.length > 0) {
-            ctx.fillStyle = 'rgba(11, 18, 29, 0.82)';
+            const bodyGrad = ctx.createLinearGradient(panelX, bodyBoxY, panelX, bodyBoxY + bodyBlockH);
+            bodyGrad.addColorStop(0, 'rgba(12, 18, 31, 0.88)');
+            bodyGrad.addColorStop(1, 'rgba(5, 10, 20, 0.9)');
+            ctx.fillStyle = bodyGrad;
             ctx.fillRect(panelX + 10, bodyBoxY, panelW - 20, bodyBlockH);
             ctx.strokeStyle = 'rgba(255, 231, 138, 0.45)';
             ctx.lineWidth = 1;
