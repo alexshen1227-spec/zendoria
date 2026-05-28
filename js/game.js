@@ -9904,7 +9904,16 @@ export class Game {
         const intro = this.skillTreeIntro;
         const ease = 1 - (1 - intro) * (1 - intro);
 
-        ctx.fillStyle = 'rgba(2, 4, 10, 0.92)';
+        ctx.fillStyle = 'rgba(2, 4, 10, 0.94)';
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+        const bg = ctx.createRadialGradient(
+            NATIVE_WIDTH / 2, NATIVE_HEIGHT * 0.38, 10,
+            NATIVE_WIDTH / 2, NATIVE_HEIGHT * 0.38, NATIVE_WIDTH * 0.72,
+        );
+        bg.addColorStop(0, `rgba(90, 188, 255, ${0.12 + ease * 0.08})`);
+        bg.addColorStop(0.48, 'rgba(76, 40, 120, 0.12)');
+        bg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = bg;
         ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
 
         // starfield backdrop
@@ -9916,6 +9925,17 @@ export class Game {
             ctx.fillStyle = `rgba(180, 220, 255, ${0.08 + twinkle * 0.12})`;
             ctx.fillRect(sx, sy, 1, 1);
         }
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 16; i++) {
+            const sx = (31 + i * 47 + Math.floor(t * (i % 3 + 1) * 3)) % NATIVE_WIDTH;
+            const sy = 18 + ((i * 23 + Math.floor(t * 5)) % 126);
+            const spark = Math.sin(t * 3 + i * 1.7) * 0.5 + 0.5;
+            ctx.fillStyle = `rgba(255, 231, 138, ${0.08 + spark * 0.12})`;
+            ctx.fillRect(sx, sy, 1, 1);
+            if (i % 4 === 0) ctx.fillRect(Math.max(0, sx - 1), sy, 3, 1);
+        }
+        ctx.restore();
 
         // outer frame
         const frameX = 6;
@@ -10065,6 +10085,36 @@ export class Game {
             color: theme.accent,
         });
 
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.10 + pulse * 0.08;
+        ctx.strokeStyle = theme.accent;
+        ctx.lineWidth = 1;
+        const sigilX = x + Math.round(w / 2);
+        const sigilY = y + 40;
+        if (columnKey === 'body') {
+            ctx.strokeRect(sigilX - 8.5, sigilY - 7.5, 17, 13);
+            ctx.fillStyle = theme.accent;
+            ctx.fillRect(sigilX - 4, sigilY - 2, 9, 1);
+            ctx.fillRect(sigilX, sigilY - 6, 1, 9);
+        } else if (columnKey === 'blade') {
+            ctx.beginPath();
+            ctx.moveTo(sigilX - 12, sigilY + 9);
+            ctx.lineTo(sigilX + 11, sigilY - 10);
+            ctx.moveTo(sigilX - 6, sigilY + 10);
+            ctx.lineTo(sigilX + 12, sigilY - 5);
+            ctx.stroke();
+        } else {
+            ctx.beginPath();
+            ctx.arc(sigilX, sigilY, 11, 0, Math.PI * 2);
+            ctx.moveTo(sigilX - 14, sigilY);
+            ctx.lineTo(sigilX + 14, sigilY);
+            ctx.moveTo(sigilX, sigilY - 14);
+            ctx.lineTo(sigilX, sigilY + 14);
+            ctx.stroke();
+        }
+        ctx.restore();
+
         const skills = this._skillsByColumn(columnKey);
         if (!skills.length) {
             const empty = 'SOON';
@@ -10075,6 +10125,33 @@ export class Game {
 
         const cellTop = y + 14;
         const cellH = Math.floor((h - 14) / skills.length);
+
+        if (skills.length > 1) {
+            const railX = x + 17;
+            const firstY = cellTop + Math.round((cellH - 3) / 2);
+            const lastY = cellTop + (skills.length - 1) * cellH + Math.round((cellH - 3) / 2);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = theme.glow;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(railX, firstY);
+            ctx.lineTo(railX, lastY);
+            ctx.stroke();
+            for (let i = 0; i < skills.length; i++) {
+                const def = skills[i];
+                const rank = this.player.getSkillRank(def.id);
+                const canSpend = this.player.canSpend(def.id, this.bossDefeated);
+                const cy = cellTop + i * cellH + Math.round((cellH - 3) / 2);
+                ctx.fillStyle = rank > 0
+                    ? theme.accent
+                    : (canSpend ? '#ffe78a' : 'rgba(120, 150, 180, 0.45)');
+                ctx.globalAlpha = canSpend ? 0.88 + pulse * 0.12 : 0.72;
+                ctx.fillRect(railX - 1, cy - 2, 3, 5);
+                ctx.fillRect(railX - 2, cy - 1, 5, 3);
+            }
+            ctx.restore();
+        }
 
         for (let i = 0; i < skills.length; i++) {
             const def = skills[i];
@@ -10100,6 +10177,12 @@ export class Game {
             const glow = 0.35 + pulse * 0.35;
             ctx.fillStyle = `rgba(255, 244, 184, ${glow * 0.18})`;
             ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(255, 244, 184, ${0.22 + pulse * 0.36})`;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x - 3.5, y - 3.5, w + 7, h + 7);
+            ctx.restore();
         }
 
         if (upgradeFlashVisible) {
@@ -10122,6 +10205,22 @@ export class Game {
                 : (atMax ? theme.accent : 'rgba(168, 227, 255, 0.28)'));
         ctx.lineWidth = 1;
         ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+
+        if (selected || canSpend || atMax) {
+            const sparkColor = canSpend ? '#ffe78a' : (atMax ? theme.accent : '#dff6ff');
+            const sparkPhase = this.settings.reducedMotion ? 0 : Math.floor((this.gameTime * 8 + x + y) % 4);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = sparkColor;
+            ctx.globalAlpha = canSpend ? 0.75 : 0.38;
+            ctx.fillRect(x + 2 + sparkPhase, y + 1, 1, 1);
+            ctx.fillRect(x + w - 5 - sparkPhase, y + h - 2, 1, 1);
+            if (canSpend) {
+                ctx.fillRect(x + w - 8, y + 2 + sparkPhase, 1, 1);
+                ctx.fillRect(x + 6, y + h - 3 - sparkPhase, 1, 1);
+            }
+            ctx.restore();
+        }
 
         // inner accent for ranks
         if (rank > 0) {
