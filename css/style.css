@@ -332,7 +332,10 @@ body::before {
 }
 
 .pause-overlay {
-    background: rgba(4, 7, 16, 0.7);
+    background:
+        radial-gradient(circle at 50% 42%, rgba(109, 221, 255, 0.13), transparent 34%),
+        radial-gradient(circle at 20% 82%, rgba(255, 206, 118, 0.10), transparent 28%),
+        rgba(4, 7, 16, 0.76);
     z-index: 6;
 }
 
@@ -624,7 +627,67 @@ body::before {
 }
 
 .pause-panel {
+    position: relative;
     width: min(640px, calc(100vw - 32px));
+    max-height: calc(100vh - 28px);
+    overflow: hidden;
+    border-color: rgba(156, 232, 255, 0.30);
+    background:
+        linear-gradient(180deg, rgba(4, 8, 17, 0.84), rgba(3, 6, 14, 0.95)),
+        rgba(7, 12, 24, 0.95);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 231, 138, 0.10),
+        inset 0 0 44px rgba(99, 221, 255, 0.055),
+        0 18px 54px rgba(0, 0, 0, 0.48),
+        0 0 34px rgba(99, 221, 255, 0.13),
+        0 0 46px rgba(255, 190, 90, 0.08);
+}
+
+.pause-panel::before,
+.pause-panel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.pause-panel::before {
+    background-image:
+        linear-gradient(180deg, rgba(3, 6, 14, 0.46), rgba(3, 6, 14, 0.72)),
+        url("../assets/ui/looksmaxx/pause-atmosphere-round2.png?v=20260528-r2-pause");
+    background-size: cover;
+    background-position: center;
+    opacity: 0.48;
+    mix-blend-mode: screen;
+    animation: pause-atmosphere-drift 13s ease-in-out infinite;
+}
+
+.pause-panel::after {
+    border: 1px solid rgba(255, 231, 138, 0.16);
+    box-shadow:
+        inset 0 0 0 1px rgba(143, 255, 225, 0.08),
+        inset 0 0 24px rgba(255, 231, 138, 0.06);
+    background:
+        linear-gradient(90deg, rgba(143, 255, 225, 0.16), transparent 16%, transparent 84%, rgba(255, 214, 126, 0.14)),
+        repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 5px);
+    opacity: 0.36;
+    mix-blend-mode: screen;
+}
+
+.pause-panel > * {
+    position: relative;
+    z-index: 1;
+}
+
+@keyframes pause-atmosphere-drift {
+    0%, 100% {
+        transform: translate3d(-0.4%, 0, 0) scale(1.012);
+        opacity: 0.42;
+    }
+    50% {
+        transform: translate3d(0.5%, -0.35%, 0) scale(1.024);
+        opacity: 0.54;
+    }
 }
 
 .panel-banner {
@@ -672,6 +735,26 @@ body::before {
     display: flex;
     flex-direction: column;
     gap: 8px;
+}
+
+.pause-settings {
+    max-height: min(50vh, 430px);
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-color: rgba(255, 231, 138, 0.55) rgba(8, 15, 28, 0.65);
+    scrollbar-width: thin;
+}
+
+.pause-settings::-webkit-scrollbar {
+    width: 6px;
+}
+
+.pause-settings::-webkit-scrollbar-track {
+    background: rgba(8, 15, 28, 0.65);
+}
+
+.pause-settings::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(255, 231, 138, 0.66), rgba(143, 255, 225, 0.45));
 }
 
 .settings-list.hidden {
@@ -739,7 +822,17 @@ body::before {
 }
 
 .pause-help {
+    padding: 0.55rem 0.7rem;
+    border: 1px solid rgba(143, 255, 225, 0.14);
+    background:
+        linear-gradient(90deg, rgba(255, 220, 130, 0.12), rgba(5, 10, 20, 0.74), rgba(143, 255, 225, 0.10)),
+        rgba(5, 10, 20, 0.70);
+    color: #ffe7a0;
     font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: center;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.025);
 }
 
 .controls-panel {
@@ -748,11 +841,17 @@ body::before {
     gap: 10px;
     padding: 0.9rem 1rem;
     border: 1px solid rgba(143, 255, 225, 0.22);
-    background: rgba(7, 12, 24, 0.94);
+    background:
+        linear-gradient(180deg, rgba(10, 18, 31, 0.90), rgba(4, 8, 17, 0.94)),
+        rgba(7, 12, 24, 0.94);
     color: #d6e9ff;
     font-family: 'Courier New', monospace;
     text-transform: uppercase;
     letter-spacing: 0.06em;
+    max-height: min(55vh, 460px);
+    overflow-y: auto;
+    scrollbar-color: rgba(143, 255, 225, 0.55) rgba(8, 15, 28, 0.65);
+    scrollbar-width: thin;
 }
 
 .controls-panel.hidden {
@@ -781,7 +880,9 @@ body::before {
     gap: 14px;
     padding: 6px 10px;
     border: 1px solid rgba(143, 255, 225, 0.14);
-    background: rgba(10, 17, 30, 0.82);
+    background:
+        linear-gradient(90deg, rgba(143, 255, 225, 0.05), rgba(10, 17, 30, 0.82) 38%, rgba(255, 210, 126, 0.045)),
+        rgba(10, 17, 30, 0.82);
     font-size: 0.8rem;
 }
 
