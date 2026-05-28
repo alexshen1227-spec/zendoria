@@ -3,7 +3,7 @@
 // getCollider(), getInteractRect(), update(dt), draw(ctx), plus a sortY getter.
 
 export class LoreStone {
-    constructor(definition) {
+    constructor(definition, glowStrip = null) {
         this.id = definition.id;
         this.title = (definition.title || 'ANCIENT MARKER').toUpperCase();
         this.body = (definition.body || '').toUpperCase();
@@ -14,6 +14,7 @@ export class LoreStone {
         this.read = false;
         this.glowTimer = Math.random() * Math.PI * 2;
         this.readPulse = 0;
+        this.glowStrip = glowStrip;
         this.prompt = 'E: READ MARKER';
     }
 
@@ -64,6 +65,25 @@ export class LoreStone {
         grad.addColorStop(1, `rgba(${color}, 0)`);
         ctx.fillStyle = grad;
         ctx.fillRect(this.x - 10, this.y - 10, this.w + 20, this.h + 20);
+
+        if (this.glowStrip) {
+            const frameCount = Math.max(1, this.glowStrip.cols || 1);
+            const frame = Math.floor(this.glowTimer * 8) % frameCount;
+            const stripAlpha = this.read
+                ? 0.10 + pulse * 0.05
+                : 0.28 + pulse * 0.16 + this.readPulse * 0.22;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            this.glowStrip.drawFrame(
+                ctx,
+                frame,
+                0,
+                Math.round(this.cx - this.glowStrip.frameW / 2),
+                Math.round(this.y + 2),
+                { alpha: stripAlpha },
+            );
+            ctx.restore();
+        }
 
         // Stone base
         ctx.fillStyle = '#4a4339';

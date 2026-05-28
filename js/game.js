@@ -11,7 +11,7 @@ import { Tombstone } from './tombstone.js?v=20260525-r11-followup';
 import { Portal } from './portal.js?v=20260525-r11-followup';
 import { TreasureChest } from './treasureChest.js?v=20260525-r11-followup';
 import { Pillar } from './pillar.js?v=20260525-r11-followup';
-import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260525-r11-followup';
+import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=20260527-r2-lore-nameplates';
 import { AetherFont } from './aetherFont.js?v=20260525-r11-followup';
 import { Mnemoforge } from './mnemoforge.js?v=20260525-r11-followup';
 import { ListeningTile } from './listeningTile.js?v=20260525-r11-followup';
@@ -1825,7 +1825,7 @@ export class Game {
         const savedAetherFontCooldowns = savedRealmState?.aetherFontCooldowns;
         const savedMnemoforgeUsed = savedRealmState?.mnemoforgeUsed;
         this.loreStones = (this.world.loreStoneSpawns || []).map((def, index) => {
-            const stone = new LoreStone(def);
+            const stone = new LoreStone(def, this.assets.loreStoneGlowStrip);
             if (Array.isArray(savedLoreRead) && savedLoreRead[index]) stone.setRead(true);
             return stone;
         });
@@ -1839,7 +1839,7 @@ export class Game {
         const visibleCount = (this.world.loreStoneSpawns || []).length;
         const hiddenSpawns = this.world.hiddenLoreStoneSpawns || [];
         const hiddenStones = hiddenSpawns.map((def, index) => {
-            const stone = new LoreStone(def);
+            const stone = new LoreStone(def, this.assets.loreStoneGlowStrip);
             stone.shroudHidden = true;
             if (def.requiresStoneRead) stone.requiresStoneRead = def.requiresStoneRead;
             if (Array.isArray(savedLoreRead) && savedLoreRead[visibleCount + index]) stone.setRead(true);
@@ -9448,30 +9448,57 @@ export class Game {
         const font = this.assets.pixelFont;
         if (!font) return;
 
-        const drawNameplate = (npc, name) => {
+        const drawNameplate = (npc, name, fallbackAccent = '#ffe78a') => {
             if (!npc.nameplateAlpha || npc.nameplateAlpha <= 0) return;
             ctx.save();
             ctx.globalAlpha = npc.nameplateAlpha;
 
             const label = name.toUpperCase();
             const textW = font.measure(label, 1);
+            const panelW = textW + 10;
+            const accent = npc.accent || fallbackAccent;
+            const accentRgb = this._hexToRgb(accent);
+            const viewX = this.camera?.x || 0;
+            const viewY = this.camera?.y || 0;
+            const screenCx = npc.cx - viewX;
+            const screenY = npc.y - viewY;
+
+            if (
+                screenCx < -12 ||
+                screenCx > NATIVE_WIDTH + 12 ||
+                screenY < -18 ||
+                screenY > NATIVE_HEIGHT + 24
+            ) {
+                ctx.restore();
+                return;
+            }
             
-            // Position above the NPC's head
-            const x = Math.round(npc.cx - textW / 2);
-            const y = Math.round(npc.y - 10);
+            // Position above the NPC's head, clamped so labels don't clip
+            // into the screen edge or the top HUD band.
+            const x = Math.max(viewX + 3, Math.min(viewX + NATIVE_WIDTH - panelW - 3, Math.round(npc.cx - panelW / 2)));
+            const y = Math.max(viewY + 28, Math.min(viewY + NATIVE_HEIGHT - 18, Math.round(npc.y - 12)));
             
-            // Draw a subtle dark border-rectangle backing
-            ctx.fillStyle = 'rgba(7, 11, 19, 0.75)';
-            ctx.fillRect(x - 3, y - 2, textW + 6, 9);
+            // Draw a compact accent-backed plate with a small pointer notch.
+            ctx.fillStyle = `rgba(${accentRgb}, 0.16)`;
+            ctx.fillRect(x - 1, y - 3, panelW + 2, 12);
+            ctx.fillStyle = 'rgba(7, 11, 19, 0.84)';
+            ctx.fillRect(x, y - 2, panelW, 10);
+            ctx.strokeStyle = `rgba(${accentRgb}, 0.72)`;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x + 0.5, y - 1.5, panelW - 1, 9);
+
+            const notchX = Math.max(x + 3, Math.min(x + panelW - 4, Math.round(npc.cx)));
+            ctx.fillStyle = accent;
+            ctx.fillRect(notchX - 1, y + 8, 3, 1);
+            ctx.fillRect(notchX, y + 9, 1, 1);
             
-            // Draw name in warm gold
-            font.draw(ctx, label, x, y - 1, { color: '#ffe78a' });
+            font.draw(ctx, label, x + 5, y, { color: accent });
             
             ctx.restore();
         };
 
-        if (this.elara) drawNameplate(this.elara, 'ELARA');
-        if (this.boatman) drawNameplate(this.boatman, 'BOATMAN');
+        if (this.elara) drawNameplate(this.elara, 'ELARA', '#ffd88a');
+        if (this.boatman) drawNameplate(this.boatman, 'BOATMAN', '#8effec');
         for (const npc of (this.npcs || [])) {
             drawNameplate(npc, npc.name || 'NPC');
         }
