@@ -3027,6 +3027,28 @@ export class World {
         return false;
     }
 
+    // Like collides() but IGNORES entity colliders (NPCs/chests/player). Used by
+    // wandering NPCs so they avoid terrain + props without self-colliding against
+    // their own (or other NPCs') entity collider.
+    collidesStatic(x, y, w, h, mode = 'walker') {
+        const c0 = Math.floor(x / TILE);
+        const r0 = Math.floor(y / TILE);
+        const c1 = Math.floor((x + w - 1) / TILE);
+        const r1 = Math.floor((y + h - 1) / TILE);
+        const solidSet = mode === 'boat' ? SOLID_BOAT : SOLID;
+        for (let row = r0; row <= r1; row++) {
+            for (let col = c0; col <= c1; col++) {
+                if (col < 0 || row < 0 || col >= this.cols || row >= this.rows) return true;
+                if (solidSet.has(this.tileAt(col, row))) return true;
+            }
+        }
+        const rect = { x, y, w, h };
+        for (const collider of this.propColliders) {
+            if (rectsOverlap(rect, collider)) return true;
+        }
+        return false;
+    }
+
     setBoatMode(enabled) {
         this.boatMode = !!enabled;
     }

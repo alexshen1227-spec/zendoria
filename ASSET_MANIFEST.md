@@ -32,7 +32,9 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | `scripts/sim/gameclock-test.mjs` | GameClock unit test (11 assertions, all pass) | created |
 | `scripts/audit_sprite_grids.py` | Sprite-sheet dimension + fidelity audit tool (Task 6) | created |
 | `js/wildlife.js` | Ambient bioluminescent wildlife (Boids, flee, migrate, day/weather) | created |
-| `scripts/sim/wildlife-test.mjs` | Wildlife unit test (11 assertions, all pass) | created |
+| `scripts/sim/wildlife-test.mjs` | Wildlife unit test (22 assertions, all pass) | created |
+| `scripts/sim/run-all-tests.mjs` | One-command regression runner (auto-discovers suites) | created |
+| `scripts/sim/npc-wander-test.mjs` | Ambient NPC wander unit test (10 assertions, all pass) | created |
 
 ## New data / config files (JSON)
 | File | Purpose | Status |
@@ -52,6 +54,8 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | `AUDIO_WISH_LIST.md` | Needed SFX/music tracks (no web streaming) (Task 8) | created |
 | `SPRITE_AUDIT.md` | Sprite dimension inventory + fidelity verdict (Task 6, generated) | generated |
 | `ECOSYSTEM.md` | Living-world ecosystem design & reference (overnight deepening) | created |
+| `OVERNIGHT_HANDOFF.md` | Morning handoff summary of the overnight session | created |
+| `ANIMATION_NEEDS.md` | Sprites/animations behaviors want but don't have yet (NPC walk-cycles) | created |
 
 ## Missing / needed asset directories
 | Path | Needed for | Notes |

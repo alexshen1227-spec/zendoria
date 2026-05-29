@@ -169,6 +169,50 @@ export class AmbientNpc extends BaseNpcActor {
         this.cooldown = Math.max(0, Number(savedState?.cooldown) || 0);
         this.visits = Math.max(0, Math.floor(savedState?.visits || 0));
         this.used = !!savedState?.used;
+
+        // --- ambient wandering ---
+        // NPCs shuffle around their spawn ("home") on a short leash: pick a nearby
+        // spot, walk to it (terrain/prop-collision-checked), pause, repeat. They
+        // pause when the player is close (so dialogue isn't a moving target) and
+        // drift home to "sleep" at night. Positions are not saved (reset to home).
+        this.homeX = definition.x;
+        this.homeY = definition.y;
+        this.canRoam = definition.canRoam !== false;
+        this.wanderSpeed = definition.wanderSpeed ?? 13;     // px/sec — gentle amble
+        this.leash = definition.wanderLeash ?? 38;           // max drift from home
+        this.wanderState = 'idle';
+        this.wanderPause = 0.4 + Math.random() * 2.4;
+        this.targetX = definition.x;
+        this.targetY = definition.y;
+        this.facingLeft = false;
+        this.moving = false;
+    }
+
+    // Foot-collider rect at an arbitrary (x, y) — mirrors getCollider()'s math so
+    // wander collision tests a *proposed* position.
+    _colliderAt(x, y) {
+        const bodyH = Math.max(12, Math.min(this.h - 4, Math.round(this.h * 0.38)));
+        return {
+            x: Math.round(x + this.colliderInsetX),
+            y: Math.round(y + this.h - bodyH - 2),
+            w: Math.max(6, this.w - this.colliderInsetX * 2),
+            h: bodyH,
+        };
+    }
+
+    // Step toward (tx,ty); returns true if the NPC actually moved this frame.
+    _stepToward(dt, world, tx, ty, speed, stopDist) {
+        const dx = tx - this.x, dy = ty - this.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= stopDist) return false;
+        const step = Math.min(speed * dt, dist);
+        const nx = this.x + (dx / dist) * step;
+        const ny = this.y + (dy / dist) * step;
+        const c = this._colliderAt(nx, ny);
+        if (world.collidesStatic(c.x, c.y, c.w, c.h)) return false; // blocked
+        if (Math.abs(dx) > 0.5) this.facingLeft = dx < 0;
+        this.x = nx; this.y = ny;
+        return true;
     }
 
     get id() { return this.definition.id; }
@@ -210,9 +254,55 @@ export class AmbientNpc extends BaseNpcActor {
         ctx.restore();
     }
 
-    update(dt) {
+    update(dt, world = null, opts = {}) {
         super.update(dt);
         if (this.cooldown > 0) this.cooldown = Math.max(0, this.cooldown - dt);
+        this.moving = this._wander(dt, world, opts);
+        return this.moving;   // game refreshes entity colliders when any NPC moved
+    }
+
+    _wander(dt, world, opts) {
+        if (!world || !this.canRoam || typeof world.collidesStatic !== 'function') return false;
+        const { timeOfDay = 0.5, player = null } = opts;
+
+        // Pause when the player is within talking distance so the NPC you're
+        // approaching/talking to stays put.
+        if (player) {
+            const pdx = (player.cx ?? player.x ?? 0) - this.cx;
+            const pdy = (player.cy ?? player.y ?? 0) - this.cy;
+            if (pdx * pdx + pdy * pdy < 42 * 42) {
+                this.wanderState = 'idle';
+                if (this.wanderPause < 0.3) this.wanderPause = 0.3;
+                return false;
+            }
+        }
+
+        // At night, amble home and "sleep" (idle there).
+        const night = timeOfDay > 0.80 || timeOfDay < 0.16;
+        if (night) {
+            return this._stepToward(dt, world, this.homeX, this.homeY, this.wanderSpeed * 0.8, 3);
+        }
+
+        if (this.wanderState === 'idle') {
+            this.wanderPause -= dt;
+            if (this.wanderPause <= 0) {
+                const a = Math.random() * Math.PI * 2;
+                const r = Math.random() * this.leash;
+                this.targetX = this.homeX + Math.cos(a) * r;
+                this.targetY = this.homeY + Math.sin(a) * r;
+                this.wanderState = 'walk';
+            }
+            return false;
+        }
+
+        // walking toward target
+        const moved = this._stepToward(dt, world, this.targetX, this.targetY, this.wanderSpeed, 2);
+        if (!moved) {
+            // arrived or blocked — rest, then pick a new spot
+            this.wanderState = 'idle';
+            this.wanderPause = 1.4 + Math.random() * 3.4;
+        }
+        return moved;
     }
 
     markVisited() {

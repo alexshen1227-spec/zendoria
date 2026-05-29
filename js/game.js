@@ -2,10 +2,10 @@ import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260
 import { Input } from './input.js?v=20260525-r11-followup';
 import { Player } from './player.js?v=20260525-r11-followup';
 import { Camera } from './camera.js?v=20260525-r11-followup';
-import { World } from './world.js?v=20260525-r11-followup';
+import { World } from './world.js?v=20260529-npc';
 import { CinematicRunner } from './cinematic.js?v=20260525-r11-followup';
 import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260525-r11-followup';
-import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260525-r11-followup';
+import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260529-npc';
 import { Boat } from './boat.js?v=20260525-r11-followup';
 import { Tombstone } from './tombstone.js?v=20260525-r11-followup';
 import { Portal } from './portal.js?v=20260527-r2-portal-state';
@@ -2979,7 +2979,15 @@ export class Game {
         }
         if (this.elara) this.elara.update(dt);
         if (this.boatman) this.boatman.update(dt);
-        for (const npc of (this.npcs || [])) npc.update(dt);
+        // Ambient NPCs wander near their home (terrain-collision-checked, pause near
+        // the player, sleep at night). Refresh entity colliders when any moved so
+        // player-vs-NPC collision tracks their new position.
+        let _npcMoved = false;
+        const _npcTimeOfDay = this.dayCycleTime / DAY_CYCLE_DURATION;
+        for (const npc of (this.npcs || [])) {
+            if (npc.update(dt, this.world, { timeOfDay: _npcTimeOfDay, player: this.player }) === true) _npcMoved = true;
+        }
+        if (_npcMoved) this._refreshEntityColliders();
 
         // Visual Nameplates proximity fade-in/out
         if (this.player) {
