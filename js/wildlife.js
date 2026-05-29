@@ -199,6 +199,21 @@ export class Wildlife {
         }
     }
 
+    /** Scatter nearby critters outward from (x,y) — e.g. a kill or a dash startles them. */
+    startle(x, y, radius = 70, force = 95) {
+        const r2 = radius * radius;
+        const active = Math.min(this.activeCount, this.critters.length);
+        for (let i = 0; i < active; i++) {
+            const c = this.critters[i];
+            const dx = c.x - x, dy = c.y - y, d2 = dx * dx + dy * dy;
+            if (d2 >= r2 || d2 === 0) continue;
+            const d = Math.sqrt(d2);
+            const fall = 1 - d / radius;          // stronger the closer they are
+            c.vx += (dx / d) * force * fall;
+            c.vy += (dy / d) * force * fall;
+        }
+    }
+
     /** Iterate the currently-active critters for rendering. */
     forEachActive(cb) {
         const active = Math.min(this.activeCount, this.critters.length);

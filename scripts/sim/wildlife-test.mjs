@@ -90,6 +90,18 @@ const player = { cx: 500, cy: 500 };
     check('storm migration stays bounded', maxD < w.cullRadius * 2);
 })();
 
+// startle scatters nearby critters outward, ignores far ones
+(() => {
+    const w = new Wildlife(rng(41), WILDLIFE_SPECIES.driftmere);
+    w.update(1 / 60, { player, timeOfDay: 0.5 });
+    w.critters[0].x = 510; w.critters[0].y = 500; w.critters[0].vx = 0; w.critters[0].vy = 0; // +10 x from (500,500)
+    w.startle(500, 500, 70, 95);
+    check('startle pushes nearby critter outward (+x)', w.critters[0].vx > 0 && Number.isFinite(w.critters[0].vx));
+    w.critters[1].x = 9999; w.critters[1].y = 9999; w.critters[1].vx = 0;
+    w.startle(500, 500, 70, 95);
+    check('startle ignores far critters', w.critters[1].vx === 0);
+})();
+
 // species variety present
 check('3 species defined', Object.keys(WILDLIFE_SPECIES).length === 3);
 check('species have colors', Object.values(WILDLIFE_SPECIES).every((s) => Array.isArray(s.colors) && s.colors.length));

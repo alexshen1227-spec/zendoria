@@ -23,7 +23,7 @@ import { healSparkle } from './particleFx.js?v=20260528-overhaul';
 import { SfxManager } from './sfxPool.js?v=20260528-overhaul';
 import { EcosystemManager, makeRng } from './ecosystem.js?v=20260529-eco-d';
 import { GameClock } from './gameClock.js?v=20260528-overhaul';
-import { Wildlife, WILDLIFE_SPECIES } from './wildlife.js?v=20260529-eco-e';
+import { Wildlife, WILDLIFE_SPECIES } from './wildlife.js?v=20260529-eco-f';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -1637,6 +1637,10 @@ export class Game {
     _recordEnemySlain(enemy) {
         if (!enemy || enemy._questKillRecorded) return;
         enemy._questKillRecorded = true;
+        // Living world reacts: nearby wildlife scatters from the kill.
+        if (this.wildlife && Number.isFinite(enemy.cx) && Number.isFinite(enemy.cy)) {
+            this.wildlife.startle(enemy.cx, enemy.cy, 90, 120);
+        }
         if (!this.enemyKillCounts) this.enemyKillCounts = { total: 0, kinds: {}, biomes: {} };
         const kind = normalizeEnemyKind(enemy.kind || 'unknown');
         // Looksmaxx (Agent 3, R12): first-of-kind kill celebration. The
