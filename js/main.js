@@ -1,5 +1,5 @@
 import { loadGameAssets } from './assets.js?v=20260528-r2-reward';
-import { Game } from './game.js?v=20260529-eco8';
+import { Game } from './game.js?v=20260529-eco9';
 import { ENEMY_CONFIGS } from './enemy.js?v=20260525-r11-followup';
 import { PLAYER_WEAPONS } from './player.js?v=20260525-r11-followup';
 import { loadGameData, applyEnemyOverrides, applyWeaponOverrides } from './gameData.js?v=20260528-overhaul';

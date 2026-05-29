@@ -7246,6 +7246,30 @@ export class Game {
         }
     }
 
+    // Visible embodiment of the NPC utility-AI schedule: at deep night, villagers
+    // near the player show a subtle drifting "z" (they sleep). Quiet-UI gated; the
+    // dim, slow look is best confirmed by a human eye.
+    _drawNpcActivity(ctx) {
+        if (this.settings.quietUi || !this.npcs || !this.player) return;
+        const t = this.dayCycleTime / DAY_CYCLE_DURATION;
+        if (!(t > 0.80 || t < 0.16)) return;             // deep night only
+        const font = this.assets.pixelFont;
+        if (!font) return;
+        const reduce = this.settings.reducedMotion || this.settings.motionSickness;
+        for (let i = 0; i < this.npcs.length; i++) {
+            const npc = this.npcs[i];
+            if (!npc) continue;
+            const dx = (npc.x || 0) - this.player.x, dy = (npc.y || 0) - this.player.y;
+            if (dx * dx + dy * dy > 200 * 200) continue;
+            if (this.chatterBubbles.some((b) => b.npc === npc)) continue;  // don't overlap chatter
+            const bob = reduce ? 0 : Math.sin(this.gameTime * 1.3 + i) * 1.5;
+            ctx.save();
+            ctx.globalAlpha = 0.42;
+            font.draw(ctx, 'z', Math.round(npc.x + (npc.w || 16) / 2 + 3), Math.round(npc.y - 11 + bob), { color: '#9fb8d8', scale: 1 });
+            ctx.restore();
+        }
+    }
+
     // ----- Visual weather (driven by ecosystem.weather) -----
     _newRainDrop() {
         return {
@@ -9232,6 +9256,7 @@ export class Game {
         this._drawProjectiles(ctx);
         this._drawItemDrops(ctx);
         this._drawChatterBubbles(ctx);
+        this._drawNpcActivity(ctx);
         this._drawSwingFx(ctx);
         this._drawParticles(ctx);
         this._drawCritFlashes(ctx);
