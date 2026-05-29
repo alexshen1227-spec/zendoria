@@ -2951,6 +2951,10 @@ export class Game {
                     stormy: this.ecosystem.weather.state === 'storm',
                     timeOfDay,
                 });
+                // Driftstep dash startles nearby critters (rising-edge detect).
+                const dashing = this.player && this.player.dashTimer != null && this.player.dashTimer > 0;
+                if (dashing && !this._prevDashing) this.wildlife.startle(this.player.cx, this.player.cy, 68, 85);
+                this._prevDashing = dashing;
             }
             this._updateWeatherFx(dt);
             // Residual loot from off-screen faction skirmishes washes up near the
