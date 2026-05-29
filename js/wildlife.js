@@ -66,18 +66,19 @@ export class Wildlife {
     }
 
     /** Population target given time/weather, then ease the active count toward it. */
-    _retarget(timeOfDay, wet) {
+    _retarget(timeOfDay, wet, motion = 1) {
         const night = timeOfDay > 0.78 || timeOfDay < 0.18;
         let target = this.species.base * (night ? this.species.nightBias : 1);
         if (wet) target *= 0.4;                // critters shelter in the rain
+        target *= motion;                      // accessibility: 0 under motionSickness, 0.4 under reducedMotion
         this.activeCount = Math.max(0, Math.min(this.maxCount, Math.round(target)));
     }
 
-    update(dt, { player, wet = false, timeOfDay = 0.5, stormy = false } = {}) {
+    update(dt, { player, wet = false, timeOfDay = 0.5, stormy = false, motion = 1 } = {}) {
         this.timeOfDay = timeOfDay;   // used by draw() for night-glow scaling
         if (player) this.setAnchor(player.cx ?? player.x ?? 0, player.cy ?? player.y ?? 0);
         if (!this._spawned) { this._spawn(this.maxCount); this._spawned = true; }
-        this._retarget(timeOfDay, wet);
+        this._retarget(timeOfDay, wet, motion);
 
         // Migration heading drifts so the flock sweeps rather than clumps. Weather
         // FORCES migration: storms push the flock faster and change heading more

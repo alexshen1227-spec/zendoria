@@ -102,6 +102,16 @@ const player = { cx: 500, cy: 500 };
     check('startle ignores far critters', w.critters[1].vx === 0);
 })();
 
+// accessibility: motion scale reduces / disables wildlife
+(() => {
+    const w = new Wildlife(rng(51), WILDLIFE_SPECIES.driftmere);
+    w.update(1 / 60, { player, timeOfDay: 0.5, motion: 1 }); const full = w.activeCount;
+    w.update(1 / 60, { player, timeOfDay: 0.5, motion: 0.4 }); const reduced = w.activeCount;
+    w.update(1 / 60, { player, timeOfDay: 0.5, motion: 0 }); const none = w.activeCount;
+    check('reducedMotion lowers wildlife count', reduced < full && reduced > 0);
+    check('motionSickness zeroes wildlife', none === 0);
+})();
+
 // species variety present
 check('3 species defined', Object.keys(WILDLIFE_SPECIES).length === 3);
 check('species have colors', Object.values(WILDLIFE_SPECIES).every((s) => Array.isArray(s.colors) && s.colors.length));

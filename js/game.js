@@ -23,7 +23,7 @@ import { healSparkle } from './particleFx.js?v=20260528-overhaul';
 import { SfxManager } from './sfxPool.js?v=20260528-overhaul';
 import { EcosystemManager, makeRng } from './ecosystem.js?v=20260529-eco-e';
 import { GameClock } from './gameClock.js?v=20260528-overhaul';
-import { Wildlife, WILDLIFE_SPECIES } from './wildlife.js?v=20260529-eco-f';
+import { Wildlife, WILDLIFE_SPECIES } from './wildlife.js?v=20260529-eco-g';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -2950,6 +2950,8 @@ export class Game {
                     wet: this.ecosystem.weather.isWet,
                     stormy: this.ecosystem.weather.state === 'storm',
                     timeOfDay,
+                    // accessibility: fewer/none under reduced-motion / motion-sickness
+                    motion: this.settings.motionSickness ? 0 : (this.settings.reducedMotion ? 0.4 : 1),
                 });
                 // Driftstep dash startles nearby critters (rising-edge detect).
                 const dashing = this.player && this.player.dashTimer != null && this.player.dashTimer > 0;
