@@ -22,6 +22,8 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | `js/screenShake.js` | Noise/trauma screen-shake utility (Task 9) | created |
 | `js/particleFx.js` | Pooled spell/dust particle presets (Task 9) | created |
 | `scripts/sim/vfx-test.mjs` | Screen-shake + particle preset unit test (30 assertions) | created |
+| `js/sfxPool.js` | Generalized pooled-SFX manager + preload (Task 8) | created |
+| `scripts/sim/sfxpool-test.mjs` | SFX pool/manager unit test (15 assertions) | created |
 
 ## New data / config files (JSON)
 | File | Purpose | Status |
@@ -37,6 +39,8 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | `ASSET_MANIFEST.md` | This file | created |
 | `COMBAT_SIM_REPORT.md` | Combat balance report (Task 4) | created |
 | `ITEM_PROMPTS.md` | Item art pipeline + per-item generation prompts (Task 5) | created |
+| `PERF_REPORT.md` | Performance measurements + optimization rationale (Task 2) | created |
+| `AUDIO_WISH_LIST.md` | Needed SFX/music tracks (no web streaming) (Task 8) | created |
 
 ## Missing / needed asset directories
 | Path | Needed for | Notes |

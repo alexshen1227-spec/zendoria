@@ -20,6 +20,7 @@ import { Inventory, ItemPickup, useItem, getItemDef } from './items.js?v=2026052
 import { encodeSave, decodeSave } from './saveCodec.js?v=20260528-overhaul';
 import { computeShakeOffset } from './screenShake.js?v=20260528-overhaul';
 import { healSparkle } from './particleFx.js?v=20260528-overhaul';
+import { SfxManager } from './sfxPool.js?v=20260528-overhaul';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -332,6 +333,16 @@ export class Game {
         if (this.textSound) this.textSound.volume = 0.03;
         this.swordSlashSound = this._createAudio(this.assets.swordSlashSoundSrc, false);
         if (this.swordSlashSound) this.swordSlashSound.volume = 0.75;
+        // Generalized pooled-SFX layer (js/sfxPool.js). Registers existing one-shots
+        // and is the drop-in home for the AUDIO_WISH_LIST combat/UI sounds:
+        //   this.sfx.register('hitFlesh', assets.hitFleshSrc, {size:4}); this.sfx.play('hitFlesh');
+        // Existing slash/text/death playback paths are unchanged (no regression).
+        this.sfx = new SfxManager();
+        this.sfx.register('slash', this.assets.swordSlashSoundSrc, { size: 4, volume: 0.75 });
+        this.sfx.register('text', this.assets.textSoundSrc, { size: 2, volume: 0.03 });
+        this.sfx.register('death', this.assets.deathSoundSrc, { size: 1, volume: 0.8 });
+        this.sfx.setEnabled(this.settings.soundEnabled);
+        this.sfx.preloadAll();
         this.titleMusicStarted = false;
         this.titleMusicFullVolume = 0.38;
         this.titleMusicDuckedVolume = 0.1;
@@ -13410,6 +13421,7 @@ export class Game {
 
         this.settings.soundEnabled = enabled;
         this._saveSettings();
+        if (this.sfx) this.sfx.setEnabled(enabled);
 
         if (!enabled) {
             this.titleVoiceCanAttempt = false;
