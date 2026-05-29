@@ -18,6 +18,8 @@ import { ListeningTile } from './listeningTile.js?v=20260525-r11-followup';
 import { WorldState } from './worldState.js?v=20260528-overhaul';
 import { Inventory, ItemPickup, useItem, getItemDef } from './items.js?v=20260528-overhaul';
 import { encodeSave, decodeSave } from './saveCodec.js?v=20260528-overhaul';
+import { computeShakeOffset } from './screenShake.js?v=20260528-overhaul';
+import { healSparkle } from './particleFx.js?v=20260528-overhaul';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -7108,6 +7110,8 @@ export class Game {
                 if (typeof this.spawnPickupPulse === 'function') {
                     try { this.spawnPickupPulse(drop.cx, drop.cy); } catch (_) {}
                 }
+                // Pooled spell/dust preset (js/particleFx.js) — upward heal sparkle.
+                try { this._spawnParticles(drop.cx, drop.cy, healSparkle()); } catch (_) {}
             }
         }
     }
@@ -8999,8 +9003,12 @@ export class Game {
         // doesn't trigger motion sensitivity. We damp rather than zero out
         // because zero shake reads as "the hit didn't land."
         const motionScale = this.settings.motionSickness ? 0 : (this.settings.reducedMotion ? 0.25 : 1);
-        let shakeX = this.screenShake > 0 ? Math.round((Math.random() * 2 - 1) * this.screenShake * 2 * motionScale) : 0;
-        let shakeY = this.screenShake > 0 ? Math.round((Math.random() * 2 - 1) * this.screenShake * 2 * motionScale) : 0;
+        // Noise-based shake (js/screenShake.js): coherent, weighty shake driven by
+        // the existing screenShake magnitude + gameTime instead of raw per-frame
+        // random jitter. Same accessibility damp (motionScale) as before.
+        const _shake = computeShakeOffset(this.screenShake, this.gameTime, motionScale);
+        let shakeX = _shake.x;
+        let shakeY = _shake.y;
 
         // Looksmaxx (Agent 3, R12): directional camera kick — separate from
         // jittery shake. Decays exponentially. Triggered via

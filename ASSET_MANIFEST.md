@@ -19,6 +19,9 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | `scripts/extract_game_data.mjs` | Extracts tunable data from JS → data/*.json | created |
 | `scripts/sim/savecodec-test.mjs` | Save codec unit test (14 assertions, all pass) | created |
 | `scripts/sim/gamedata-test.mjs` | Data overlay + sync validation test (9 assertions) | created |
+| `js/screenShake.js` | Noise/trauma screen-shake utility (Task 9) | created |
+| `js/particleFx.js` | Pooled spell/dust particle presets (Task 9) | created |
+| `scripts/sim/vfx-test.mjs` | Screen-shake + particle preset unit test (30 assertions) | created |
 
 ## New data / config files (JSON)
 | File | Purpose | Status |
