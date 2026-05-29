@@ -81,6 +81,15 @@ const player = { cx: 500, cy: 500 };
     check('predator sim deterministic', a.preyEaten === b.preyEaten && (a.predators[0]?.x === b.predators[0]?.x));
 })();
 
+// weather-forced migration is stable (no NaN / unbounded) under storm
+(() => {
+    const w = new Wildlife(rng(31), WILDLIFE_SPECIES.driftmere);
+    for (let i = 0; i < 600; i++) w.update(1 / 60, { player, timeOfDay: 0.5, wet: true, stormy: true });
+    check('storm migration finite', w.critters.every((c) => Number.isFinite(c.x) && Number.isFinite(c.y)));
+    const maxD = Math.max(...w.critters.slice(0, Math.max(1, w.activeCount)).map((c) => Math.hypot(c.x - 500, c.y - 500)));
+    check('storm migration stays bounded', maxD < w.cullRadius * 2);
+})();
+
 // species variety present
 check('3 species defined', Object.keys(WILDLIFE_SPECIES).length === 3);
 check('species have colors', Object.values(WILDLIFE_SPECIES).every((s) => Array.isArray(s.colors) && s.colors.length));

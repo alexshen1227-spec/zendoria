@@ -73,16 +73,22 @@ export class Wildlife {
         this.activeCount = Math.max(0, Math.min(this.maxCount, Math.round(target)));
     }
 
-    update(dt, { player, wet = false, timeOfDay = 0.5 } = {}) {
+    update(dt, { player, wet = false, timeOfDay = 0.5, stormy = false } = {}) {
         if (player) this.setAnchor(player.cx ?? player.x ?? 0, player.cy ?? player.y ?? 0);
         if (!this._spawned) { this._spawn(this.maxCount); this._spawned = true; }
         this._retarget(timeOfDay, wet);
 
-        // migration heading drifts slowly so the flock sweeps rather than clumps.
+        // Migration heading drifts so the flock sweeps rather than clumps. Weather
+        // FORCES migration: storms push the flock faster and change heading more
+        // often (driven before the wind); rain nudges it along too.
         this._migrationTimer -= dt;
-        if (this._migrationTimer <= 0) { this._migrationTimer = 6 + this.rng() * 8; this.migrationAngle += (this.rng() - 0.5) * 1.2; }
-        const migX = Math.cos(this.migrationAngle) * this.migrationSpeed;
-        const migY = Math.sin(this.migrationAngle) * this.migrationSpeed;
+        if (this._migrationTimer <= 0) {
+            this._migrationTimer = (stormy ? 2 : 6) + this.rng() * (stormy ? 3 : 8);
+            this.migrationAngle += (this.rng() - 0.5) * (stormy ? 2.4 : 1.2);
+        }
+        const migSpeed = this.migrationSpeed * (stormy ? 2.6 : (wet ? 1.5 : 1));
+        const migX = Math.cos(this.migrationAngle) * migSpeed;
+        const migY = Math.sin(this.migrationAngle) * migSpeed;
 
         const c = this.critters, p = this.perception, p2 = p * p;
         const active = Math.min(this.activeCount, c.length);

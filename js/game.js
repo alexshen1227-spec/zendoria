@@ -23,7 +23,7 @@ import { healSparkle } from './particleFx.js?v=20260528-overhaul';
 import { SfxManager } from './sfxPool.js?v=20260528-overhaul';
 import { EcosystemManager, makeRng } from './ecosystem.js?v=20260529-eco-b';
 import { GameClock } from './gameClock.js?v=20260528-overhaul';
-import { Wildlife, WILDLIFE_SPECIES } from './wildlife.js?v=20260529-eco-c';
+import { Wildlife, WILDLIFE_SPECIES } from './wildlife.js?v=20260529-eco-d';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -2940,7 +2940,12 @@ export class Game {
                 // realm-appropriate species (auto-swaps on realm change)
                 const sp = WILDLIFE_SPECIES[this.currentRealmId] || WILDLIFE_SPECIES.driftmere;
                 if (this.wildlife.species !== sp) this.wildlife.species = sp;
-                this.wildlife.update(dt, { player: this.player, wet: this.ecosystem.weather.isWet, timeOfDay });
+                this.wildlife.update(dt, {
+                    player: this.player,
+                    wet: this.ecosystem.weather.isWet,
+                    stormy: this.ecosystem.weather.state === 'storm',
+                    timeOfDay,
+                });
             }
             this._updateWeatherFx(dt);
             // Residual loot from off-screen faction skirmishes washes up near the
