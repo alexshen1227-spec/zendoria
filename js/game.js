@@ -7210,6 +7210,7 @@ export class Game {
             const dy = (npc.y || 0) - this.player.y;
             if (dx * dx + dy * dy > 200 * 200) continue;   // roughly on-screen
             if (this.chatterBubbles.some((b) => b.npc === npc)) continue;
+            if (npc._chatterCd && this.gameTime < npc._chatterCd) continue;  // per-NPC cooldown
             candidates.push(npc);
         }
         if (!candidates.length) return;
@@ -7221,6 +7222,7 @@ export class Game {
             realm: this.currentRealmId,
         };
         this.chatterBubbles.push({ npc, text: this.ecosystem.chatterLine(playerCtx), ttl: 3.6, maxTtl: 3.6 });
+        npc._chatterCd = this.gameTime + 14;   // don't let one NPC monopolize chatter
         if (this.chatterBubbles.length > 4) this.chatterBubbles.shift();
     }
 
