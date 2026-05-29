@@ -112,7 +112,7 @@ function buildSkills(level, archetype, sandwormDefeated) {
 }
 
 // Resolve a player's derived combat profile for a weapon + skill build.
-function makePlayerProfile(level, weaponId, archetype, sandwormDefeated) {
+export function makePlayerProfile(level, weaponId, archetype, sandwormDefeated) {
     const weapon = PLAYER_WEAPONS[weaponId] || PLAYER_WEAPON_UPGRADES[weaponId];
     const skills = buildSkills(level, archetype, sandwormDefeated);
     const b = computeBonuses(skills);
@@ -134,7 +134,7 @@ function makePlayerProfile(level, weaponId, archetype, sandwormDefeated) {
 }
 
 // comboDamageMult — player.js L1274.
-function comboMult(comboCount) {
+export function comboMult(comboCount) {
     if (comboCount >= 50) return 1.15;
     if (comboCount >= 25) return 1.10;
     if (comboCount >= 10) return 1.05;
@@ -142,12 +142,12 @@ function comboMult(comboCount) {
 }
 
 // Effective EHP of an enemy (sandworm is segmented but total pool is maxHealth).
-function enemyEHP(cfg, golden) {
+export function enemyEHP(cfg, golden) {
     return (cfg.maxHealth || 1) * (golden ? 2 : 1);
 }
 
 // Apply enemy mitigation to one incoming swing (enemy.js takeHit L809 + tank/wisp).
-function mitigate(rawDamage, cfg, damageType, rng, veiled) {
+export function mitigate(rawDamage, cfg, damageType, rng, veiled) {
     let dmg = rawDamage;
     // Shroud wisp: physical halved while veiled (enemy.js L1579).
     if (cfg.isShroudWisp && veiled && damageType !== 'magic') {
@@ -168,7 +168,7 @@ function mitigate(rawDamage, cfg, damageType, rng, veiled) {
 // damage is throttled by the player's 1.0s i-frames, so packs hurt mainly by
 // extending the fight. Returns { win, ttk, hpLost, kills }.
 // ---------------------------------------------------------------------------
-function simulateEncounter(profile, cfg, { golden = false, packSize = 1 }, rng) {
+export function simulateEncounter(profile, cfg, { golden = false, packSize = 1 }, rng) {
     let playerHp = profile.maxHealth;
     let mana = PLAYER_BASE.maxMana;
     let invuln = 0;
@@ -740,4 +740,8 @@ function main() {
     console.log('Wrote COMBAT_SIM_REPORT.md, combat-sim-results.json, combat-tuning-proposals.json');
 }
 
-main();
+// Run the full sweep only when executed directly — importing this module (e.g. for
+// a fidelity test) should not trigger the sweep.
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+    main();
+}

@@ -6,7 +6,8 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | File | Purpose | Status |
 |------|---------|--------|
 | `.claude/launch.json` | Preview dev-server config (python http.server 8765) | pre-existing |
-| `scripts/sim/combat-sim.mjs` | Deterministic combat-balance simulation (Task 4) | created |
+| `scripts/sim/combat-sim.mjs` | Deterministic combat-balance simulation (Task 4); importable (guarded main) | created |
+| `scripts/sim/combat-sim-test.mjs` | Combat-sim fidelity test vs real enemy.takeHit (14 assertions) | created |
 | `scripts/sim/combat-sim-results.json` | Full sweep data (generated) | generated |
 | `scripts/sim/combat-tuning-proposals.json` | Auto-tuner output (0 = balance healthy) | generated |
 | `js/worldState.js` | Central flag/counter/quest manager + dialogue token parser (Task 7) | created |
