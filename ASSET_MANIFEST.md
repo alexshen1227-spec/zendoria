@@ -28,6 +28,7 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | `scripts/sim/ecosystem-test.mjs` | Ecosystem unit test (23 assertions, all pass) | created |
 | `js/gameClock.js` | Deterministic dt timing — first extracted engine module (Task 1) | created |
 | `scripts/sim/gameclock-test.mjs` | GameClock unit test (11 assertions, all pass) | created |
+| `scripts/audit_sprite_grids.py` | Sprite-sheet dimension + fidelity audit tool (Task 6) | created |
 
 ## New data / config files (JSON)
 | File | Purpose | Status |
@@ -45,6 +46,7 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | `ITEM_PROMPTS.md` | Item art pipeline + per-item generation prompts (Task 5) | created |
 | `PERF_REPORT.md` | Performance measurements + optimization rationale (Task 2) | created |
 | `AUDIO_WISH_LIST.md` | Needed SFX/music tracks (no web streaming) (Task 8) | created |
+| `SPRITE_AUDIT.md` | Sprite dimension inventory + fidelity verdict (Task 6, generated) | generated |
 
 ## Missing / needed asset directories
 | Path | Needed for | Notes |
