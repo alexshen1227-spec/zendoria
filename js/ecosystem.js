@@ -71,14 +71,36 @@ export class Economy {
         for (const [id, g] of Object.entries(goods || DEFAULT_GOODS)) {
             this.goods[id] = { base: g.base, supply: g.supply, demand: g.demand, eqSupply: g.supply, eqDemand: g.demand };
         }
+        this.ids = Object.keys(this.goods);
+        this.eventTimer = 45 + rng() * 35;
+        this.eventLog = []; // recent {good, type:'shortage'|'boom'} for chatter
     }
-    update(dt) {
+    update(dt, weather) {
         for (const g of Object.values(this.goods)) {
             // supply regenerates toward equilibrium; demand drifts randomly + regresses
             g.supply += (g.eqSupply - g.supply) * 0.05 * dt;
             g.demand += ((g.eqDemand - g.demand) * 0.04 + (this.rng() - 0.5) * 0.3) * dt;
             g.supply = clamp(g.supply, 1, g.eqSupply * 4);
             g.demand = clamp(g.demand, 0.2, g.eqDemand * 3);
+        }
+        // Weather shapes supply: tide herb thrives in the wet; salt washes out.
+        if (weather && weather.isWet) {
+            const th = this.goods.tideHerb, sc = this.goods.saltCrystal;
+            if (th) th.supply = clamp(th.supply + 6 * dt, 1, th.eqSupply * 4);
+            if (sc) sc.supply = clamp(sc.supply - 4 * dt, 1, sc.eqSupply * 4);
+        }
+        // Market events: an occasional shortage (price spike) or boom (price drop).
+        this.eventTimer -= dt;
+        if (this.eventTimer <= 0) {
+            this.eventTimer = 45 + this.rng() * 45;
+            if (this.rng() < 0.5 && this.ids.length) {
+                const id = this.ids[Math.floor(this.rng() * this.ids.length)];
+                const g = this.goods[id];
+                const shortage = this.rng() < 0.5;
+                g.supply = clamp(g.supply * (shortage ? 0.3 : 2.4), 1, g.eqSupply * 4);
+                this.eventLog.push({ good: id, type: shortage ? 'shortage' : 'boom' });
+                if (this.eventLog.length > 5) this.eventLog.shift();
+            }
         }
     }
     /** Current unit price: base scaled by demand/supply pressure, clamped sane. */
@@ -303,6 +325,11 @@ export class ChatterDirector {
             let top = null, topP = 0;
             for (const [id, p] of Object.entries(economy.snapshot())) { if (p > topP) { topP = p; top = id; } }
             if (top) pool.push(`${spacedGood(top)} FETCHES ${topP} GOLD NOW.`);
+            if (economy.eventLog && economy.eventLog.length) {
+                const ev = economy.eventLog[economy.eventLog.length - 1];
+                pool.push(ev.type === 'shortage' ? `A SHORTAGE OF ${spacedGood(ev.good)}!`
+                    : `${spacedGood(ev.good)} FLOODS THE MARKET.`);
+            }
         }
         if (player) {
             if (player.level >= 10) pool.push(`A LEVEL ${player.level} WANDERER? IMPRESSIVE.`);
@@ -332,7 +359,7 @@ export class EcosystemManager {
         this.frame++;
         this.timeOfDay = timeOfDay;
         this.weather.update(dt);
-        this.economy.update(dt);
+        this.economy.update(dt, this.weather);
         this.factions.update(dt);
     }
     /**

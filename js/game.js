@@ -21,7 +21,7 @@ import { encodeSave, decodeSave } from './saveCodec.js?v=20260528-overhaul';
 import { computeShakeOffset } from './screenShake.js?v=20260528-overhaul';
 import { healSparkle } from './particleFx.js?v=20260528-overhaul';
 import { SfxManager } from './sfxPool.js?v=20260528-overhaul';
-import { EcosystemManager, makeRng } from './ecosystem.js?v=20260529-eco-c';
+import { EcosystemManager, makeRng } from './ecosystem.js?v=20260529-eco-d';
 import { GameClock } from './gameClock.js?v=20260528-overhaul';
 import { Wildlife, WILDLIFE_SPECIES } from './wildlife.js?v=20260529-eco-d';
 import {

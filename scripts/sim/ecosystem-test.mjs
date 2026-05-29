@@ -19,6 +19,18 @@ function check(name, cond) { if (cond) passed++; else { failed++; console.error(
     check('selling lowers (or holds floor) price', eco2.priceOf('saltCrystal') <= q0);
     check('price floor >= 1', eco.priceOf('saltCrystal') >= 1);
     check('snapshot has all goods', Object.keys(eco.snapshot()).length === 6);
+    // market events fire over time with valid shape
+    const ev = new Economy(makeRng(50));
+    for (let i = 0; i < 6000; i++) ev.update(0.1);
+    check('economy events fire', ev.eventLog.length > 0);
+    check('events have good+type', ev.eventLog.every((e) => e.good && (e.type === 'shortage' || e.type === 'boom')));
+    // prices stay clamped sane even after a shock event
+    check('prices stay bounded after events', Object.values(ev.snapshot()).every((p) => p >= 1 && p < 1000));
+    // weather raises tideHerb supply (it thrives in the wet)
+    const we = new Economy(makeRng(51));
+    const base = we.goods.tideHerb.supply;
+    for (let i = 0; i < 60; i++) we.update(0.1, { isWet: true });
+    check('rain raises tideHerb supply', we.goods.tideHerb.supply >= base);
 })();
 
 // --- Weather: advances deterministically, isWet derives correctly ---
