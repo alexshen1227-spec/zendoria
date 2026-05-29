@@ -236,29 +236,55 @@ export class Flock {
 // ChatterDirector — turns world state into short, in-voice NPC lines (UPPERCASE,
 // matching the pixel-font convention). Context-aware: economy, factions, weather.
 // ---------------------------------------------------------------------------
-const AMBIENT_LINES = [
-    'THE TIDE REMEMBERS.', 'STRANGE LIGHTS OFF THE REEF AGAIN.', 'MIND THE FLAW CRYSTALS.',
-    'ANOTHER QUIET DAY ON DRIFTMERE.', 'THE MASTERS WALKED HERE ONCE.',
-];
+// Realm-flavored ambient lines (UPPERCASE per the pixel-font convention; voice:
+// earnest, mysterious, warm — no anime/grim).
+const REALM_AMBIENT = {
+    driftmere: ['THE TIDE REMEMBERS.', 'STRANGE LIGHTS OFF THE REEF AGAIN.', 'MIND THE FLAW CRYSTALS.',
+        'THE FOAM CARRIES OLD VOICES.', 'DRIFTMERE KEEPS ITS SECRETS.'],
+    frontier: ['THE DUST NEVER SETTLES OUT HERE.', 'SALT IN THE WIND TODAY.', 'THE CANYONS SWALLOW SOUND.',
+        'WATCH THE GLASSREACH AT DUSK.', "CARAVANS DON'T COME LIKE THEY USED TO."],
+    submerged: ['THE DEEP IS LISTENING.', "ECHOES DON'T FADE DOWN HERE.", "THE WARDEN'S HALL STILL HUMS.",
+        'PRESSURE AND MEMORY, BOTH.', 'SOMETHING MOVES BELOW.'],
+};
+const GENERIC_AMBIENT = ['THE MASTERS WALKED HERE ONCE.', "ZEN'KORAH SHAPED ALL THIS.",
+    'STAY SAFE OUT THERE.', 'QUIET, FOR NOW.'];
+
+function spacedGood(id) { return id.replace(/([A-Z])/g, ' $1').toUpperCase().trim(); }
+
 export class ChatterDirector {
     constructor(rng) { this.rng = rng; }
-    /** Build a context-aware line from current world state. */
-    line({ economy, factions, weather } = {}) {
-        const roll = this.rng();
-        if (weather && weather.isWet && roll < 0.3) {
-            return weather.state === 'storm' ? 'STORM COMING IN OFF THE TIDE.' : 'RAIN ON THE STONES TODAY.';
+    /**
+     * Build a context-aware line. Candidates are pooled (ambient always present,
+     * context lines added when relevant) then one is picked — so chatter stays
+     * varied and surprising rather than a rigid priority chain.
+     * @param {object} ctx { economy, factions, weather, player:{level,gold,kills,realm} }
+     */
+    line({ economy, factions, weather, player } = {}) {
+        const pool = [];
+        const realm = (player && player.realm) || 'driftmere';
+        pool.push(...(REALM_AMBIENT[realm] || REALM_AMBIENT.driftmere), ...GENERIC_AMBIENT);
+
+        if (weather && weather.isWet) {
+            pool.push(weather.state === 'storm' ? 'STORM COMING IN OFF THE TIDE.' : 'RAIN ON THE STONES TODAY.',
+                'BEST FIND SHELTER.');
         }
-        if (factions && roll < 0.5) {
+        if (factions && factions.events.length) {
             const ev = factions.events[factions.events.length - 1];
-            if (ev) return `THEY SAY THE ${ev.to.toUpperCase()} TOOK ${ev.territory.toUpperCase()}.`;
+            pool.push(`THEY SAY THE ${String(ev.to).toUpperCase()} TOOK ${String(ev.territory).toUpperCase()}.`,
+                'THE TERRITORIES SHIFT AGAIN.');
         }
-        if (economy && roll < 0.75) {
-            // mention the priciest good
+        if (economy) {
             let top = null, topP = 0;
             for (const [id, p] of Object.entries(economy.snapshot())) { if (p > topP) { topP = p; top = id; } }
-            if (top) return `${top.replace(/([A-Z])/g, ' $1').toUpperCase().trim()} FETCHES ${topP} GOLD NOW.`;
+            if (top) pool.push(`${spacedGood(top)} FETCHES ${topP} GOLD NOW.`);
         }
-        return AMBIENT_LINES[Math.floor(this.rng() * AMBIENT_LINES.length)];
+        if (player) {
+            if (player.level >= 10) pool.push(`A LEVEL ${player.level} WANDERER? IMPRESSIVE.`);
+            if ((player.level || 1) <= 2) pool.push('NEW TO THE ISLE? KEEP YOUR BLADE CLOSE.');
+            if (player.kills >= 25) pool.push(`WORD IS YOU'VE FELLED ${player.kills} OF THEM.`);
+            if (player.gold >= 100) pool.push(`THAT PURSE LOOKS HEAVY -- ${player.gold} GOLD?`);
+        }
+        return pool[Math.floor(this.rng() * pool.length)];
     }
 }
 
@@ -305,7 +331,7 @@ export class EcosystemManager {
         return updated;
     }
     npcActivity(role, threat) { return npcActivity(this.timeOfDay, { wet: this.weather.isWet, threat, role }); }
-    chatterLine() { return this.chatter.line({ economy: this.economy, factions: this.factions, weather: this.weather }); }
+    chatterLine(player) { return this.chatter.line({ economy: this.economy, factions: this.factions, weather: this.weather, player }); }
     serialize() {
         return {
             weather: this.weather.state,

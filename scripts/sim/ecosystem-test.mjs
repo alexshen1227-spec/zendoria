@@ -80,6 +80,17 @@ check('rain biases indoors (not wander)', npcActivity(0.4, { wet: true }) !== 'w
     let allStrings = true;
     for (let i = 0; i < 50; i++) { const l = cd.line({ economy: eco, factions: fac, weather: w }); if (typeof l !== 'string' || !l.length) allStrings = false; }
     check('chatter always returns non-empty string', allStrings);
+    // player-aware: a high-level/rich/kill-heavy player should sometimes surface those lines
+    let sawPlayerLine = false;
+    for (let i = 0; i < 400; i++) {
+        const l = cd.line({ economy: eco, factions: fac, weather: w, player: { level: 15, gold: 500, kills: 60, realm: 'frontier' } });
+        if (l.includes('15') || l.includes('500') || l.includes('60')) { sawPlayerLine = true; break; }
+    }
+    check('chatter surfaces player-state lines', sawPlayerLine);
+    // realm flavor: frontier ambient differs from driftmere
+    let sawFrontier = false;
+    for (let i = 0; i < 200; i++) { if (cd.line({ player: { realm: 'frontier' } }).includes('DUST') || cd.line({ player: { realm: 'frontier' } }).includes('SALT') || cd.line({ player: { realm: 'frontier' } }).includes('CANYON')) { sawFrontier = true; break; } }
+    check('chatter has realm flavor', sawFrontier);
 })();
 
 // --- EcosystemManager: distant-update throttle ---

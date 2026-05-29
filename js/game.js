@@ -21,7 +21,7 @@ import { encodeSave, decodeSave } from './saveCodec.js?v=20260528-overhaul';
 import { computeShakeOffset } from './screenShake.js?v=20260528-overhaul';
 import { healSparkle } from './particleFx.js?v=20260528-overhaul';
 import { SfxManager } from './sfxPool.js?v=20260528-overhaul';
-import { EcosystemManager, makeRng } from './ecosystem.js?v=20260529-eco';
+import { EcosystemManager, makeRng } from './ecosystem.js?v=20260529-eco-b';
 import { GameClock } from './gameClock.js?v=20260528-overhaul';
 import { Wildlife, WILDLIFE_SPECIES } from './wildlife.js?v=20260529-eco';
 import {
@@ -7200,7 +7200,13 @@ export class Game {
         }
         if (!candidates.length) return;
         const npc = candidates[Math.floor(Math.random() * candidates.length)];
-        this.chatterBubbles.push({ npc, text: this.ecosystem.chatterLine(), ttl: 3.6, maxTtl: 3.6 });
+        const playerCtx = {
+            level: this.player.level,
+            gold: this.worldState ? this.worldState.gold : 0,
+            kills: (this.enemyKillCounts && this.enemyKillCounts.total) || 0,
+            realm: this.currentRealmId,
+        };
+        this.chatterBubbles.push({ npc, text: this.ecosystem.chatterLine(playerCtx), ttl: 3.6, maxTtl: 3.6 });
         if (this.chatterBubbles.length > 4) this.chatterBubbles.shift();
     }
 
