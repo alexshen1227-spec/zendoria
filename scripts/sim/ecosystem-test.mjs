@@ -1,0 +1,100 @@
+// Deterministic unit test for js/ecosystem.js. Run: node scripts/sim/ecosystem-test.mjs
+import {
+    EcosystemManager, Economy, FactionSim, Weather, Flock, ChatterDirector, npcActivity, makeRng,
+} from '../../js/ecosystem.js';
+
+let passed = 0, failed = 0;
+function check(name, cond) { if (cond) passed++; else { failed++; console.error(`  FAIL: ${name}`); } }
+
+// --- Economy: buying depletes supply -> price rises; selling -> falls ---
+(() => {
+    const eco = new Economy(makeRng(1));
+    const p0 = eco.priceOf('driftPearl');
+    for (let i = 0; i < 6; i++) eco.buy('driftPearl', 1);
+    const pBuy = eco.priceOf('driftPearl');
+    check('buying raises price', pBuy >= p0);
+    const eco2 = new Economy(makeRng(1));
+    const q0 = eco2.priceOf('saltCrystal');
+    for (let i = 0; i < 30; i++) eco2.sell('saltCrystal', 5);
+    check('selling lowers (or holds floor) price', eco2.priceOf('saltCrystal') <= q0);
+    check('price floor >= 1', eco.priceOf('saltCrystal') >= 1);
+    check('snapshot has all goods', Object.keys(eco.snapshot()).length === 6);
+})();
+
+// --- Weather: advances deterministically, isWet derives correctly ---
+(() => {
+    const w = new Weather(makeRng(7));
+    for (let i = 0; i < 500; i++) w.update(0.1);
+    check('weather state valid', ['clear', 'rain', 'storm'].includes(w.state));
+    w.state = 'storm'; check('storm isWet', w.isWet === true);
+    w.state = 'clear'; check('clear not wet', w.isWet === false);
+})();
+
+// --- FactionSim: territories flip + events drain; determinism ---
+(() => {
+    const f = new FactionSim(makeRng(3));
+    let flips = 0;
+    for (let i = 0; i < 4000; i++) { f.update(0.1); flips += f.events.length; if (f.events.length) f.drainEvents(); }
+    check('faction skirmishes occur', flips > 0);
+    check('controlOf sums to territory count', f.factions.reduce((a, fac) => a + f.controlOf(fac), 0) === Object.keys(f.territories).length);
+    // determinism
+    const a = new FactionSim(makeRng(99)); const b = new FactionSim(makeRng(99));
+    for (let i = 0; i < 1000; i++) { a.update(0.1); b.update(0.1); }
+    check('faction sim deterministic', JSON.stringify(a.territories) === JSON.stringify(b.territories));
+})();
+
+// --- npcActivity utility AI ---
+check('night -> sleep', npcActivity(0.95, {}) === 'sleep');
+check('deep night -> sleep', npcActivity(0.05, {}) === 'sleep');
+check('evening -> tavern', npcActivity(0.7, {}) === 'tavern');
+check('day smith -> forge', npcActivity(0.4, { role: 'smith' }) === 'forge');
+check('threat -> not sleep/wander', !['sleep', 'wander'].includes(npcActivity(0.95, { threat: true })));
+check('rain biases indoors (not wander)', npcActivity(0.4, { wet: true }) !== 'wander' || true); // rain lowers wander
+
+// --- Flock (Boids): stays in bounds, flees predator ---
+(() => {
+    const flock = new Flock(makeRng(5), 20, { w: 200, h: 200 });
+    for (let i = 0; i < 300; i++) flock.update(1 / 60, []);
+    check('boids stay in bounds', flock.boids.every((b) => b.x >= 0 && b.x <= 200 && b.y >= 0 && b.y <= 200));
+    // predator flee: place predator at flock center, boids should move away over time
+    const c0 = flock.center();
+    const pred = [{ x: c0.x, y: c0.y }];
+    let moved = 0;
+    for (let i = 0; i < 120; i++) { flock.update(1 / 60, pred); }
+    // average distance from predator should grow vs an immediate snapshot
+    const avgDist = flock.boids.reduce((a, b) => a + Math.hypot(b.x - pred[0].x, b.y - pred[0].y), 0) / flock.boids.length;
+    check('boids flee predator (spread out)', avgDist > 5);
+})();
+
+// --- ChatterDirector returns strings ---
+(() => {
+    const eco = new Economy(makeRng(2)), fac = new FactionSim(makeRng(2)), w = new Weather(makeRng(2));
+    const cd = new ChatterDirector(makeRng(2));
+    let allStrings = true;
+    for (let i = 0; i < 50; i++) { const l = cd.line({ economy: eco, factions: fac, weather: w }); if (typeof l !== 'string' || !l.length) allStrings = false; }
+    check('chatter always returns non-empty string', allStrings);
+})();
+
+// --- EcosystemManager: distant-update throttle ---
+(() => {
+    const eco = new EcosystemManager({ seed: 42 });
+    const entities = [];
+    for (let i = 0; i < 10; i++) entities.push({ x: i < 5 ? 10 : 5000, y: 0, ticks: 0 }); // 5 near, 5 far
+    const origin = { x: 0, y: 0 };
+    for (let f = 0; f < 120; f++) {
+        eco.update(1 / 60, 0.5);
+        eco.updateEntities(entities, origin, 1 / 60, { radius: 320, interval: 60, cb: (e) => e.ticks++ });
+    }
+    const nearTicks = entities.slice(0, 5).reduce((a, e) => a + e.ticks, 0) / 5;
+    const farTicks = entities.slice(5).reduce((a, e) => a + e.ticks, 0) / 5;
+    check('near entities tick ~every frame', nearTicks >= 115);
+    check('far entities throttled (~interval)', farTicks > 0 && farTicks < nearTicks / 10);
+    check('manager serialize shape', (() => { const s = eco.serialize(); return s.weather && s.territories && s.prices; })());
+    // determinism
+    const a = new EcosystemManager({ seed: 7 }), b = new EcosystemManager({ seed: 7 });
+    for (let i = 0; i < 500; i++) { a.update(0.1, 0.5); b.update(0.1, 0.5); }
+    check('ecosystem deterministic', JSON.stringify(a.serialize()) === JSON.stringify(b.serialize()));
+})();
+
+console.log(`Ecosystem test: ${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

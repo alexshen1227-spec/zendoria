@@ -21,6 +21,7 @@ import { encodeSave, decodeSave } from './saveCodec.js?v=20260528-overhaul';
 import { computeShakeOffset } from './screenShake.js?v=20260528-overhaul';
 import { healSparkle } from './particleFx.js?v=20260528-overhaul';
 import { SfxManager } from './sfxPool.js?v=20260528-overhaul';
+import { EcosystemManager } from './ecosystem.js?v=20260528-overhaul';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -836,6 +837,13 @@ export class Game {
         // in-world drops. Additive; does not touch the weapon-chest system.
         this.inventory = new Inventory();
         this.itemDrops = [];
+        // Living-world background sim (js/ecosystem.js): weather, town economy
+        // (supply/demand prices), off-screen faction skirmishes, NPC daily-schedule
+        // utility AI, and context-aware chatter. Deterministic per seed. Drives the
+        // visible chatter bubbles; full wildlife/NPC embodiment is sim-ready (see file).
+        this.ecosystem = new EcosystemManager({ seed: 1337 });
+        this.chatterBubbles = [];
+        this._chatterTimer = 6;
         this.realmStates = {};
         this.world = null;
         this.player = null;
@@ -2913,6 +2921,11 @@ export class Game {
         // ticker — paused menus already bail before _update so they don't
         // count toward play time.
         if (this.runStats) this.runStats.secondsPlayed += dt;
+        // Living-world background tick + ambient NPC chatter.
+        if (this.ecosystem) {
+            this.ecosystem.update(dt, this.dayCycleTime / DAY_CYCLE_DURATION);
+            this._updateChatter(dt);
+        }
         const currentShroud = this._isShroudHour();
         if (currentShroud !== this.wasShroudHour) {
             this.wasShroudHour = currentShroud;
@@ -7132,6 +7145,65 @@ export class Game {
         for (let i = 0; i < this.itemDrops.length; i++) this.itemDrops[i].draw(ctx);
     }
 
+    // ----- Living-world chatter (js/ecosystem.js) -----
+    // Periodically a visible ambient NPC voices a context-aware line drawn from
+    // the economy / faction / weather sim. Bubbles fade in and out above heads.
+    _updateChatter(dt) {
+        for (let i = this.chatterBubbles.length - 1; i >= 0; i--) {
+            this.chatterBubbles[i].ttl -= dt;
+            if (this.chatterBubbles[i].ttl <= 0) this.chatterBubbles.splice(i, 1);
+        }
+        this._chatterTimer -= dt;
+        if (this._chatterTimer > 0) return;
+        this._chatterTimer = 9 + Math.random() * 8;
+        if (this.settings.quietUi) return;            // respect the Quiet UI setting
+        if (!this.player || !this.npcs || !this.npcs.length) return;
+        const candidates = [];
+        for (let i = 0; i < this.npcs.length; i++) {
+            const npc = this.npcs[i];
+            if (!npc) continue;
+            const dx = (npc.x || 0) - this.player.x;
+            const dy = (npc.y || 0) - this.player.y;
+            if (dx * dx + dy * dy > 200 * 200) continue;   // roughly on-screen
+            if (this.chatterBubbles.some((b) => b.npc === npc)) continue;
+            candidates.push(npc);
+        }
+        if (!candidates.length) return;
+        const npc = candidates[Math.floor(Math.random() * candidates.length)];
+        this.chatterBubbles.push({ npc, text: this.ecosystem.chatterLine(), ttl: 3.6, maxTtl: 3.6 });
+        if (this.chatterBubbles.length > 4) this.chatterBubbles.shift();
+    }
+
+    _drawChatterBubbles(ctx) {
+        if (!this.chatterBubbles || !this.chatterBubbles.length) return;
+        const font = this.assets.pixelFont;
+        if (!font) return;
+        for (let i = 0; i < this.chatterBubbles.length; i++) {
+            const b = this.chatterBubbles[i];
+            if (!b.npc) continue;
+            const px = b.npc.x + (b.npc.w || 16) / 2;
+            const py = b.npc.y - 6;
+            const k = b.maxTtl ? b.ttl / b.maxTtl : 1;
+            const alpha = Math.min(1, (1 - k) * 8, k * 5);   // ease in, hold, ease out
+            if (alpha <= 0) continue;
+            const w = font.measure(b.text, 1);
+            const padX = 4, bubbleW = w + padX * 2, bubbleH = 11;
+            const bx = Math.round(px - bubbleW / 2);
+            const by = Math.round(py - bubbleH - 4);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = 'rgba(7, 11, 19, 0.85)';
+            ctx.fillRect(bx, by, bubbleW, bubbleH);
+            ctx.strokeStyle = 'rgba(127, 229, 255, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(bx + 0.5, by + 0.5, bubbleW - 1, bubbleH - 1);
+            ctx.fillStyle = 'rgba(7, 11, 19, 0.85)';
+            ctx.fillRect(Math.round(px) - 1, by + bubbleH, 3, 2);   // tail
+            font.draw(ctx, b.text, bx + padX, by + 3, { color: '#dff6ff', scale: 1 });
+            ctx.restore();
+        }
+    }
+
     _emitFootstepDust(dt) {
         if (!this.player || !this.player.moving) {
             this._footstepDustTimer = 0;
@@ -9059,6 +9131,7 @@ export class Game {
         if (this.elara && !this.hasTalkedToElara) this._drawElaraMarker(ctx);
         this._drawProjectiles(ctx);
         this._drawItemDrops(ctx);
+        this._drawChatterBubbles(ctx);
         this._drawSwingFx(ctx);
         this._drawParticles(ctx);
         this._drawCritFlashes(ctx);
