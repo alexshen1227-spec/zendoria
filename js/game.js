@@ -3442,7 +3442,15 @@ export class Game {
             }
         }
 
-        this.enemies = this.enemies.filter((enemy) => enemy.state !== 'dead');
+        // Cull dead enemies via in-place compaction instead of `.filter()`.
+        // This runs every frame; compaction keeps the SAME array reference
+        // (no per-frame allocation, no GC churn) and preserves order.
+        let _ew = 0;
+        for (let _er = 0; _er < this.enemies.length; _er++) {
+            const _e = this.enemies[_er];
+            if (_e.state !== 'dead') this.enemies[_ew++] = _e;
+        }
+        this.enemies.length = _ew;
         this._updateEnemySpawners(dt);
         this._updateProjectiles(dt);
         this._updateItemDrops(dt);
