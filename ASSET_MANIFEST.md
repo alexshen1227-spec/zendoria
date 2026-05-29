@@ -9,6 +9,8 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | `scripts/sim/combat-sim.mjs` | Deterministic combat-balance simulation (Task 4) | created |
 | `scripts/sim/combat-sim-results.json` | Full sweep data (generated) | generated |
 | `scripts/sim/combat-tuning-proposals.json` | Auto-tuner output (0 = balance healthy) | generated |
+| `js/worldState.js` | Central flag/counter/quest manager + dialogue token parser (Task 7) | created |
+| `scripts/sim/worldstate-test.mjs` | WorldState unit test (34 assertions, all pass) | created |
 
 ## New data / config files (JSON)
 | File | Purpose | Status |

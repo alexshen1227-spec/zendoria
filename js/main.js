@@ -1,5 +1,5 @@
 import { loadGameAssets } from './assets.js?v=20260528-r2-reward';
-import { Game } from './game.js?v=20260528-r2-reward';
+import { Game } from './game.js?v=20260528-overhaul-ws';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {

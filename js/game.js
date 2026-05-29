@@ -15,6 +15,7 @@ import { LoreStone, BuffShrine, CrystalCluster } from './exploration.js?v=202605
 import { AetherFont } from './aetherFont.js?v=20260525-r11-followup';
 import { Mnemoforge } from './mnemoforge.js?v=20260525-r11-followup';
 import { ListeningTile } from './listeningTile.js?v=20260525-r11-followup';
+import { WorldState } from './worldState.js?v=20260528-overhaul';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -812,6 +813,10 @@ export class Game {
 
     _resetSession() {
         this.currentRealmId = 'driftmere';
+        // Central world-state layer (flags / counters / quests / dialogue tokens).
+        // Additive: existing flat flags on `this` still work; new content can be
+        // authored against this. Reset per run alongside the entity arrays.
+        this.worldState = new WorldState();
         this.realmStates = {};
         this.world = null;
         this.player = null;
@@ -2613,6 +2618,9 @@ export class Game {
         }
         this._migratedFromSchema = schemaVersion < 2 ? schemaVersion : null;
 
+        // Restore central world-state (defensive — older saves have no field).
+        if (save.worldState && this.worldState) this.worldState.restore(save.worldState);
+
         if (save.settings) {
             if (typeof save.settings.showHints === 'boolean') {
                 this.settings.showHints = save.settings.showHints;
@@ -4018,7 +4026,17 @@ export class Game {
 
     _formatNpcDialogLines(lines, npc) {
         const progress = this._npcQuestProgress(npc.effect || {});
+        // WorldState tokens ({playerName}, {gold}, custom vars/counters) are merged
+        // FIRST; the existing quest tokens override afterward so nothing regresses.
+        // Live values (level/kills/realm) reflect current state at render time.
+        const wsTokens = this.worldState ? this.worldState.getTokens() : {};
         const replacements = {
+            ...wsTokens,
+            playerName: (this.worldState && this.worldState.getVar('playerName')) || 'WANDERER',
+            gold: this.worldState ? this.worldState.getCounter('gold') : 0,
+            level: this.player ? this.player.level : 1,
+            kills: (this.enemyKillCounts && this.enemyKillCounts.total) || 0,
+            realm: this.currentRealmId,
             cooldown: Math.max(1, Math.ceil(npc.cooldown)),
             progress: progress.text,
             current: progress.current,
@@ -12867,6 +12885,10 @@ export class Game {
                 subtitles: !!this.settings.subtitles,
                 quietUi: !!this.settings.quietUi,
             },
+            // Central world-state (flags / counters / gold / quests). Additive
+            // field — older builds simply ignore it; older saves restore to
+            // WorldState defaults. See js/worldState.js.
+            worldState: this.worldState ? this.worldState.serialize() : null,
         };
     }
 
