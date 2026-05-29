@@ -103,6 +103,11 @@ check('rain biases indoors (not wander)', npcActivity(0.4, { wet: true }) !== 'w
     let sawFrontier = false;
     for (let i = 0; i < 200; i++) { if (cd.line({ player: { realm: 'frontier' } }).includes('DUST') || cd.line({ player: { realm: 'frontier' } }).includes('SALT') || cd.line({ player: { realm: 'frontier' } }).includes('CANYON')) { sawFrontier = true; break; } }
     check('chatter has realm flavor', sawFrontier);
+    // time-of-day greetings surface at the right time
+    const seesAt = (time, needles) => { for (let i = 0; i < 300; i++) { const l = cd.line({ time }); if (needles.some((n) => l.includes(n))) return true; } return false; };
+    check('night greeting at night', seesAt(0.95, ['LATE TO BE OUT', 'NIGHT WATCHES']));
+    check('dawn greeting at dawn', seesAt(0.20, ['DAWN', 'EARLY START']));
+    check('dusk greeting at dusk', seesAt(0.70, ['DUSK', 'LIGHT FADE']));
 })();
 
 // --- EcosystemManager: distant-update throttle ---

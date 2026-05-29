@@ -307,10 +307,18 @@ export class ChatterDirector {
      * varied and surprising rather than a rigid priority chain.
      * @param {object} ctx { economy, factions, weather, player:{level,gold,kills,realm} }
      */
-    line({ economy, factions, weather, player } = {}) {
+    line({ economy, factions, weather, player, time } = {}) {
         const pool = [];
         const realm = (player && player.realm) || 'driftmere';
         pool.push(...(REALM_AMBIENT[realm] || REALM_AMBIENT.driftmere), ...GENERIC_AMBIENT);
+
+        // time-of-day greetings (acknowledges the day/night cycle)
+        if (typeof time === 'number') {
+            if (time > 0.78 || time < 0.16) pool.push('LATE TO BE OUT.', 'THE NIGHT WATCHES BACK.');
+            else if (time < 0.30) pool.push('DAWN ALREADY?', 'EARLY START TODAY.');
+            else if (time >= 0.62 && time <= 0.78) pool.push('DUSK SETTLES IN.', 'WATCH THE LIGHT FADE.');
+            else pool.push('FINE DAY FOR IT.');
+        }
 
         if (weather && weather.isWet) {
             pool.push(weather.state === 'storm' ? 'STORM COMING IN OFF THE TIDE.' : 'RAIN ON THE STONES TODAY.',
@@ -384,7 +392,7 @@ export class EcosystemManager {
         return updated;
     }
     npcActivity(role, threat) { return npcActivity(this.timeOfDay, { wet: this.weather.isWet, threat, role }); }
-    chatterLine(player) { return this.chatter.line({ economy: this.economy, factions: this.factions, weather: this.weather, player }); }
+    chatterLine(player) { return this.chatter.line({ economy: this.economy, factions: this.factions, weather: this.weather, player, time: this.timeOfDay }); }
     // Persist the living world across saves so it feels continuous. (The RNG
     // stream is not persisted — the ambient sim simply continues from a fresh
     // stream after load; only the visible state — prices, territories, weather —
