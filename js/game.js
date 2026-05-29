@@ -2942,6 +2942,7 @@ export class Game {
                 if (this.wildlife.species !== sp) this.wildlife.species = sp;
                 this.wildlife.update(dt, { player: this.player, wet: this.ecosystem.weather.isWet, timeOfDay });
             }
+            this._updateWeatherFx(dt);
             // Residual loot from off-screen faction skirmishes washes up near the
             // player — makes the abstract faction war tangible. Capped so it trickles.
             if (this.player && this.itemDrops.length < 10) {
@@ -7233,6 +7234,62 @@ export class Game {
         }
     }
 
+    // ----- Visual weather (driven by ecosystem.weather) -----
+    _newRainDrop() {
+        return {
+            x: Math.random() * (NATIVE_WIDTH + 40) - 20,
+            y: Math.random() * NATIVE_HEIGHT,
+            len: 5 + Math.random() * 6,
+            spd: 300 + Math.random() * 170,
+        };
+    }
+
+    _updateWeatherFx(dt) {
+        const st = this.ecosystem ? this.ecosystem.weather.state : 'clear';
+        const target = st === 'storm' ? 1 : (st === 'rain' ? 0.6 : 0);
+        if (this._rainLevel === undefined) this._rainLevel = 0;
+        // ease toward target so weather fades in/out instead of snapping
+        this._rainLevel += (target - this._rainLevel) * Math.min(1, dt * 0.5);
+        if (this._rainLevel < 0.01 && target === 0) {
+            this._rainLevel = 0;
+            if (this._rainDrops) this._rainDrops.length = 0;
+            return;
+        }
+        if (!this._rainDrops) this._rainDrops = [];
+        const maxDrops = Math.round(75 * this._rainLevel);
+        while (this._rainDrops.length < maxDrops) this._rainDrops.push(this._newRainDrop());
+        while (this._rainDrops.length > maxDrops) this._rainDrops.pop();
+        for (let i = 0; i < this._rainDrops.length; i++) {
+            const d = this._rainDrops[i];
+            d.y += d.spd * dt;
+            d.x += d.spd * 0.22 * dt;             // slight diagonal
+            if (d.y > NATIVE_HEIGHT) { d.y = -d.len; d.x = Math.random() * (NATIVE_WIDTH + 40) - 20; }
+            else if (d.x > NATIVE_WIDTH + 20) d.x = -20;
+        }
+    }
+
+    _drawWeather(ctx) {
+        if (!this._rainLevel || this._rainLevel < 0.01 || !this._rainDrops) return;
+        const motionScale = this.settings.motionSickness ? 0 : (this.settings.reducedMotion ? 0.4 : 1);
+        if (motionScale <= 0) return;
+        ctx.save();
+        // storm darkening
+        if (this._rainLevel > 0.5) {
+            ctx.fillStyle = `rgba(18, 26, 38, ${0.14 * this._rainLevel})`;
+            ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+        }
+        ctx.strokeStyle = `rgba(184, 212, 240, ${0.34 * this._rainLevel * motionScale})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < this._rainDrops.length; i++) {
+            const d = this._rainDrops[i];
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d.x + d.len * 0.22, d.y + d.len);
+        }
+        ctx.stroke();
+        ctx.restore();
+    }
+
     _emitFootstepDust(dt) {
         if (!this.player || !this.player.moving) {
             this._footstepDustTimer = 0;
@@ -9201,6 +9258,7 @@ export class Game {
             }
         }
         if (this.started) this._drawLowHealthVignette(ctx);
+        if (this.started) this._drawWeather(ctx);
         // Looksmaxx (Agent 3, R12): brief red wash when player just took
         // damage. Quickly decays; gated by motionSickness setting at the
         // setter (see justTookDamage handler).
