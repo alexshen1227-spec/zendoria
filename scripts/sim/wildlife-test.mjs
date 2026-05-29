@@ -64,6 +64,23 @@ const player = { cx: 500, cy: 500 };
     check('deterministic positions', a.critters[0].x === b.critters[0].x && a.critters[0].y === b.critters[0].y);
 })();
 
+// predator-prey: predators spawn and eat prey over time
+(() => {
+    const w = new Wildlife(rng(7), WILDLIFE_SPECIES.driftmere, { predatorCount: 2 });
+    for (let i = 0; i < 1200; i++) w.update(1 / 60, { player: { cx: 9999, cy: 9999 }, timeOfDay: 0.95 }); // player far away
+    check('predators spawn', w.predators.length === 2);
+    check('predators eat prey over time', w.preyEaten > 0);
+    check('predators no NaN', w.predators.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)));
+    check('prey count stays stable (eaten = recycled, not removed)', w.critters.length === w.maxCount);
+})();
+// determinism incl. predators
+(() => {
+    const a = new Wildlife(rng(8), WILDLIFE_SPECIES.driftmere, { predatorCount: 1 });
+    const b = new Wildlife(rng(8), WILDLIFE_SPECIES.driftmere, { predatorCount: 1 });
+    for (let i = 0; i < 200; i++) { a.update(1 / 60, { player, timeOfDay: 0.95 }); b.update(1 / 60, { player, timeOfDay: 0.95 }); }
+    check('predator sim deterministic', a.preyEaten === b.preyEaten && (a.predators[0]?.x === b.predators[0]?.x));
+})();
+
 // species variety present
 check('3 species defined', Object.keys(WILDLIFE_SPECIES).length === 3);
 check('species have colors', Object.values(WILDLIFE_SPECIES).every((s) => Array.isArray(s.colors) && s.colors.length));

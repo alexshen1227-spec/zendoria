@@ -38,6 +38,14 @@ export class Wildlife {
         this.migrationSpeed = 8;
         this._migrationTimer = 0;
         this._spawned = false;
+        // predators — a few hunters that chase the prey critters (the food chain).
+        this.predators = [];
+        this.predatorCount = opts.predatorCount ?? 1;
+        this.huntSpeed = 42;             // faster than prey maxSpeed (30) so hunts resolve
+        this.catchRange = 13;
+        this.predatorFleeRange = 34;     // prey bolt later from predators than from the player
+        this.satiateTime = 5;
+        this.preyEaten = 0;
     }
 
     setAnchor(x, y) { this.anchor.x = x; this.anchor.y = y; }
@@ -105,6 +113,15 @@ export class Wildlife {
                 const f = this.fleeForce / Math.sqrt(fd2);
                 ax += fdx * f; ay += fdy * f;
             }
+            // flee nearby predators (prey side of the food chain) — stronger than player flee
+            for (let pi = 0; pi < this.predators.length; pi++) {
+                const pr = this.predators[pi];
+                const pdx = me.x - pr.x, pdy = me.y - pr.y, pd2 = pdx * pdx + pdy * pdy;
+                if (pd2 < this.predatorFleeRange * this.predatorFleeRange && pd2 > 0) {
+                    const pf = (this.fleeForce * 1.4) / Math.sqrt(pd2);
+                    ax += pdx * pf; ay += pdy * pf;
+                }
+            }
             me.vx += ax * dt; me.vy += ay * dt;
             const sp = Math.hypot(me.vx, me.vy);
             if (sp > this.maxSpeed) { me.vx = me.vx / sp * this.maxSpeed; me.vy = me.vy / sp * this.maxSpeed; }
@@ -116,6 +133,61 @@ export class Wildlife {
                 const a = this.rng() * TWO_PI, r = this.spawnRadius * (0.7 + this.rng() * 0.3);
                 me.x = this.anchor.x + Math.cos(a) * r; me.y = this.anchor.y + Math.sin(a) * r;
                 me.vx = (this.rng() - 0.5) * 12; me.vy = (this.rng() - 0.5) * 12;
+            }
+        }
+        this._updatePredators(dt);
+    }
+
+    _spawnPredators(n) {
+        for (let i = 0; i < n; i++) {
+            const a = this.rng() * TWO_PI, r = this.spawnRadius * (0.8 + this.rng() * 0.4);
+            this.predators.push({
+                x: this.anchor.x + Math.cos(a) * r, y: this.anchor.y + Math.sin(a) * r,
+                vx: 0, vy: 0, phase: this.rng() * TWO_PI, satiate: 0,
+            });
+        }
+    }
+
+    _updatePredators(dt) {
+        // a predator only roams where there is prey to eat
+        if (this.predators.length < this.predatorCount && this.activeCount > 2) {
+            this._spawnPredators(this.predatorCount - this.predators.length);
+        }
+        const active = Math.min(this.activeCount, this.critters.length);
+        for (let i = 0; i < this.predators.length; i++) {
+            const pr = this.predators[i];
+            pr.phase += dt * 2;
+            let ax = 0, ay = 0;
+            if (pr.satiate > 0) {
+                pr.satiate -= dt;                                   // full — drift lazily
+                ax += (this.anchor.x - pr.x) * 0.01; ay += (this.anchor.y - pr.y) * 0.01;
+            } else {
+                let best = -1, bestD = Infinity;                    // hunt nearest prey
+                for (let j = 0; j < active; j++) {
+                    const c = this.critters[j], dx = c.x - pr.x, dy = c.y - pr.y, d2 = dx * dx + dy * dy;
+                    if (d2 < bestD) { bestD = d2; best = j; }
+                }
+                if (best >= 0) {
+                    const tgt = this.critters[best], dx = tgt.x - pr.x, dy = tgt.y - pr.y, d = Math.sqrt(bestD) || 1;
+                    ax += dx / d * 60; ay += dy / d * 60;
+                    if (bestD < this.catchRange * this.catchRange) {   // caught — recycle prey + satiate
+                        const a = this.rng() * TWO_PI, r = this.spawnRadius * (0.7 + this.rng() * 0.3);
+                        tgt.x = this.anchor.x + Math.cos(a) * r; tgt.y = this.anchor.y + Math.sin(a) * r;
+                        tgt.vx = (this.rng() - 0.5) * 16; tgt.vy = (this.rng() - 0.5) * 16;
+                        pr.satiate = this.satiateTime; this.preyEaten++;
+                    }
+                }
+                ax += (this.anchor.x - pr.x) * 0.004; ay += (this.anchor.y - pr.y) * 0.004; // stay on-screen
+            }
+            pr.vx += ax * dt; pr.vy += ay * dt;
+            const sp = Math.hypot(pr.vx, pr.vy);
+            if (sp > this.huntSpeed) { pr.vx = pr.vx / sp * this.huntSpeed; pr.vy = pr.vy / sp * this.huntSpeed; }
+            pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+            const adx = pr.x - this.anchor.x, ady = pr.y - this.anchor.y, cr = this.cullRadius * 1.3;
+            if (adx * adx + ady * ady > cr * cr) {
+                const a = this.rng() * TWO_PI;
+                pr.x = this.anchor.x + Math.cos(a) * this.spawnRadius; pr.y = this.anchor.y + Math.sin(a) * this.spawnRadius;
+                pr.vx = 0; pr.vy = 0;
             }
         }
     }
@@ -142,6 +214,17 @@ export class Wildlife {
             ctx.globalAlpha = 0.9 * tw;
             ctx.fillRect(Math.round(cr.x - size / 2), Math.round(cr.y - size / 2), size, size);
         });
+        // predators — larger, hungrier glow in the species' accent color
+        const pColor = this.species.colors[this.species.colors.length - 1];
+        const psize = (this.species.size || 2) + 2;
+        for (let i = 0; i < this.predators.length; i++) {
+            const pr = this.predators[i];
+            const tw = 0.5 + 0.5 * Math.sin(pr.phase);
+            ctx.globalAlpha = 0.16 * tw; ctx.fillStyle = pColor;
+            ctx.beginPath(); ctx.arc(pr.x, pr.y, psize * 2.4, 0, TWO_PI); ctx.fill();
+            ctx.globalAlpha = 0.85;
+            ctx.fillRect(Math.round(pr.x - psize / 2), Math.round(pr.y - psize / 2), psize, psize);
+        }
         ctx.restore();
     }
 }
