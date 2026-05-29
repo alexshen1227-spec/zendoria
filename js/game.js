@@ -16,6 +16,7 @@ import { AetherFont } from './aetherFont.js?v=20260525-r11-followup';
 import { Mnemoforge } from './mnemoforge.js?v=20260525-r11-followup';
 import { ListeningTile } from './listeningTile.js?v=20260525-r11-followup';
 import { WorldState } from './worldState.js?v=20260528-overhaul';
+import { Inventory, ItemPickup, useItem, getItemDef } from './items.js?v=20260528-overhaul';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -817,6 +818,10 @@ export class Game {
         // Additive: existing flat flags on `this` still work; new content can be
         // authored against this. Reset per run alongside the entity arrays.
         this.worldState = new WorldState();
+        // Item framework (js/items.js): a persistent inventory + transient
+        // in-world drops. Additive; does not touch the weapon-chest system.
+        this.inventory = new Inventory();
+        this.itemDrops = [];
         this.realmStates = {};
         this.world = null;
         this.player = null;
@@ -2620,6 +2625,7 @@ export class Game {
 
         // Restore central world-state (defensive — older saves have no field).
         if (save.worldState && this.worldState) this.worldState.restore(save.worldState);
+        if (save.inventory && this.inventory) this.inventory.restore(save.inventory);
 
         if (save.settings) {
             if (typeof save.settings.showHints === 'boolean') {
@@ -3439,6 +3445,7 @@ export class Game {
         this.enemies = this.enemies.filter((enemy) => enemy.state !== 'dead');
         this._updateEnemySpawners(dt);
         this._updateProjectiles(dt);
+        this._updateItemDrops(dt);
         this._updateSwingFx(dt);
         this._resolveCombat();
         this._updateObjectiveState(dt);
@@ -7060,6 +7067,47 @@ export class Game {
         }
     }
 
+    // ----- Item framework hooks (js/items.js) -----
+    // Drop an item into the world at (x, y); auto-collected on player proximity.
+    spawnItemDrop(id, x, y, qty = 1) {
+        if (!getItemDef(id)) return null;
+        const pickup = new ItemPickup(id, x, y, qty);
+        this.itemDrops.push(pickup);
+        return pickup;
+    }
+
+    // Add directly to inventory (e.g. quest reward / chest contents).
+    grantItem(id, qty = 1) {
+        return this.inventory.add(id, qty);
+    }
+
+    // Consume/apply one of an inventory item; removes it if the effect consumes it.
+    useInventoryItem(id) {
+        if (!this.inventory || !this.inventory.has(id)) return { consumed: false, message: 'NONE LEFT.' };
+        const result = useItem(getItemDef(id), { player: this.player, worldState: this.worldState, game: this });
+        if (result.consumed) this.inventory.remove(id, 1);
+        return result;
+    }
+
+    _updateItemDrops(dt) {
+        if (!this.itemDrops || !this.itemDrops.length || !this.player) return;
+        for (let i = this.itemDrops.length - 1; i >= 0; i--) {
+            const drop = this.itemDrops[i];
+            drop.update(dt);
+            if (drop.tryCollect(this.player, this.inventory)) {
+                this.itemDrops.splice(i, 1);
+                if (typeof this.spawnPickupPulse === 'function') {
+                    try { this.spawnPickupPulse(drop.cx, drop.cy); } catch (_) {}
+                }
+            }
+        }
+    }
+
+    _drawItemDrops(ctx) {
+        if (!this.itemDrops) return;
+        for (let i = 0; i < this.itemDrops.length; i++) this.itemDrops[i].draw(ctx);
+    }
+
     _emitFootstepDust(dt) {
         if (!this.player || !this.player.moving) {
             this._footstepDustTimer = 0;
@@ -8982,6 +9030,7 @@ export class Game {
 
         if (this.elara && !this.hasTalkedToElara) this._drawElaraMarker(ctx);
         this._drawProjectiles(ctx);
+        this._drawItemDrops(ctx);
         this._drawSwingFx(ctx);
         this._drawParticles(ctx);
         this._drawCritFlashes(ctx);
@@ -12889,6 +12938,7 @@ export class Game {
             // field — older builds simply ignore it; older saves restore to
             // WorldState defaults. See js/worldState.js.
             worldState: this.worldState ? this.worldState.serialize() : null,
+            inventory: this.inventory ? this.inventory.serialize() : null,
         };
     }
 
