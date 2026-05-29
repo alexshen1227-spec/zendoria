@@ -122,7 +122,8 @@ export class FactionSim {
             DuneGate: 'DustClans', FoamShore: 'Tideborn',
         };
         this.timer = 25 + rng() * 25;
-        this.events = []; // queue of {type:'flip', territory, from, to, loot}
+        this.events = []; // rolling log {type:'flip', territory, from, to, loot} — chatter reads this
+        this.pendingLoot = []; // drain-once queue — the Game turns these into world drops
     }
     update(dt) {
         this.timer -= dt;
@@ -137,15 +138,17 @@ export class FactionSim {
         if (this.rng() < 0.4) {
             this.territories[terr] = challenger;
             const lootTable = ['rustScrap', 'saltCrystal', 'amberChunk', 'driftPearl'];
-            this.events.push({
-                type: 'flip', territory: terr, from: owner, to: challenger,
-                loot: lootTable[Math.floor(this.rng() * lootTable.length)],
-            });
+            const loot = lootTable[Math.floor(this.rng() * lootTable.length)];
+            this.events.push({ type: 'flip', territory: terr, from: owner, to: challenger, loot });
             if (this.events.length > 12) this.events.shift();
+            this.pendingLoot.push({ territory: terr, to: challenger, loot });
+            if (this.pendingLoot.length > 6) this.pendingLoot.shift();
         }
     }
-    /** Drain pending faction events (the Game turns these into residual loot drops). */
+    /** Drain the rolling event log. */
     drainEvents() { const e = this.events; this.events = []; return e; }
+    /** Drain queued residual-loot drops (caller spawns them as world pickups). */
+    drainLoot() { const l = this.pendingLoot; this.pendingLoot = []; return l; }
     controlOf(faction) { return Object.values(this.territories).filter((o) => o === faction).length; }
 }
 

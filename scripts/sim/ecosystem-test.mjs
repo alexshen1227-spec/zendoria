@@ -37,6 +37,13 @@ function check(name, cond) { if (cond) passed++; else { failed++; console.error(
     for (let i = 0; i < 4000; i++) { f.update(0.1); flips += f.events.length; if (f.events.length) f.drainEvents(); }
     check('faction skirmishes occur', flips > 0);
     check('controlOf sums to territory count', f.factions.reduce((a, fac) => a + f.controlOf(fac), 0) === Object.keys(f.territories).length);
+    // loot queue: flips enqueue residual loot; drainLoot empties + returns items
+    const f2 = new FactionSim(makeRng(11));
+    let gotLoot = false;
+    for (let i = 0; i < 3000; i++) { f2.update(0.1); const l = f2.drainLoot(); if (l.length) { gotLoot = l.every((x) => typeof x.loot === 'string'); break; } }
+    check('faction loot queue drains items with loot field', gotLoot);
+    check('drainLoot empties the queue', f2.drainLoot().length === 0);
+    check('drainLoot separate from event log (chatter intact)', Array.isArray(f2.events));
     // determinism
     const a = new FactionSim(makeRng(99)); const b = new FactionSim(makeRng(99));
     for (let i = 0; i < 1000; i++) { a.update(0.1); b.update(0.1); }

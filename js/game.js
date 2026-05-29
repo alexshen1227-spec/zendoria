@@ -21,7 +21,7 @@ import { encodeSave, decodeSave } from './saveCodec.js?v=20260528-overhaul';
 import { computeShakeOffset } from './screenShake.js?v=20260528-overhaul';
 import { healSparkle } from './particleFx.js?v=20260528-overhaul';
 import { SfxManager } from './sfxPool.js?v=20260528-overhaul';
-import { EcosystemManager, makeRng } from './ecosystem.js?v=20260528-overhaul';
+import { EcosystemManager, makeRng } from './ecosystem.js?v=20260529-eco';
 import { GameClock } from './gameClock.js?v=20260528-overhaul';
 import { Wildlife, WILDLIFE_SPECIES } from './wildlife.js?v=20260529-eco';
 import {
@@ -2941,6 +2941,18 @@ export class Game {
                 const sp = WILDLIFE_SPECIES[this.currentRealmId] || WILDLIFE_SPECIES.driftmere;
                 if (this.wildlife.species !== sp) this.wildlife.species = sp;
                 this.wildlife.update(dt, { player: this.player, wet: this.ecosystem.weather.isWet, timeOfDay });
+            }
+            // Residual loot from off-screen faction skirmishes washes up near the
+            // player — makes the abstract faction war tangible. Capped so it trickles.
+            if (this.player && this.itemDrops.length < 10) {
+                const lootDrops = this.ecosystem.factions.drainLoot();
+                for (let li = 0; li < lootDrops.length; li++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const rad = 50 + Math.random() * 46;
+                    this.spawnItemDrop(lootDrops[li].loot,
+                        this.player.cx + Math.cos(ang) * rad,
+                        this.player.cy + Math.sin(ang) * rad, 1);
+                }
             }
         }
         const currentShroud = this._isShroudHour();
