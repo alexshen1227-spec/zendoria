@@ -1,0 +1,109 @@
+{
+  "_generated": "scripts/extract_game_data.mjs",
+  "_note": "Edit to retune; js/gameData.js overlays these at boot. Numeric fields only.",
+  "progression": {
+    "maxLevel": 25,
+    "curve": {
+      "linear": 40,
+      "quadratic": 6
+    },
+    "table": [
+      {
+        "level": 1,
+        "xpToNext": 46
+      },
+      {
+        "level": 2,
+        "xpToNext": 104
+      },
+      {
+        "level": 3,
+        "xpToNext": 174
+      },
+      {
+        "level": 4,
+        "xpToNext": 256
+      },
+      {
+        "level": 5,
+        "xpToNext": 350
+      },
+      {
+        "level": 6,
+        "xpToNext": 456
+      },
+      {
+        "level": 7,
+        "xpToNext": 574
+      },
+      {
+        "level": 8,
+        "xpToNext": 704
+      },
+      {
+        "level": 9,
+        "xpToNext": 846
+      },
+      {
+        "level": 10,
+        "xpToNext": 1000
+      },
+      {
+        "level": 11,
+        "xpToNext": 1166
+      },
+      {
+        "level": 12,
+        "xpToNext": 1344
+      },
+      {
+        "level": 13,
+        "xpToNext": 1534
+      },
+      {
+        "level": 14,
+        "xpToNext": 1736
+      },
+      {
+        "level": 15,
+        "xpToNext": 1950
+      },
+      {
+        "level": 16,
+        "xpToNext": 2176
+      },
+      {
+        "level": 17,
+        "xpToNext": 2414
+      },
+      {
+        "level": 18,
+        "xpToNext": 2664
+      },
+      {
+        "level": 19,
+        "xpToNext": 2926
+      },
+      {
+        "level": 20,
+        "xpToNext": 3200
+      },
+      {
+        "level": 21,
+        "xpToNext": 3486
+      },
+      {
+        "level": 22,
+        "xpToNext": 3784
+      },
+      {
+        "level": 23,
+        "xpToNext": 4094
+      },
+      {
+        "level": 24,
+        "xpToNext": 4416
+      }
+    ]
+  }
+}

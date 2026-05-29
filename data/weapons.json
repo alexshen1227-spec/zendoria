@@ -1,0 +1,35 @@
+{
+  "_generated": "scripts/extract_game_data.mjs",
+  "_note": "Edit to retune; js/gameData.js overlays these at boot. Numeric fields only.",
+  "weapons": {
+    "shardfang": {
+      "damage": 1,
+      "cooldown": 0.36,
+      "attackDuration": 0.28,
+      "critChance": 0,
+      "damageType": "physical"
+    },
+    "amberwakeSpear": {
+      "damage": 2,
+      "cooldown": 0.46,
+      "attackDuration": 0.3,
+      "critChance": 0.18,
+      "damageType": "physical"
+    },
+    "aetherStaff": {
+      "damage": 2,
+      "cooldown": 0.62,
+      "attackDuration": 0.24,
+      "critChance": 0.04,
+      "damageType": "magic",
+      "manaCost": 1
+    },
+    "voidGreatsword": {
+      "damage": 4,
+      "cooldown": 0.92,
+      "attackDuration": 0.42,
+      "critChance": 0.06,
+      "damageType": "physical"
+    }
+  }
+}

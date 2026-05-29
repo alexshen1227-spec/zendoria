@@ -1,5 +1,8 @@
 import { loadGameAssets } from './assets.js?v=20260528-r2-reward';
-import { Game } from './game.js?v=20260528-overhaul-perf';
+import { Game } from './game.js?v=20260528-overhaul-save';
+import { ENEMY_CONFIGS } from './enemy.js?v=20260525-r11-followup';
+import { PLAYER_WEAPONS } from './player.js?v=20260525-r11-followup';
+import { loadGameData, applyEnemyOverrides, applyWeaponOverrides } from './gameData.js?v=20260528-overhaul';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('resetSave') === '1') {
@@ -24,6 +27,21 @@ window.addEventListener('DOMContentLoaded', async () => {
     try {
         if (loadingLabel) loadingLabel.textContent = 'Loading Driftmere Isle build...';
         const assets = await loadGameAssets();
+
+        // Data-driven balance overlay: external JSON (data/*.json) overrides the
+        // baked-in enemy/weapon tuning. Fully defensive — any failure keeps the
+        // hard-coded defaults. Must run BEFORE `new Game` (which spawns enemies).
+        try {
+            const data = await loadGameData('20260528-overhaul');
+            const eChanged = applyEnemyOverrides(ENEMY_CONFIGS, data);
+            const wChanged = applyWeaponOverrides(PLAYER_WEAPONS, data);
+            if (eChanged || wChanged) {
+                console.log(`Zendoria: applied external tuning (${eChanged} enemy + ${wChanged} weapon fields)`);
+            }
+        } catch (err) {
+            console.warn('Zendoria: external tuning overlay skipped, using baked defaults', err);
+        }
+
         if (loadingLabel) loadingLabel.textContent = 'Up/Down or W/S to move, Enter or Space to select. Esc opens settings in-game.';
 
         const game = new Game(canvas, assets);

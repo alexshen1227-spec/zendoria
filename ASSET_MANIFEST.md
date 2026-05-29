@@ -14,10 +14,18 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | `js/items.js` | Item framework: registry, Inventory, ItemPickup, useItem, procedural icons (Task 5) | created |
 | `scripts/sim/items-test.mjs` | Item/Inventory unit test (20 assertions, all pass) | created |
 | `scripts/gen_item_placeholders.py` | Generates 32×32 placeholder item icons | created |
+| `js/saveCodec.js` | Save serialization: obfuscation + integrity + legacy compat (Task 3) | created |
+| `js/gameData.js` | Loads external balance JSON + defensive runtime overlay (Task 3) | created |
+| `scripts/extract_game_data.mjs` | Extracts tunable data from JS → data/*.json | created |
+| `scripts/sim/savecodec-test.mjs` | Save codec unit test (14 assertions, all pass) | created |
+| `scripts/sim/gamedata-test.mjs` | Data overlay + sync validation test (9 assertions) | created |
 
 ## New data / config files (JSON)
 | File | Purpose | Status |
 |------|---------|--------|
+| `data/enemies.json` | Externalized enemy balance (13 enemies) — overlaid at boot | created |
+| `data/weapons.json` | Externalized weapon balance (4 weapons) | created |
+| `data/progression.json` | XP curve + level table | created |
 
 ## New documentation files
 | File | Purpose | Status |
@@ -31,6 +39,7 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | Path | Needed for | Notes |
 |------|------------|-------|
 | `assets/tiles/` | (none) | Does not exist — terrain is procedural in `js/world.js`. Not a gap. |
+| `data/` | External balance JSON (Task 3) | **CREATED** — enemies/weapons/progression. Regenerate via `node scripts/extract_game_data.mjs`. |
 | `assets/items/` | Item system (Task 5) | **CREATED** — 10 procedural 32×32 placeholder PNGs (`scripts/gen_item_placeholders.py`). Real art prompts in `ITEM_PROMPTS.md`. Not yet wired into `assets.js` loader (game draws procedural icons; wiring is an optional documented step). |
 
 ## Audio needs

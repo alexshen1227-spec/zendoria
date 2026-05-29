@@ -17,6 +17,7 @@ import { Mnemoforge } from './mnemoforge.js?v=20260525-r11-followup';
 import { ListeningTile } from './listeningTile.js?v=20260525-r11-followup';
 import { WorldState } from './worldState.js?v=20260528-overhaul';
 import { Inventory, ItemPickup, useItem, getItemDef } from './items.js?v=20260528-overhaul';
+import { encodeSave, decodeSave } from './saveCodec.js?v=20260528-overhaul';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -12995,7 +12996,7 @@ export class Game {
 
     _saveGame() {
         try {
-            localStorage.setItem(this.saveKey, JSON.stringify(this._snapshotGame()));
+            localStorage.setItem(this.saveKey, encodeSave(this._snapshotGame()));
             // R11 cinematic-redo: brief HUD-corner flash so players know the
             // save landed. Drawn in _drawSaveFlash; decays in _update.
             this.saveFlashTimer = 1.0;
@@ -13018,7 +13019,7 @@ export class Game {
         if (existing.length > MAX_CHECKPOINTS) existing.length = MAX_CHECKPOINTS;
 
         try {
-            localStorage.setItem(CHECKPOINTS_KEY, JSON.stringify(existing));
+            localStorage.setItem(CHECKPOINTS_KEY, encodeSave(existing));
         } catch (error) {
             console.warn('Zendoria checkpoint write failed:', error);
         }
@@ -13029,7 +13030,7 @@ export class Game {
     _readCheckpoints() {
         try {
             const raw = localStorage.getItem(CHECKPOINTS_KEY);
-            const parsed = raw ? JSON.parse(raw) : [];
+            const parsed = raw ? decodeSave(raw) : [];
             return Array.isArray(parsed) ? parsed : [];
         } catch (error) {
             console.warn('Zendoria checkpoint read failed:', error);
@@ -13343,7 +13344,7 @@ export class Game {
     _readSaveData() {
         try {
             const raw = localStorage.getItem(this.saveKey);
-            return raw ? JSON.parse(raw) : null;
+            return raw ? decodeSave(raw) : null;
         } catch (error) {
             console.warn('Zendoria save read failed:', error);
             return null;

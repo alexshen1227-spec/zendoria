@@ -1,0 +1,146 @@
+{
+  "_generated": "scripts/extract_game_data.mjs",
+  "_note": "Edit to retune; js/gameData.js overlays these at boot. Numeric fields only.",
+  "enemies": {
+    "blightworm": {
+      "maxHealth": 3,
+      "xpReward": 3,
+      "wanderSpeed": 14,
+      "chaseSpeed": 30,
+      "aggroRadius": 92,
+      "loseRadius": 130,
+      "contactDamage": 1,
+      "attackCooldown": 0.9
+    },
+    "sunscarab": {
+      "maxHealth": 2,
+      "xpReward": 2,
+      "wanderSpeed": 18,
+      "chaseSpeed": 38,
+      "aggroRadius": 104,
+      "loseRadius": 148,
+      "contactDamage": 1,
+      "attackCooldown": 0.8
+    },
+    "duneWarden": {
+      "maxHealth": 4,
+      "xpReward": 6,
+      "wanderSpeed": 10,
+      "chaseSpeed": 21,
+      "aggroRadius": 116,
+      "loseRadius": 156,
+      "contactDamage": 1,
+      "attackCooldown": 1.05
+    },
+    "rusher": {
+      "maxHealth": 2,
+      "xpReward": 4,
+      "wanderSpeed": 22,
+      "chaseSpeed": 62,
+      "aggroRadius": 118,
+      "loseRadius": 168,
+      "contactDamage": 1,
+      "attackCooldown": 0.7
+    },
+    "tacticalArcher": {
+      "maxHealth": 2,
+      "xpReward": 5,
+      "wanderSpeed": 12,
+      "chaseSpeed": 22,
+      "aggroRadius": 150,
+      "loseRadius": 200,
+      "contactDamage": 1,
+      "attackCooldown": 1.4,
+      "arrowDamage": 1
+    },
+    "aetherSentinel": {
+      "maxHealth": 5,
+      "xpReward": 10,
+      "wanderSpeed": 10,
+      "chaseSpeed": 20,
+      "aggroRadius": 176,
+      "loseRadius": 224,
+      "contactDamage": 1,
+      "attackCooldown": 1.65,
+      "magicResist": 0.45,
+      "projectileDamage": 1
+    },
+    "sundustSlinger": {
+      "maxHealth": 3,
+      "xpReward": 8,
+      "wanderSpeed": 13,
+      "chaseSpeed": 24,
+      "aggroRadius": 160,
+      "loseRadius": 210,
+      "contactDamage": 1,
+      "attackCooldown": 1.18,
+      "projectileDamage": 1
+    },
+    "goliath": {
+      "maxHealth": 9,
+      "xpReward": 18,
+      "wanderSpeed": 8,
+      "chaseSpeed": 17,
+      "aggroRadius": 130,
+      "loseRadius": 200,
+      "contactDamage": 2,
+      "attackCooldown": 1.6,
+      "blockChance": 0.45,
+      "blockReduction": 0.6
+    },
+    "coralCrawler": {
+      "maxHealth": 3,
+      "xpReward": 5,
+      "wanderSpeed": 12,
+      "chaseSpeed": 26,
+      "aggroRadius": 96,
+      "loseRadius": 140,
+      "contactDamage": 1,
+      "attackCooldown": 0.85
+    },
+    "deepveilSpecter": {
+      "maxHealth": 2,
+      "xpReward": 7,
+      "wanderSpeed": 16,
+      "chaseSpeed": 30,
+      "aggroRadius": 128,
+      "loseRadius": 180,
+      "contactDamage": 1,
+      "attackCooldown": 1
+    },
+    "shroudWisp": {
+      "maxHealth": 3,
+      "xpReward": 9,
+      "wanderSpeed": 12,
+      "chaseSpeed": 24,
+      "aggroRadius": 134,
+      "loseRadius": 188,
+      "contactDamage": 1,
+      "attackCooldown": 1.2,
+      "veiledPhysicalMult": 0.5
+    },
+    "tidewarden": {
+      "maxHealth": 60,
+      "xpReward": 150,
+      "wanderSpeed": 18,
+      "chaseSpeed": 38,
+      "aggroRadius": 9999,
+      "loseRadius": 9999,
+      "contactDamage": 3,
+      "attackCooldown": 1.6,
+      "physicalResist": 0.25,
+      "magicResist": 0.35,
+      "projectileDamage": 2
+    },
+    "sandworm": {
+      "maxHealth": 42,
+      "xpReward": 60,
+      "wanderSpeed": 16,
+      "chaseSpeed": 34,
+      "aggroRadius": 9999,
+      "loseRadius": 9999,
+      "contactDamage": 2,
+      "attackCooldown": 1.15
+    }
+  }
+}
