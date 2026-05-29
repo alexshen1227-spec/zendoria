@@ -21,8 +21,9 @@ import { encodeSave, decodeSave } from './saveCodec.js?v=20260528-overhaul';
 import { computeShakeOffset } from './screenShake.js?v=20260528-overhaul';
 import { healSparkle } from './particleFx.js?v=20260528-overhaul';
 import { SfxManager } from './sfxPool.js?v=20260528-overhaul';
-import { EcosystemManager } from './ecosystem.js?v=20260528-overhaul';
+import { EcosystemManager, makeRng } from './ecosystem.js?v=20260528-overhaul';
 import { GameClock } from './gameClock.js?v=20260528-overhaul';
+import { Wildlife, WILDLIFE_SPECIES } from './wildlife.js?v=20260529-eco';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -850,6 +851,9 @@ export class Game {
         this.ecosystem = new EcosystemManager({ seed: 1337 });
         this.chatterBubbles = [];
         this._chatterTimer = 6;
+        // Ambient wildlife (js/wildlife.js): bioluminescent critters that flock,
+        // keep a skittish distance from the player, and bloom at night / thin in rain.
+        this.wildlife = new Wildlife(makeRng(0x71de), WILDLIFE_SPECIES.driftmere);
         this.realmStates = {};
         this.world = null;
         this.player = null;
@@ -2929,8 +2933,15 @@ export class Game {
         if (this.runStats) this.runStats.secondsPlayed += dt;
         // Living-world background tick + ambient NPC chatter.
         if (this.ecosystem) {
-            this.ecosystem.update(dt, this.dayCycleTime / DAY_CYCLE_DURATION);
+            const timeOfDay = this.dayCycleTime / DAY_CYCLE_DURATION;
+            this.ecosystem.update(dt, timeOfDay);
             this._updateChatter(dt);
+            if (this.wildlife) {
+                // realm-appropriate species (auto-swaps on realm change)
+                const sp = WILDLIFE_SPECIES[this.currentRealmId] || WILDLIFE_SPECIES.driftmere;
+                if (this.wildlife.species !== sp) this.wildlife.species = sp;
+                this.wildlife.update(dt, { player: this.player, wet: this.ecosystem.weather.isWet, timeOfDay });
+            }
         }
         const currentShroud = this._isShroudHour();
         if (currentShroud !== this.wasShroudHour) {
@@ -9131,6 +9142,8 @@ export class Game {
             this._drawQuestBeacon(ctx, questFocus.x, questFocus.y);
         }
 
+        // Ambient wildlife drifts beneath entities (props/player occlude them).
+        if (this.wildlife) this.wildlife.draw(ctx);
         this._drawEntitiesSorted(ctx);
         this._drawNpcQuestMarkers(ctx);
 

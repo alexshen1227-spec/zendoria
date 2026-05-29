@@ -29,6 +29,8 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | `js/gameClock.js` | Deterministic dt timing — first extracted engine module (Task 1) | created |
 | `scripts/sim/gameclock-test.mjs` | GameClock unit test (11 assertions, all pass) | created |
 | `scripts/audit_sprite_grids.py` | Sprite-sheet dimension + fidelity audit tool (Task 6) | created |
+| `js/wildlife.js` | Ambient bioluminescent wildlife (Boids, flee, migrate, day/weather) | created |
+| `scripts/sim/wildlife-test.mjs` | Wildlife unit test (11 assertions, all pass) | created |
 
 ## New data / config files (JSON)
 | File | Purpose | Status |
