@@ -49,6 +49,7 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | `PERF_REPORT.md` | Performance measurements + optimization rationale (Task 2) | created |
 | `AUDIO_WISH_LIST.md` | Needed SFX/music tracks (no web streaming) (Task 8) | created |
 | `SPRITE_AUDIT.md` | Sprite dimension inventory + fidelity verdict (Task 6, generated) | generated |
+| `ECOSYSTEM.md` | Living-world ecosystem design & reference (overnight deepening) | created |
 
 ## Missing / needed asset directories
 | Path | Needed for | Notes |
