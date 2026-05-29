@@ -22,6 +22,7 @@ import { computeShakeOffset } from './screenShake.js?v=20260528-overhaul';
 import { healSparkle } from './particleFx.js?v=20260528-overhaul';
 import { SfxManager } from './sfxPool.js?v=20260528-overhaul';
 import { EcosystemManager } from './ecosystem.js?v=20260528-overhaul';
+import { GameClock } from './gameClock.js?v=20260528-overhaul';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
@@ -439,6 +440,9 @@ export class Game {
         this.started = false;
         this.paused = false;
         this.lastTime = 0;
+        // Deterministic frame timing (js/gameClock.js). First extracted "engine"
+        // module; clamps dt identically to the old inline math.
+        this.clock = new GameClock();
         this.saveTimer = 0;
 
         this._resetSession();
@@ -449,6 +453,7 @@ export class Game {
 
     run() {
         this.lastTime = performance.now();
+        this.clock.reset(this.lastTime);
         this._attemptTitleVoiceAutoplay();
         this._setupAdminPanel();
         requestAnimationFrame((time) => this._loop(time));
@@ -733,7 +738,8 @@ export class Game {
     }
 
     _loopInner(now) {
-        const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+        // dt via the GameClock module (identical clamp); lastTime kept in sync.
+        const dt = this.clock.tick(now);
         this.lastTime = now;
 
         if (!this.started) {

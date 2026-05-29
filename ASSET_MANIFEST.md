@@ -26,6 +26,8 @@ Running log of **newly created files** and **missing/needed asset directories** 
 | `scripts/sim/sfxpool-test.mjs` | SFX pool/manager unit test (15 assertions) | created |
 | `js/ecosystem.js` | Living-world sim: weather/economy/factions/utility-AI/Boids/chatter (Task 10) | created |
 | `scripts/sim/ecosystem-test.mjs` | Ecosystem unit test (23 assertions, all pass) | created |
+| `js/gameClock.js` | Deterministic dt timing — first extracted engine module (Task 1) | created |
+| `scripts/sim/gameclock-test.mjs` | GameClock unit test (11 assertions, all pass) | created |
 
 ## New data / config files (JSON)
 | File | Purpose | Status |
