@@ -74,6 +74,7 @@ export class Wildlife {
     }
 
     update(dt, { player, wet = false, timeOfDay = 0.5, stormy = false } = {}) {
+        this.timeOfDay = timeOfDay;   // used by draw() for night-glow scaling
         if (player) this.setAnchor(player.cx ?? player.x ?? 0, player.cy ?? player.y ?? 0);
         if (!this._spawned) { this._spawn(this.maxCount); this._spawned = true; }
         this._retarget(timeOfDay, wet);
@@ -206,18 +207,22 @@ export class Wildlife {
 
     draw(ctx) {
         const size = this.species.size;
+        // Bioluminescence pops at night — brighter, larger halo (the night payoff).
+        const night = this.timeOfDay > 0.78 || this.timeOfDay < 0.18;
+        const glow = night ? 1.7 : 1.0;
+        const haloR = size * (night ? 2.9 : 2.2);
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';   // bioluminescent additive glow
         this.forEachActive((cr) => {
             const tw = 0.6 + 0.4 * Math.sin(cr.phase);  // twinkle
             // soft halo
-            ctx.globalAlpha = 0.18 * tw;
+            ctx.globalAlpha = Math.min(0.6, 0.18 * tw * glow);
             ctx.fillStyle = cr.color;
             ctx.beginPath();
-            ctx.arc(cr.x, cr.y, size * 2.2, 0, TWO_PI);
+            ctx.arc(cr.x, cr.y, haloR, 0, TWO_PI);
             ctx.fill();
             // core
-            ctx.globalAlpha = 0.9 * tw;
+            ctx.globalAlpha = Math.min(1, 0.9 * tw * (night ? 1.1 : 1));
             ctx.fillRect(Math.round(cr.x - size / 2), Math.round(cr.y - size / 2), size, size);
         });
         // predators — larger, hungrier glow in the species' accent color

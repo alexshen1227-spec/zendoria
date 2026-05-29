@@ -23,7 +23,7 @@ import { healSparkle } from './particleFx.js?v=20260528-overhaul';
 import { SfxManager } from './sfxPool.js?v=20260528-overhaul';
 import { EcosystemManager, makeRng } from './ecosystem.js?v=20260529-eco-d';
 import { GameClock } from './gameClock.js?v=20260528-overhaul';
-import { Wildlife, WILDLIFE_SPECIES } from './wildlife.js?v=20260529-eco-d';
+import { Wildlife, WILDLIFE_SPECIES } from './wildlife.js?v=20260529-eco-e';
 import {
     MAX_PLAYER_LEVEL,
     SKILLS,
