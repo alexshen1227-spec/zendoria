@@ -21,7 +21,7 @@ import { encodeSave, decodeSave } from './saveCodec.js?v=20260528-overhaul';
 import { computeShakeOffset } from './screenShake.js?v=20260528-overhaul';
 import { healSparkle } from './particleFx.js?v=20260528-overhaul';
 import { SfxManager } from './sfxPool.js?v=20260528-overhaul';
-import { EcosystemManager, makeRng } from './ecosystem.js?v=20260529-eco-b';
+import { EcosystemManager, makeRng } from './ecosystem.js?v=20260529-eco-c';
 import { GameClock } from './gameClock.js?v=20260528-overhaul';
 import { Wildlife, WILDLIFE_SPECIES } from './wildlife.js?v=20260529-eco-d';
 import {
@@ -2658,6 +2658,7 @@ export class Game {
         // Restore central world-state (defensive — older saves have no field).
         if (save.worldState && this.worldState) this.worldState.restore(save.worldState);
         if (save.inventory && this.inventory) this.inventory.restore(save.inventory);
+        if (save.ecosystem && this.ecosystem) this.ecosystem.restore(save.ecosystem);
 
         if (save.settings) {
             if (typeof save.settings.showHints === 'boolean') {
@@ -13140,6 +13141,7 @@ export class Game {
             // WorldState defaults. See js/worldState.js.
             worldState: this.worldState ? this.worldState.serialize() : null,
             inventory: this.inventory ? this.inventory.serialize() : null,
+            ecosystem: this.ecosystem ? this.ecosystem.serialize() : null,
         };
     }
 

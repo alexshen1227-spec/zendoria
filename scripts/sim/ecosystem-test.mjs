@@ -107,7 +107,20 @@ check('rain biases indoors (not wander)', npcActivity(0.4, { wet: true }) !== 'w
     const farTicks = entities.slice(5).reduce((a, e) => a + e.ticks, 0) / 5;
     check('near entities tick ~every frame', nearTicks >= 115);
     check('far entities throttled (~interval)', farTicks > 0 && farTicks < nearTicks / 10);
-    check('manager serialize shape', (() => { const s = eco.serialize(); return s.weather && s.territories && s.prices; })());
+    check('manager serialize shape', (() => { const s = eco.serialize(); return s.economy && s.factions && s.weather; })());
+    // save persistence round-trip: serialize -> restore into a fresh manager
+    (() => {
+        const src = new EcosystemManager({ seed: 123 });
+        for (let i = 0; i < 2000; i++) src.update(0.1, 0.5);     // evolve some state
+        src.weather.state = 'storm';
+        const snap = JSON.parse(JSON.stringify(src.serialize()));
+        const dst = new EcosystemManager({ seed: 999 });          // different seed
+        dst.restore(snap);
+        check('restore weather', dst.weather.state === 'storm');
+        check('restore territories', JSON.stringify(dst.factions.territories) === JSON.stringify(src.factions.territories));
+        check('restore economy supply', Math.abs(dst.economy.goods.driftPearl.supply - src.economy.goods.driftPearl.supply) < 1e-6);
+        check('restore is defensive vs null', (() => { dst.restore(null); dst.restore({}); return true; })());
+    })();
     // determinism
     const a = new EcosystemManager({ seed: 7 }), b = new EcosystemManager({ seed: 7 });
     for (let i = 0; i < 500; i++) { a.update(0.1, 0.5); b.update(0.1, 0.5); }

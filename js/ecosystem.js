@@ -50,6 +50,12 @@ export class Weather {
         this.timer = 18 + this.rng() * 36;
     }
     get isWet() { return this.state === 'rain' || this.state === 'storm'; }
+    serialize() { return { state: this.state, timer: this.timer }; }
+    restore(d) {
+        if (!d) return;
+        if (['clear', 'rain', 'storm'].includes(d.state)) this.state = d.state;
+        if (Number.isFinite(d.timer)) this.timer = d.timer;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -97,6 +103,19 @@ export class Economy {
         return unit * qty;
     }
     snapshot() { const o = {}; for (const id of Object.keys(this.goods)) o[id] = this.priceOf(id); return o; }
+    serialize() {
+        const g = {};
+        for (const [id, x] of Object.entries(this.goods)) g[id] = { supply: x.supply, demand: x.demand };
+        return g;
+    }
+    restore(d) {
+        if (!d) return;
+        for (const [id, x] of Object.entries(d)) {
+            if (!this.goods[id] || !x) continue;
+            if (Number.isFinite(x.supply)) this.goods[id].supply = x.supply;
+            if (Number.isFinite(x.demand)) this.goods[id].demand = x.demand;
+        }
+    }
 }
 
 const DEFAULT_GOODS = {
@@ -150,6 +169,13 @@ export class FactionSim {
     /** Drain queued residual-loot drops (caller spawns them as world pickups). */
     drainLoot() { const l = this.pendingLoot; this.pendingLoot = []; return l; }
     controlOf(faction) { return Object.values(this.territories).filter((o) => o === faction).length; }
+    serialize() { return { territories: { ...this.territories } }; }
+    restore(d) {
+        if (!d || !d.territories) return;
+        for (const [k, v] of Object.entries(d.territories)) {
+            if (k in this.territories && this.factions.includes(v)) this.territories[k] = v;
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -332,12 +358,22 @@ export class EcosystemManager {
     }
     npcActivity(role, threat) { return npcActivity(this.timeOfDay, { wet: this.weather.isWet, threat, role }); }
     chatterLine(player) { return this.chatter.line({ economy: this.economy, factions: this.factions, weather: this.weather, player }); }
+    // Persist the living world across saves so it feels continuous. (The RNG
+    // stream is not persisted — the ambient sim simply continues from a fresh
+    // stream after load; only the visible state — prices, territories, weather —
+    // is restored.)
     serialize() {
         return {
-            weather: this.weather.state,
-            territories: { ...this.factions.territories },
-            prices: this.economy.snapshot(),
+            economy: this.economy.serialize(),
+            factions: this.factions.serialize(),
+            weather: this.weather.serialize(),
         };
+    }
+    restore(data) {
+        if (!data) return;
+        this.economy.restore(data.economy);
+        this.factions.restore(data.factions);
+        this.weather.restore(data.weather);
     }
 }
 
