@@ -1047,7 +1047,10 @@ export async function loadGameAssets() {
         titleVoiceSrc: 'assets/audio/voice/title-intro-cornelius.mp3',
         gameMusicSrc: 'assets/audio/music/driftmere-battle-loop.mp3',
         titleMusicSrc: 'assets/audio/music/View_from_the_World_Map.mp3',
-        textSoundSrc: 'assets/audio/voice/text-sound.mp3',
+        // Soft synthesized dialog blip (SNES-style low-mid ticks). Replaces
+        // text-sound.mp3 whose 3k/6kHz resonance hurt ears on headphones even
+        // at volume 0.03 — the fix is spectral, not gain (P0, 3 playtest rounds).
+        textSoundSrc: 'assets/audio/voice/text_blip_loop.wav',
         deathSoundSrc: 'assets/audio/music/Death screen sound.mp3',
         desertMusicSrc: 'assets/audio/music/Desert sound track.mp3',
         swordSlashSoundSrc: 'assets/audio/music/Sword_Slashing.mp3',

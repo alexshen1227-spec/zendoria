@@ -328,12 +328,11 @@ export class Game {
         this.desertMusic = this._createAudio(this.assets.desertMusicSrc, true);
         this.deathSound = this._createAudio(this.assets.deathSoundSrc, false);
         if (this.deathSound) this.deathSound.volume = 1;
-        // Typewriter loop volume: was 0.35, but Cheese reported it nearly hurt
-        // their ears on headphones at 3/4 system volume. Dropped 71% to 0.10
-        // so it's audibly present but comfortable. Keep frequency / pitch /
-        // character untouched -- only volume reduced.
-        // Source: P0-1 from 2026-04-27 round 3 playtest.
-        if (this.textSound) this.textSound.volume = 0.03;
+        // Typewriter blip volume. The old text-sound.mp3 had a 3k/6kHz resonance
+        // that hurt ears regardless of gain (0.35→0.10→0.03 never fixed it).
+        // The sound itself is now a soft synthesized low-mid blip loop baked at
+        // peak 0.186, so a normal listening level is safe and audible again.
+        if (this.textSound) this.textSound.volume = 0.22;
         this.swordSlashSound = this._createAudio(this.assets.swordSlashSoundSrc, false);
         if (this.swordSlashSound) this.swordSlashSound.volume = 0.75;
         // Generalized pooled-SFX layer (js/sfxPool.js). Registers existing one-shots
@@ -342,7 +341,7 @@ export class Game {
         // Existing slash/text/death playback paths are unchanged (no regression).
         this.sfx = new SfxManager();
         this.sfx.register('slash', this.assets.swordSlashSoundSrc, { size: 4, volume: 0.75 });
-        this.sfx.register('text', this.assets.textSoundSrc, { size: 2, volume: 0.03 });
+        this.sfx.register('text', this.assets.textSoundSrc, { size: 2, volume: 0.22 });
         this.sfx.register('death', this.assets.deathSoundSrc, { size: 1, volume: 0.8 });
         this.sfx.setEnabled(this.settings.soundEnabled);
         this.sfx.preloadAll();
