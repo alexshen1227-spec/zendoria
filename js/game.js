@@ -13119,6 +13119,9 @@ export class Game {
             // keep the localStorage key as zendoria-save-v1 unless the
             // change is incompatible.
             schemaVersion: 2,
+            // Wall-clock write time. Lets the death screen's "Latest Autosave"
+            // entry show WHEN it was written. Additive — old loaders ignore it.
+            savedAt: Date.now(),
             currentRealmId: this.currentRealmId,
             player: {
                 x: this.player.x,
@@ -13276,16 +13279,36 @@ export class Game {
         }
     }
 
+    // Death-screen reload list = tombstone checkpoints PLUS the rolling
+    // autosave. Before this, a player who died without ever visiting a
+    // tombstone was told "visit the tombstone first" and could only Quit
+    // to title to reach their autosave (Victor's "worst moment", R3).
+    _deathReloadEntries() {
+        const entries = this._readCheckpoints().slice();
+        const auto = this._readSaveData();
+        if (auto && typeof auto === 'object' && auto.player) {
+            entries.unshift({
+                id: 'autosave',
+                label: 'Latest Autosave',
+                timestamp: Number(auto.savedAt) || null,
+                snapshot: auto,
+            });
+        }
+        return entries;
+    }
+
     _triggerDeath() {
         this.player.health = 0;
         if (this.runStats) this.runStats.deaths = (this.runStats.deaths || 0) + 1;
         this.deathState = {
             phase: 'fade-in',
             timer: 0,
-            selection: 0,
+            // Default to RELOAD (index 1), not Quit — players mash confirm
+            // after dying; pre-selecting Quit dumped them to the title screen.
+            selection: 1,
             showReloadList: false,
             reloadIndex: 0,
-            checkpoints: this._readCheckpoints(),
+            checkpoints: this._deathReloadEntries(),
             transitionTimer: 0,
             transitionTarget: null,
         };
@@ -13374,7 +13397,7 @@ export class Game {
         if (!entries.length) {
             const empty = document.createElement('li');
             empty.className = 'empty';
-            empty.textContent = 'No checkpoints saved yet. Visit the tombstone first.';
+            empty.textContent = 'No saves yet. The game autosaves as you play.';
             this.deathCheckpointsList.appendChild(empty);
             return;
         }
@@ -13472,7 +13495,7 @@ export class Game {
                 if (choice === 'quit') {
                     this._beginDeathTransition('quit');
                 } else {
-                    d.checkpoints = this._readCheckpoints();
+                    d.checkpoints = this._deathReloadEntries();
                     d.reloadIndex = 0;
                     d.showReloadList = true;
                     this._playBeep(820, 0.1, 'triangle', 0.14);
