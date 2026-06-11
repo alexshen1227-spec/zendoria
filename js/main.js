@@ -1,5 +1,5 @@
 import { loadGameAssets } from './assets.js?v=20260611-m1-blip';
-import { Game } from './game.js?v=20260611-m1-terrain';
+import { Game } from './game.js?v=20260611-m2-hud';
 import { ENEMY_CONFIGS } from './enemy.js?v=20260525-r11-followup';
 import { PLAYER_WEAPONS } from './player.js?v=20260525-r11-followup';
 import { loadGameData, applyEnemyOverrides, applyWeaponOverrides } from './gameData.js?v=20260528-overhaul';

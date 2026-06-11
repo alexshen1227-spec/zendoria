@@ -9189,6 +9189,25 @@ export class Game {
             const done = this.pillars.length - this._pillarsRemaining();
             return `DESTROY THE MAGICAL PILLARS ${done}/${this.pillars.length}`;
         }
+        // Late game. Before this the cascade simply fell through to side
+        // quests + 'EXPLORE THE SUNCLEFT FRONTIER' — even while fighting the
+        // final boss in Submerged (the unanimous "stale objective" report).
+        if (this.bossDefeated?.tidewarden) {
+            return this.currentRealmId === 'submerged'
+                ? 'THE TIDE RESTS. SEEK THE LIRIEN STELE'
+                : 'THE TIDE RESTS. ZEN\'KORAH BREATHES AGAIN';
+        }
+        if (this.currentRealmId === 'submerged') {
+            return (this.tidewardenBoss && this.tidewardenBoss.state !== 'dead')
+                ? 'DEFEAT THE TIDEWARDEN'
+                : 'DESCEND TO THE WARDEN\'S HALL';
+        }
+        if (this.currentRealmId === 'frontier' && this.hasLevelUpAbility && this._allPillarsDestroyed()) {
+            return 'ENTER THE TIDE GATE IN THE SUNKEN TROPICS';
+        }
+        if (this.currentRealmId === 'driftmere' && this.hasLevelUpAbility) {
+            return 'THE TIDE GATE AWAITS BEYOND THE AMBERWAKE GATE';
+        }
         const readyNpc = this._getReadyQuestNpc();
         if (readyNpc) return `SIDE QUEST READY: ${readyNpc.name.toUpperCase()}`;
         const activeNpc = this._getTrackedSideQuestNpc();
@@ -9530,7 +9549,16 @@ export class Game {
         const labelW = font ? font.measure(label, 1) : 30;
         const totalW = 16 + 2 + labelW; // icon + gap + text
         const x = NATIVE_WIDTH - totalW - 4;
-        const y = NATIVE_HEIGHT - 14;
+        // The bottom strip is contested (directive banner, boss bars, the
+        // nearby-enemy panel) — playtest screenshots showed SAVED printed on
+        // top of all three. Yield upward past whatever drew there this frame.
+        let y = NATIVE_HEIGHT - 14;
+        const bossBarVisible = (this.bossState === 'fighting' && this.sandwormBoss)
+            || (this.tidewardenBoss && this.tidewardenBoss.state !== 'dead');
+        if (bossBarVisible) y = Math.min(y, NATIVE_HEIGHT - 22 - 12 - 14);
+        if (this._directiveBannerTopY != null) y = Math.min(y, this._directiveBannerTopY - 14);
+        if (this._nearbyPanelTopY != null) y = Math.min(y, this._nearbyPanelTopY - 14);
+        y = Math.max(110, y);
         ctx.save();
         ctx.globalAlpha = alpha;
         if (strip && typeof strip.drawFrame === 'function') {
@@ -9910,6 +9938,9 @@ export class Game {
 
     _drawNpcNameplates(ctx) {
         if (!this.player) return;
+        // Boss-intro banner gets the stage to itself — nameplates printed
+        // through 'THE TIDEWARDEN AWAKENS' in playtest screenshots.
+        if (this.importantToastTimer > 0 && this.importantToast) return;
         const font = this.assets.pixelFont;
         if (!font) return;
 
@@ -11043,6 +11074,11 @@ export class Game {
         // R9.5 harness screenshot 17 (Vess dialog had MEMORY OF SONG
         // text ghosting behind it).
         if (this.dialog) return;
+        // Also yield to the important-toast banner ('THE TIDEWARDEN AWAKENS')
+        // — the two center-screen panels printed on top of each other during
+        // the boss intro (text-over-text, both unreadable). The readout timer
+        // keeps ticking; the lore reappears once the banner clears.
+        if (this.importantToastTimer > 0 && this.importantToast) return;
         const font = this.assets.pixelFont;
         const maxW = NATIVE_WIDTH - 40;
         const bodyLines = this._wrapPixelText(r.body, maxW - 10, 1);
@@ -12123,6 +12159,7 @@ export class Game {
         //   - Once the player crosses the portal (currentRealmId='frontier'):
         //     fall back to the short-fade movement/combat hints so the HUD
         //     stops shouting once the player is clearly oriented.
+        this._directiveBannerTopY = null;
         const inDriftmerePreFrontier = this.currentRealmId !== 'frontier';
         const directivePhase = !this.hasTalkedToElara
             ? 'find-elara'
@@ -12139,7 +12176,10 @@ export class Game {
                 const pulse = Math.sin(this.gameTime * 4) * 0.5 + 0.5;
                 const alpha = 0.92;
                 const headlineByPhase = {
-                    'find-elara':  'OBJECTIVE: FIND ELARA',
+                    // Mirrors _currentObjectiveText wording exactly — testers
+                    // read 'FIND ELARA' below and 'TALK TO ELARA' above as two
+                    // different instructions.
+                    'find-elara':  'OBJECTIVE: TALK TO ELARA',
                     'enter-portal': 'OBJECTIVE: ENTER AMBERWAKE GATE',
                 };
                 const subByPhase = {
@@ -12159,6 +12199,7 @@ export class Game {
                 const boxH = 22;
                 const boxX = Math.round((NATIVE_WIDTH - boxW) / 2);
                 const boxY = NATIVE_HEIGHT - boxH - 6;
+                this._directiveBannerTopY = boxY;
 
                 // Gradient panel for a more "modern" surface than flat fill.
                 const panel = ctx.createLinearGradient(boxX, boxY, boxX, boxY + boxH);
@@ -12344,9 +12385,12 @@ export class Game {
             this._importantToastAge = 0;
         }
 
+        this._nearbyPanelTopY = null;
         for (const enemy of this.enemies) {
             if (!enemy.isAlive()) continue;
-            if (enemy === this.sandwormBoss) continue;
+            // Bosses have their own center-screen bar — the nearby panel
+            // double-displayed the Tidewarden and collided with its bar.
+            if (enemy === this.sandwormBoss || enemy === this.tidewardenBoss) continue;
             const dx = enemy.cx - this.player.cx;
             const dy = enemy.cy - this.player.cy;
             if (dx * dx + dy * dy > 88 * 88) continue;
@@ -12356,6 +12400,12 @@ export class Game {
             const panelX = NATIVE_WIDTH - panelW - 6;
             const barW = panelW - 24;
             const hpFrac = enemy.health / Math.max(1, enemy.maxHealth);
+            // Yield upward when a boss bar occupies the bottom-center strip
+            // (boss bars span y = H-34..H-6; the panel previously overlapped).
+            const bossBarVisible = (this.bossState === 'fighting' && this.sandwormBoss)
+                || (this.tidewardenBoss && this.tidewardenBoss.state !== 'dead');
+            const panelTop = bossBarVisible ? NATIVE_HEIGHT - 26 - 30 : NATIVE_HEIGHT - 26;
+            this._nearbyPanelTopY = panelTop;
 
             // Looksmaxx (Agent 3, R12): enemy panel low-HP pulse + golden
             // accent for amber-rare enemies. Reads as 'this one is worth
@@ -12368,17 +12418,17 @@ export class Game {
                 : (isGolden ? 'rgba(255, 200, 90, 0.65)' : 'rgba(141, 247, 210, 0.4)');
 
             ctx.fillStyle = 'rgba(7, 11, 19, 0.88)';
-            ctx.fillRect(panelX, NATIVE_HEIGHT - 26, panelW, 18);
+            ctx.fillRect(panelX, panelTop, panelW, 18);
             ctx.strokeStyle = borderAlpha;
             ctx.lineWidth = 1;
-            ctx.strokeRect(panelX + 0.5, NATIVE_HEIGHT - 25.5, panelW - 1, 17);
+            ctx.strokeRect(panelX + 0.5, panelTop + 0.5, panelW - 1, 17);
             const labelColor = isGolden ? '#ffe78a' : '#a6ffcb';
-            font.draw(ctx, label, panelX + 6, NATIVE_HEIGHT - 24, { color: labelColor });
+            font.draw(ctx, label, panelX + 6, panelTop + 2, { color: labelColor });
             ctx.fillStyle = '#2b1a24';
-            ctx.fillRect(panelX + 6, NATIVE_HEIGHT - 12, barW, 5);
+            ctx.fillRect(panelX + 6, panelTop + 14, barW, 5);
             const barColor = lowHp ? (pulse > 0.5 ? '#ffffff' : '#ff6b6b') : '#79ff9b';
             ctx.fillStyle = barColor;
-            ctx.fillRect(panelX + 7, NATIVE_HEIGHT - 11, Math.max(0, (barW - 2) * hpFrac), 3);
+            ctx.fillRect(panelX + 7, panelTop + 15, Math.max(0, (barW - 2) * hpFrac), 3);
             break;
         }
 
