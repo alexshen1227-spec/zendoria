@@ -3609,8 +3609,17 @@ export class World {
     _drawDesertSand(ctx, x, y, row, col, noise) {
         ctx.fillStyle = '#e4d399';
         ctx.fillRect(x, y, TILE, TILE);
+        // Edge-aware ledge shadow: strong band only where terrain steps down;
+        // interior tiles get a faint noise-jittered sliver to break the
+        // uniform 16px horizontal striping ("debug grid" look).
+        const selfTile = this.tileAt(col, row);
         ctx.fillStyle = '#c8b16f';
-        ctx.fillRect(x, y + 9, TILE, 7);
+        if (this.tileAt(col, row + 1) !== selfTile) {
+            ctx.fillRect(x, y + 9, TILE, 7);
+        } else {
+            ctx.fillStyle = 'rgba(200, 177, 111, 0.30)';
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
         if (noise % 3 === 0) ctx.fillRect(x + ((noise >> 1) % 10) + 2, y + ((noise >> 5) % 10) + 2, 2, 1);
         if ((row + col) % 4 === 0) {
             ctx.fillStyle = '#b38e51';
@@ -3631,22 +3640,47 @@ export class World {
     }
 
     _drawDesertDune(ctx, x, y, noise, dark, time) {
+        const col = x / TILE, row = y / TILE;
         const crest = Math.sin(time * 1.7 + x * 0.06 + y * 0.03) * 0.5 + 0.5;
         ctx.fillStyle = dark ? '#b0844b' : '#d4ab66';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = dark ? '#8a6738' : '#c5974f';
-        ctx.fillRect(x, y + 10, TILE, 6);
-        ctx.fillStyle = `rgba(248, 223, 162, ${0.12 + crest * 0.1})`;
-        ctx.fillRect(x + 1, y + 3 + (noise % 3), TILE - 4, 1);
+        // Edge-aware ledge shadow: full band only at terrain step edges;
+        // interior tiles get a faint jittered sliver to prevent 16px striping.
+        const selfTile = this.tileAt(col, row);
+        if (this.tileAt(col, row + 1) !== selfTile) {
+            ctx.fillStyle = dark ? '#8a6738' : '#c5974f';
+            ctx.fillRect(x, y + 10, TILE, 6);
+        } else {
+            ctx.fillStyle = dark ? 'rgba(138, 103, 56, 0.28)' : 'rgba(197, 151, 79, 0.28)';
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
+        // Crest highlight: jittered + skipped on a third of tiles so it
+        // doesn't form a ruled line across every dune row.
+        if (noise % 3 !== 2) {
+            ctx.fillStyle = `rgba(248, 223, 162, ${0.12 + crest * 0.1})`;
+            ctx.fillRect(x + 1 + (noise % 3), y + 3 + (noise % 3), TILE - 4 - (noise % 3), 1);
+        }
     }
 
     _drawCanyonGround(ctx, x, y, noise, dark) {
+        const col = x / TILE, row = y / TILE;
         ctx.fillStyle = dark ? '#8d4b34' : '#c26c49';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = dark ? '#412446' : '#6a3256';
-        ctx.fillRect(x, y + 10, TILE, 6);
-        ctx.fillStyle = dark ? '#f0a162' : '#ffbb73';
-        ctx.fillRect(x + 1, y + 3, TILE - 3, 1);
+        // Edge-aware ledge shadow: full band only at terrain step edges;
+        // interior tiles get a faint jittered sliver to prevent 16px striping.
+        const selfTile = this.tileAt(col, row);
+        if (this.tileAt(col, row + 1) !== selfTile) {
+            ctx.fillStyle = dark ? '#412446' : '#6a3256';
+            ctx.fillRect(x, y + 10, TILE, 6);
+        } else {
+            ctx.fillStyle = dark ? 'rgba(65, 36, 70, 0.28)' : 'rgba(106, 50, 86, 0.28)';
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
+        // Top highlight: jittered + skipped on a third of tiles.
+        if (noise % 3 !== 2) {
+            ctx.fillStyle = dark ? '#f0a162' : '#ffbb73';
+            ctx.fillRect(x + 1 + (noise % 3), y + 3, TILE - 3 - (noise % 3), 1);
+        }
         if (noise % 17 === 0) {
             ctx.fillStyle = 'rgba(36, 18, 49, 0.25)';
             ctx.fillRect(x + 2, y + 5, 2, 7);
@@ -3676,14 +3710,26 @@ export class World {
     }
 
     _drawSaltGround(ctx, x, y, noise, variant) {
+        const col = x / TILE, row = y / TILE;
         const top = variant === 0 ? '#f7fbff' : (variant === 1 ? '#d9f2ff' : '#f3ece1');
         const low = variant === 0 ? '#d4dae9' : (variant === 1 ? '#9bcfff' : '#ddb17a');
         ctx.fillStyle = top;
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = low;
-        ctx.fillRect(x, y + 11, TILE, 5);
-        ctx.fillStyle = variant === 2 ? 'rgba(255, 214, 160, 0.28)' : 'rgba(215, 243, 255, 0.28)';
-        ctx.fillRect(x + 1, y + 3, TILE - 2, 1);
+        // Edge-aware ledge shadow: full band only at terrain step edges;
+        // interior tiles get a faint jittered sliver to prevent 16px striping.
+        const selfTile = this.tileAt(col, row);
+        if (this.tileAt(col, row + 1) !== selfTile) {
+            ctx.fillStyle = low;
+            ctx.fillRect(x, y + 11, TILE, 5);
+        } else {
+            ctx.fillStyle = variant === 0 ? 'rgba(212, 218, 233, 0.28)' : (variant === 1 ? 'rgba(155, 207, 255, 0.28)' : 'rgba(221, 177, 122, 0.28)');
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
+        // Top shimmer: jittered + skipped on a third of tiles.
+        if (noise % 3 !== 2) {
+            ctx.fillStyle = variant === 2 ? 'rgba(255, 214, 160, 0.28)' : 'rgba(215, 243, 255, 0.28)';
+            ctx.fillRect(x + 1 + (noise % 3), y + 3, TILE - 2 - (noise % 3), 1);
+        }
         // Salt sparkle scatter — every other tile gets a small bright fleck.
         if (noise % 2 === 0) {
             ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
@@ -3712,10 +3758,19 @@ export class World {
     }
 
     _drawTropicsGround(ctx, x, y, noise, dark, time) {
+        const col = x / TILE, row = y / TILE;
         ctx.fillStyle = dark ? '#2b7645' : '#4fb767';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = dark ? '#1c5235' : '#2d7d49';
-        ctx.fillRect(x, y + 10, TILE, 6);
+        // Edge-aware ledge shadow: full band only at terrain step edges;
+        // interior tiles get a faint jittered sliver to prevent 16px striping.
+        const selfTile = this.tileAt(col, row);
+        if (this.tileAt(col, row + 1) !== selfTile) {
+            ctx.fillStyle = dark ? '#1c5235' : '#2d7d49';
+            ctx.fillRect(x, y + 10, TILE, 6);
+        } else {
+            ctx.fillStyle = dark ? 'rgba(28, 82, 53, 0.28)' : 'rgba(45, 125, 73, 0.28)';
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
         if (noise % 2 === 0) {
             ctx.fillStyle = dark ? '#3e9657' : '#86e07b';
             ctx.fillRect(x + (noise % 11) + 1, y + ((noise >> 2) % 8) + 4, 1, 3);
@@ -3790,10 +3845,23 @@ export class World {
     }
 
     _drawDesertPath(ctx, x, y, noise) {
+        const col = x / TILE, row = y / TILE;
         ctx.fillStyle = '#9f7c5b';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = '#7a573d';
-        ctx.fillRect(x, y + 9, TILE, 7);
+        // Edge-aware rut shadow: full band only where path ends below;
+        // interior tiles get a faint jittered sliver to prevent 16px striping.
+        if (this.tileAt(col, row + 1) !== 5) {
+            ctx.fillStyle = '#7a573d';
+            ctx.fillRect(x, y + 9, TILE, 7);
+        } else {
+            ctx.fillStyle = 'rgba(122, 87, 61, 0.28)';
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
+        // Top highlight: jittered + skipped on a third of tiles.
+        if (noise % 3 !== 2) {
+            ctx.fillStyle = '#c59a76';
+            ctx.fillRect(x + 1 + (noise % 4), y + 2 + (noise % 3), TILE - 4 - (noise % 4), 1);
+        }
         if (noise % 2 === 0) {
             ctx.fillStyle = '#c59a76';
             ctx.fillRect(x + (noise % 9) + 1, y + ((noise >> 2) % 7) + 2, 2, 1);
@@ -3801,13 +3869,25 @@ export class World {
     }
 
     _drawBurntGround(ctx, x, y, noise, dark, time) {
+        const col = x / TILE, row = y / TILE;
         const ember = Math.sin(time * 2.6 + x * 0.05 + y * 0.04) * 0.5 + 0.5;
         ctx.fillStyle = dark ? '#4a1d14' : '#8c3a22';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = dark ? '#2a0e08' : '#5a2016';
-        ctx.fillRect(x, y + 10, TILE, 6);
-        ctx.fillStyle = dark ? '#b8482a' : '#ff7a4a';
-        ctx.fillRect(x + 1, y + 3, TILE - 3, 1);
+        // Edge-aware ledge shadow: full band only at terrain step edges;
+        // interior tiles get a faint jittered sliver to prevent 16px striping.
+        const selfTile = this.tileAt(col, row);
+        if (this.tileAt(col, row + 1) !== selfTile) {
+            ctx.fillStyle = dark ? '#2a0e08' : '#5a2016';
+            ctx.fillRect(x, y + 10, TILE, 6);
+        } else {
+            ctx.fillStyle = dark ? 'rgba(42, 14, 8, 0.28)' : 'rgba(90, 32, 22, 0.28)';
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
+        // Top ember-glow line: jittered + skipped on a third of tiles.
+        if (noise % 3 !== 2) {
+            ctx.fillStyle = dark ? '#b8482a' : '#ff7a4a';
+            ctx.fillRect(x + 1 + (noise % 3), y + 3, TILE - 3 - (noise % 3), 1);
+        }
         if (noise % 11 === 0) {
             ctx.fillStyle = `rgba(255, 120, 50, ${0.25 + ember * 0.35})`;
             ctx.fillRect(x + (noise % 10) + 2, y + ((noise >> 3) % 10) + 2, 2, 2);
@@ -3819,12 +3899,23 @@ export class World {
     }
 
     _drawBurntPath(ctx, x, y, noise) {
+        const col = x / TILE, row = y / TILE;
         ctx.fillStyle = '#5a2a1c';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = '#3a1a10';
-        ctx.fillRect(x, y + 10, TILE, 6);
-        ctx.fillStyle = '#c25538';
-        ctx.fillRect(x + 2, y + 3, TILE - 5, 1);
+        // Edge-aware rut shadow: full band only where path ends below;
+        // interior tiles get a faint jittered sliver to prevent 16px striping.
+        if (this.tileAt(col, row + 1) !== 5) {
+            ctx.fillStyle = '#3a1a10';
+            ctx.fillRect(x, y + 10, TILE, 6);
+        } else {
+            ctx.fillStyle = 'rgba(58, 26, 16, 0.28)';
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
+        // Top highlight: jittered + skipped on a third of tiles.
+        if (noise % 3 !== 2) {
+            ctx.fillStyle = '#c25538';
+            ctx.fillRect(x + 2 + (noise % 3), y + 3, TILE - 5 - (noise % 3), 1);
+        }
         if (noise % 3 === 0) {
             ctx.fillStyle = '#ffaa6a';
             ctx.fillRect(x + (noise % 9) + 1, y + ((noise >> 2) % 6) + 4, 1, 1);
@@ -3832,10 +3923,19 @@ export class World {
     }
 
     _drawSteppeGround(ctx, x, y, noise, dark) {
+        const col = x / TILE, row = y / TILE;
         ctx.fillStyle = dark ? '#6e6240' : '#a69864';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = dark ? '#4c4530' : '#7e734a';
-        ctx.fillRect(x, y + 10, TILE, 6);
+        // Edge-aware ledge shadow: full band only at terrain step edges;
+        // interior tiles get a faint jittered sliver to prevent 16px striping.
+        const selfTile = this.tileAt(col, row);
+        if (this.tileAt(col, row + 1) !== selfTile) {
+            ctx.fillStyle = dark ? '#4c4530' : '#7e734a';
+            ctx.fillRect(x, y + 10, TILE, 6);
+        } else {
+            ctx.fillStyle = dark ? 'rgba(76, 69, 48, 0.28)' : 'rgba(126, 115, 74, 0.28)';
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
         // sparse scrub grass
         if (noise % 4 === 0) {
             ctx.fillStyle = dark ? '#5a6230' : '#7a8a3a';
@@ -3848,36 +3948,72 @@ export class World {
     }
 
     _drawSteppePath(ctx, x, y, noise) {
+        const col = x / TILE, row = y / TILE;
         ctx.fillStyle = '#8a7748';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = '#5e4f30';
-        ctx.fillRect(x, y + 10, TILE, 6);
-        ctx.fillStyle = '#b9a668';
-        ctx.fillRect(x + 2, y + 3, TILE - 5, 1);
+        // Edge-aware rut shadow: full band only where path ends below;
+        // interior tiles get a faint jittered sliver to prevent 16px striping.
+        if (this.tileAt(col, row + 1) !== 5) {
+            ctx.fillStyle = '#5e4f30';
+            ctx.fillRect(x, y + 10, TILE, 6);
+        } else {
+            ctx.fillStyle = 'rgba(94, 79, 48, 0.28)';
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
+        // Top highlight: jittered + skipped on a third of tiles.
+        if (noise % 3 !== 2) {
+            ctx.fillStyle = '#b9a668';
+            ctx.fillRect(x + 2 + (noise % 3), y + 3, TILE - 5 - (noise % 3), 1);
+        }
         if (noise % 2 === 0) {
             ctx.fillStyle = '#d8c784';
             ctx.fillRect(x + (noise % 9) + 1, y + ((noise >> 2) % 7) + 2, 2, 1);
         }
     }
 
-    _drawCanyonPath(ctx, x, y) {
+    _drawCanyonPath(ctx, x, y, noise) {
+        const col = x / TILE, row = y / TILE;
         ctx.fillStyle = '#cb7a51';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = '#8d4e34';
-        ctx.fillRect(x, y + 10, TILE, 6);
-        ctx.fillStyle = '#f7b879';
-        ctx.fillRect(x + 2, y + 3, TILE - 5, 1);
+        // Edge-aware rut shadow: full band only where path ends below;
+        // interior tiles get a faint jittered sliver to prevent 16px striping.
+        if (this.tileAt(col, row + 1) !== 5) {
+            ctx.fillStyle = '#8d4e34';
+            ctx.fillRect(x, y + 10, TILE, 6);
+        } else {
+            ctx.fillStyle = 'rgba(141, 78, 52, 0.28)';
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
+        // Top highlight: jittered + skipped on a third of tiles.
+        if (noise % 3 !== 2) {
+            ctx.fillStyle = '#f7b879';
+            ctx.fillRect(x + 2 + (noise % 3), y + 3, TILE - 5 - (noise % 3), 1);
+        }
     }
 
     _drawSaltPath(ctx, x, y, noise, time) {
+        const col = x / TILE, row = y / TILE;
         const pulse = Math.sin(time * 2.2 + x * 0.05 + y * 0.03) * 0.5 + 0.5;
         ctx.fillStyle = '#ebf7ff';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = '#a9d6ff';
-        ctx.fillRect(x, y + 11, TILE, 5);
-        ctx.fillStyle = `rgba(255, 255, 255, ${0.2 + pulse * 0.24})`;
-        ctx.fillRect(x + 1, y + 2, TILE - 2, 2);
-        if (noise % 3 === 0) ctx.fillRect(x + 3, y + 7, TILE - 6, 1);
+        // Edge-aware rut shadow: full band only where path ends below;
+        // interior tiles get a faint jittered sliver to prevent 16px striping.
+        if (this.tileAt(col, row + 1) !== 5) {
+            ctx.fillStyle = '#a9d6ff';
+            ctx.fillRect(x, y + 11, TILE, 5);
+        } else {
+            ctx.fillStyle = 'rgba(169, 214, 255, 0.28)';
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
+        // Top shimmer highlight: jittered + skipped on a third of tiles.
+        if (noise % 3 !== 2) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${0.2 + pulse * 0.24})`;
+            ctx.fillRect(x + 1 + (noise % 3), y + 2, TILE - 2 - (noise % 3), 2);
+        }
+        if (noise % 3 === 0) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${0.2 + pulse * 0.24})`;
+            ctx.fillRect(x + 3, y + 7, TILE - 6, 1);
+        }
     }
 
     _drawTropicsPath(ctx, x, y) {
@@ -3983,13 +4119,24 @@ export class World {
     // Deep teal cathedral floor + glowing aether lit-path + ink-dark
     // water pools. All drawn at native res so the dungeon reads crisp.
     _drawRuinsGround(ctx, x, y, noise, raised, time) {
+        const col = x / TILE, row = y / TILE;
         ctx.fillStyle = raised ? '#1c3a44' : '#13262e';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = raised ? '#2c5563' : '#1e3a45';
-        ctx.fillRect(x, y + 11, TILE, 5);
-        // Inlay seam top
-        ctx.fillStyle = raised ? '#4b7a8a' : '#284b58';
-        ctx.fillRect(x + 1, y + 2, TILE - 2, 1);
+        // Edge-aware ledge shadow: full band only at terrain step edges;
+        // interior tiles get a faint jittered sliver to prevent 16px striping.
+        const selfTile = this.tileAt(col, row);
+        if (this.tileAt(col, row + 1) !== selfTile) {
+            ctx.fillStyle = raised ? '#2c5563' : '#1e3a45';
+            ctx.fillRect(x, y + 11, TILE, 5);
+        } else {
+            ctx.fillStyle = raised ? 'rgba(44, 85, 99, 0.28)' : 'rgba(30, 58, 69, 0.28)';
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
+        // Inlay seam top: jittered + skipped on a third of tiles.
+        if (noise % 3 !== 2) {
+            ctx.fillStyle = raised ? '#4b7a8a' : '#284b58';
+            ctx.fillRect(x + 1 + (noise % 3), y + 2, TILE - 2 - (noise % 3), 1);
+        }
         if (noise % 4 === 0) {
             // Cyan moss flecks
             ctx.fillStyle = `rgba(127, 229, 255, ${raised ? 0.32 : 0.22})`;
