@@ -3540,19 +3540,54 @@ export class World {
     }
 
     _drawDriftmereGround(ctx, x, y, noise, dark, time) {
+        const col = x / TILE, row = y / TILE;
         const glint = Math.sin(time * 1.8 + x * 0.05 + y * 0.03) * 0.5 + 0.5;
         ctx.fillStyle = dark ? '#43745a' : '#5daa73';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = dark ? 'rgba(40, 70, 58, 0.48)' : 'rgba(53, 101, 75, 0.36)';
-        ctx.fillRect(x, y + 13, TILE, 3);
+        // Edge-aware ledge shading. The old uniform 3px band on EVERY tile
+        // produced 16px horizontal striping across all grass (the "debug
+        // grid" look). Strong band only where the terrain actually steps;
+        // interior tiles get a faint, noise-jittered tuft shadow instead.
+        const selfTile = this.tileAt(col, row);
+        if (this.tileAt(col, row + 1) !== selfTile) {
+            ctx.fillStyle = dark ? 'rgba(40, 70, 58, 0.48)' : 'rgba(53, 101, 75, 0.36)';
+            ctx.fillRect(x, y + 13, TILE, 3);
+        } else {
+            ctx.fillStyle = dark ? 'rgba(40, 70, 58, 0.14)' : 'rgba(53, 101, 75, 0.11)';
+            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+        }
         ctx.fillStyle = dark ? 'rgba(28, 52, 42, 0.22)' : 'rgba(36, 88, 64, 0.18)';
         ctx.fillRect(x + (noise & 1), y + 10 + (noise % 3), TILE - 2, 1);
         if (noise % 2 === 0) {
             ctx.fillStyle = dark ? '#6aa57d' : '#92d69f';
             ctx.fillRect(x + (noise % 11) + 1, y + ((noise >> 2) % 8) + 4, 1, 3);
         }
-        ctx.fillStyle = `rgba(195, 255, 214, ${0.08 + glint * 0.08})`;
-        ctx.fillRect(x + 2, y + 3, TILE - 5, 1);
+        // Glint line: jittered + skipped on a third of tiles so it stops
+        // reading as a ruled line on every 16px row.
+        if (noise % 3 !== 2) {
+            ctx.fillStyle = `rgba(195, 255, 214, ${0.06 + glint * 0.07})`;
+            ctx.fillRect(x + 2 + (noise % 4), y + 2 + (noise % 3), TILE - 6 - (noise % 4), 1);
+        }
+        // Dither blend at light/dark terrain seams: light tiles scatter a
+        // few pixels of the dark tone along edges shared with highland (and
+        // vice versa) so elevation patches stop meeting at hard tile lines.
+        const blendInto = (nx, ny, edge) => {
+            const nt = this.tileAt(nx, ny);
+            if (nt !== selfTile && (nt === 3 || nt === 4)) {
+                ctx.fillStyle = dark ? '#5daa73' : '#43745a';
+                for (let i = 0; i < 5; i++) {
+                    const j = (noise >> (i * 3)) & 15;
+                    if (edge === 'e') ctx.fillRect(x + TILE - 1 - (j & 1), y + (j % 14) + 1, 1, 1);
+                    else if (edge === 'w') ctx.fillRect(x + (j & 1), y + ((j * 7) % 14) + 1, 1, 1);
+                    else if (edge === 'n') ctx.fillRect(x + (j % 14) + 1, y + (j & 1), 1, 1);
+                }
+            }
+        };
+        if (selfTile === 3 || selfTile === 4) {
+            blendInto(col + 1, row, 'e');
+            blendInto(col - 1, row, 'w');
+            blendInto(col, row - 1, 'n');
+        }
         // Small wildflower scatter — every ~17 tiles a tiny pink dot.
         // Sells "this island is alive."
         if (noise % 17 === 4) {
@@ -3708,16 +3743,50 @@ export class World {
     }
 
     _drawDriftmerePath(ctx, x, y, noise, time) {
+        const col = x / TILE, row = y / TILE;
         const shimmer = Math.sin(time * 1.9 + x * 0.03 + y * 0.02) * 0.5 + 0.5;
         ctx.fillStyle = '#8d7c63';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = 'rgba(91, 76, 61, 0.52)';
-        ctx.fillRect(x, y + 13, TILE, 3);
+        // Edge-aware: strong rut shadow only where the path ends below;
+        // interior tiles get scattered wear instead of a ruled stripe.
+        if (this.tileAt(col, row + 1) !== 5) {
+            ctx.fillStyle = 'rgba(91, 76, 61, 0.52)';
+            ctx.fillRect(x, y + 13, TILE, 3);
+        } else {
+            ctx.fillStyle = 'rgba(91, 76, 61, 0.18)';
+            ctx.fillRect(x + (noise % 6), y + 12 + (noise % 3), TILE - 5 - (noise % 4), 2);
+        }
         ctx.fillStyle = 'rgba(62, 51, 42, 0.22)';
         ctx.fillRect(x + (noise % 3), y + 10 + (noise & 1), TILE - 4, 1);
-        ctx.fillStyle = `rgba(212, 201, 170, ${0.14 + shimmer * 0.08})`;
-        ctx.fillRect(x + 1, y + 3, TILE - 2, 1);
-        if (noise % 3 === 0) ctx.fillRect(x + 4, y + 7, TILE - 7, 1);
+        // Top highlight: jittered + skipped on a third of tiles (was a
+        // full-width line on every tile -> horizontal banding on roads).
+        if (noise % 3 !== 1) {
+            ctx.fillStyle = `rgba(212, 201, 170, ${0.12 + shimmer * 0.07})`;
+            ctx.fillRect(x + 1 + (noise % 4), y + 2 + (noise % 3), TILE - 4 - (noise % 4), 1);
+        }
+        if (noise % 3 === 0) {
+            ctx.fillStyle = `rgba(212, 201, 170, ${0.12 + shimmer * 0.07})`;
+            ctx.fillRect(x + 4, y + 7, TILE - 7, 1);
+        }
+        // Grass creep: path tiles bordering grass get a few green pixels
+        // along that edge so roads sit IN the meadow, not on top of it.
+        const creep = (nx, ny, edge) => {
+            const nt = this.tileAt(nx, ny);
+            if (nt === 3 || nt === 4) {
+                ctx.fillStyle = nt === 4 ? '#43745a' : '#5daa73';
+                for (let i = 0; i < 4; i++) {
+                    const j = (noise >> (i * 4)) & 15;
+                    if (edge === 'e') ctx.fillRect(x + TILE - 1, y + (j % 14) + 1, 1, 2);
+                    else if (edge === 'w') ctx.fillRect(x, y + ((j * 5) % 14) + 1, 1, 2);
+                    else if (edge === 'n') ctx.fillRect(x + (j % 14) + 1, y, 2, 1);
+                    else if (edge === 's') ctx.fillRect(x + ((j * 3) % 14) + 1, y + TILE - 1, 2, 1);
+                }
+            }
+        };
+        creep(col + 1, row, 'e');
+        creep(col - 1, row, 'w');
+        creep(col, row - 1, 'n');
+        creep(col, row + 1, 's');
     }
 
     _drawDesertPath(ctx, x, y, noise) {
