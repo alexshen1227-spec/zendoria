@@ -810,7 +810,8 @@ export class World {
             // Tactical Archers — salt flats (open sightlines for ranged)
             { kind: 'tacticalArcher', x: 22 * TILE + 2, y: 48 * TILE + 2 },
             { kind: 'tacticalArcher', x: 28 * TILE + 2, y: 56 * TILE + 2 },
-            { kind: 'tacticalArcher', x: 18 * TILE + 2, y: 60 * TILE + 2 },
+            // (moved 18,60 -> 20,57: stood on open water off the salt coast)
+            { kind: 'tacticalArcher', x: 20 * TILE + 2, y: 57 * TILE + 2 },
 
             // Goliath — tropics ruins (heavy boss-tier near submerged ruins)
             { kind: 'goliath', x: 70 * TILE + 2, y: 64 * TILE + 2 },
@@ -842,8 +843,9 @@ export class World {
             { kind: 'tacticalArcher', x: 32 * TILE + 8, y: 60 * TILE + 8, interval: 16, maxAlive: 2, leashRadius: 108, activationRadius: 320 },
             { kind: 'tacticalArcher', x: 20 * TILE + 8, y: 45 * TILE + 8, interval: 18, maxAlive: 2, leashRadius: 104, activationRadius: 320 },
 
-            // Goliath in the tropics ruins (rare, slow respawn)
-            { kind: 'goliath', x: 72 * TILE + 8, y: 66 * TILE + 8, interval: 40, maxAlive: 1, leashRadius: 120, activationRadius: 280 },
+            // Goliath guarding the lily-pad descent (was 72,66 — the carved
+            // lake center; it spawned in open water)
+            { kind: 'goliath', x: 70 * TILE + 8, y: 64 * TILE + 8, interval: 40, maxAlive: 1, leashRadius: 120, activationRadius: 280 },
 
             // Expanded frontier — eastern wasteland
             { kind: 'duneWarden', x: 140 * TILE + 8, y: 40 * TILE + 8, interval: 13, maxAlive: 2, leashRadius: 96, activationRadius: 300 },
@@ -867,7 +869,8 @@ export class World {
             // Sunken Relic so first-time players don't meet them too early.
             { kind: 'coralCrawler', x: 110 * TILE + 8, y: 100 * TILE + 8, interval: 11, maxAlive: 3, leashRadius: 84, activationRadius: 280 },
             { kind: 'coralCrawler', x: 124 * TILE + 8, y: 108 * TILE + 8, interval: 12, maxAlive: 3, leashRadius: 86, activationRadius: 280 },
-            { kind: 'deepveilSpecter', x: 118 * TILE + 8, y: 112 * TILE + 8, interval: 14, maxAlive: 2, leashRadius: 96, activationRadius: 300 },
+            // (moved 118,112 -> 120,109: open lagoon water; now haunts the pearl islet shore)
+            { kind: 'deepveilSpecter', x: 120 * TILE + 8, y: 109 * TILE + 8, interval: 14, maxAlive: 2, leashRadius: 96, activationRadius: 300 },
             { kind: 'deepveilSpecter', x: 132 * TILE + 8, y: 102 * TILE + 8, interval: 16, maxAlive: 2, leashRadius: 96, activationRadius: 300 },
         ];
 
@@ -1732,7 +1735,9 @@ export class World {
               body: 'BUILT BY THE TWO WHO STAYED. THE TWO WHO LEFT DID NOT WRITE THEIR NAMES. THE FONT REMEMBERS THEM ANYWAY.' },
             { id: 'lore-submerged-13', x: 20 * TILE + 8, y: 14 * TILE + 14, title: 'SANCTUM ARCHITECT STONE',
               body: 'THE THIRD MASTER DREW THE TIDELIGHT SANCTUM. SHE NEVER SAW IT FINISHED. WALK IT KIND. SHE WOULD HAVE.' },
-            { id: 'lore-submerged-14', x: 30 * TILE + 8, y: 24 * TILE + 14, title: 'DROWNED CHOIR STONE',
+            // (moved 30,24 -> 28,26: the stone was sealed inside a wall tile,
+            // unreadable in any playthrough)
+            { id: 'lore-submerged-14', x: 28 * TILE + 8, y: 26 * TILE + 14, title: 'DROWNED CHOIR STONE',
               body: 'A CHOIR SANG HERE WHEN THE TIDE TOOK THE GATE. THEY DID NOT STOP. THE WATER LEARNED THEIR HYMN.' },
             { id: 'lore-submerged-15', x:  9 * TILE + 8, y: 60 * TILE + 14, title: 'HIDDEN CHAMBER WHISPER',
               body: 'EAST OF THIS WALL THE FIFTH MASTER WOULD HAVE BEEN. THE ROOM WAS BUILT. THE NAME WAS NEVER CALLED.' },
@@ -2174,6 +2179,19 @@ export class World {
         this._paintPatch(map, 48, 60, 3.0, 2.2, 5);
         this._paintPatch(map, 62, 56, 2.4, 1.9, 5);
 
+        // Rocky lore outcrops. The rock pass below only paints on existing
+        // land, so outcrops authored over open water never materialized and
+        // their lore stones floated on the sea (user-reported). Lay a sand
+        // shoal over the water first, then let the rock core form on top —
+        // each becomes a small tidal reef the rowboat can pull alongside.
+        // The last three pads ground lore-07 / lore-15 / lore-20, which sat
+        // on the tapered (drowned) rims of the offshore isles.
+        for (const [cx, cy] of [
+            [14, 22], [36, 17], [51, 19], [72, 24], [69, 41], [50, 46], [17, 41],
+            [86.5, 37], [78.5, 45], [56.5, 68],
+        ]) {
+            this._paintPatch(map, cx, cy, 2.6, 2.2, 2, true);
+        }
         for (const [cx, cy, rx, ry] of [
             [14, 22, 1.7, 1.7],
             [36, 17, 1.8, 1.8],
@@ -2258,6 +2276,15 @@ export class World {
         // North canyon extension bridge
         this._addLandMass(height, 120, 20, 14, 10, 0.75);
 
+        // Tidereach Lagoon islets. Osric, Sable, the pearl-bed shrine, both
+        // lagoon lore stones and the carnival master all stood on open deep
+        // water (user-reported "floating in the ocean") — their ground was
+        // never authored. Two low islets + a carnival islet give the
+        // community real footing while keeping the lagoon around them.
+        this._addLandMass(height, 122, 106, 9, 7, 0.62);   // north: pearl bed (Osric)
+        this._addLandMass(height, 128, 114, 8, 6, 0.6);    // south: coral warden (Sable)
+        this._addLandMass(height, 161, 91, 7, 6, 0.62);    // east: carnival grounds
+
         const map = Array.from({ length: this.rows }, () => Array(this.cols).fill(0));
 
         for (let row = 0; row < this.rows; row++) {
@@ -2320,6 +2347,20 @@ export class World {
         this._paintPathLine(map, 40, 92, 56, 100, 1.2, true);
         this._paintPatch(map, 30, 80, 2.4, 2.0, 5, true);
         this._paintPatch(map, 44, 94, 2.6, 2.0, 5, true);
+
+        // Tidereach Lagoon causeways: Duststeppe shore -> pearl islet ->
+        // coral islet, plus a spur from the eastern road to the carnival.
+        this._paintPathLine(map, 114, 104, 121, 106, 1.2, true);
+        this._paintPathLine(map, 121, 106, 128, 113, 1.15, true);
+        this._paintPatch(map, 121, 106, 2.4, 1.9, 5);
+        this._paintPatch(map, 128, 113, 2.2, 1.8, 5);
+        this._paintPathLine(map, 158, 84, 161, 90, 1.2, true);
+        this._paintPatch(map, 161, 91, 2.4, 1.9, 5);
+
+        // Pearl-bed shrine footing + a small crystal skerry — both stood on
+        // open water (the shrine is a diving marker; a shoal fits the bed).
+        this._paintPatch(map, 122.5, 117, 2.2, 1.8, 2, true);
+        this._paintPatch(map, 142.5, 69, 1.8, 1.5, 2, true);
         this._paintPatch(map, 56, 100, 2.6, 2.0, 5);
 
         // Canyon extension eastward (crosses shallows at the bridge)
@@ -2409,6 +2450,11 @@ export class World {
         this._paintPatch(map, 75.2, 61.5, 2.3, 1.7, 5, true);
         this._paintPatch(map, 68.4, 67.1, 2.1, 1.7, 5, true);
         this._paintPatch(map, 63.8, 71.8, 1.8, 1.5, 5, true);
+
+        // Ila the herbalist's lily bank — painted AFTER the basin water pass
+        // (like the lily route above) or the carve drowns it. She stood in
+        // the carved lake (user-reported floating NPC).
+        this._paintPatch(map, 76, 67, 2.2, 1.8, 2, true);
 
         return map;
     }
@@ -2606,13 +2652,15 @@ export class World {
             });
         } else {
             pushProp('pineTall', 15.5, 26.2, { scale: 0.72, blocking: true, footprintW: 12, footprintH: 6 });
-            pushProp('pineMid', 20.0, 22.8, { scale: 0.72, blocking: true, footprintW: 12, footprintH: 6 });
+            // (20.0 -> 19.0: trunk stood ON the village road tile)
+            pushProp('pineMid', 19.0, 22.8, { scale: 0.72, blocking: true, footprintW: 12, footprintH: 6 });
             pushProp('oakLarge', 34.5, 22.8, { scale: 0.68, blocking: true, footprintW: 14, footprintH: 6 });
             pushProp('pineSlim', 42.8, 18.9, { scale: 0.74, blocking: true, footprintW: 12, footprintH: 6 });
             pushProp('goldTree', 50.6, 21.2, { scale: 0.74, blocking: true, footprintW: 14, footprintH: 6 });
             pushProp('lanternTree', 60.4, 37.6, { scale: 0.78, blocking: true, footprintW: 14, footprintH: 6 });
             pushProp('birch', 72.4, 27.8, { scale: 0.78, blocking: true, footprintW: 12, footprintH: 6 });
-            pushProp('pineTall', 67.6, 35.1, { scale: 0.68, blocking: true, footprintW: 12, footprintH: 6 });
+            // (67.6 -> 70.2: trunk stood ON the east road tile)
+            pushProp('pineTall', 70.2, 35.0, { scale: 0.68, blocking: true, footprintW: 12, footprintH: 6 });
 
             pushProp('roundBush', 24.1, 31.8, { scale: 0.9 });
             pushProp('flowerBush', 32.6, 35.6, { scale: 0.86 });
@@ -2651,19 +2699,22 @@ export class World {
             };
 
             // Scatter a curated mix of AI sheet props across the new isles.
-            pushAi(0, 78.0, 50.0, { blocking: true });
+            // Blocking props are kept OFF painted path/sandbar tiles so they
+            // never narrow a crossing (several previously sat exactly on
+            // causeway landings — the user's "prop covering a path" report).
+            pushAi(0, 79.0, 50.5, { blocking: true });
             pushAi(3, 79.5, 49.0);
-            pushAi(7, 88.0, 42.5, { blocking: true });
+            pushAi(7, 89.0, 42.5, { blocking: true });
             pushAi(11, 90.0, 41.5);
-            pushAi(15, 96.0, 54.5, { blocking: true });
+            pushAi(15, 97.0, 54.5, { blocking: true });
             pushAi(18, 97.2, 53.5);
-            pushAi(21, 12.5, 62.0, { blocking: true });
+            pushAi(21, 14.0, 61.5, { blocking: true });
             pushAi(24, 13.8, 61.0);
-            pushAi(5, 72.5, 66.0, { blocking: true });
+            pushAi(5, 73.0, 66.5, { blocking: true });
             pushAi(9, 74.0, 65.0);
-            pushAi(12, 90.0, 64.0, { blocking: true });
+            pushAi(12, 91.0, 64.5, { blocking: true });
             pushAi(17, 91.5, 63.0);
-            pushAi(22, 22.0, 16.5, { blocking: true });
+            pushAi(22, 24.0, 15.5, { blocking: true });
 
             // Sprinkle around the southern peninsula so the boatman's home feels populated.
             pushAi(2, 42.0, 58.0);
