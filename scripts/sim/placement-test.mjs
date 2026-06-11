@@ -41,10 +41,16 @@ function onOrAdjacentLand(world, x, y) {
     return false;
 }
 
-// Reachable region from the player spawn. Walk on land (2-5); the rowboat
-// crosses water (0-1); only 6-8 (solid) are impassable. This is deliberately
-// lenient — it catches "sealed inside a wall / off the map", not soft gating.
+// Realms with a rowboat can cross water (0,1); without one, only walkable
+// tiles (2-5) connect. Driftmere has the boat; frontier + submerged do NOT,
+// so an entity reachable only across open water there is a real soft-lock.
+const HAS_BOAT = new Set(['driftmere']);
+
+// Reachable region from the player spawn via real movement rules. SOLID set
+// (0,1,6,7,8) blocks walking; in boat realms water (0,1) is also traversable.
 function reachableSet(world) {
+    const boat = HAS_BOAT.has(world.realmId);
+    const passable = (t) => boat ? (t < 6) : LAND.has(t);
     const seen = new Set();
     const sc = Math.floor(world.playerSpawn.x / TILE);
     const sr = Math.floor(world.playerSpawn.y / TILE);
@@ -57,8 +63,7 @@ function reachableSet(world) {
             if (nc < 0 || nr < 0 || nc >= world.cols || nr >= world.rows) continue;
             const key = nc + ',' + nr;
             if (seen.has(key)) continue;
-            const t = world.tileAt(nc, nr);
-            if (t >= 6) continue;
+            if (!passable(world.tileAt(nc, nr))) continue;
             seen.add(key);
             queue.push([nc, nr]);
         }
@@ -66,11 +71,15 @@ function reachableSet(world) {
     return seen;
 }
 
+// Reachable AND standable: at least one of the 3x3 around the point is in the
+// reachable region AND is a walkable tile (so a stone on a solid shallow-water
+// tile next to reachable land still FAILS — you can't stand on it to read it).
 function isReachable(world, region, x, y) {
     const c = Math.floor(x / TILE), r = Math.floor(y / TILE);
     for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
-            if (region.has((c + dc) + ',' + (r + dr))) return true;
+            const key = (c + dc) + ',' + (r + dr);
+            if (region.has(key) && LAND.has(world.tileAt(c + dc, r + dr))) return true;
         }
     }
     return false;

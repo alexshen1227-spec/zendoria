@@ -892,7 +892,9 @@ export class World {
             { id: 'lore-frontier-14', x: 36 * TILE + 8, y: 90 * TILE + 14, title: 'SALT-WRECK EPITAPH', body: 'THIS SHIP SAILED SAND, NOT SEA. ITS CREW BELIEVED THE DUNES WOULD CARRY THEM HOME.' },
             // Tidereach lagoon stones — set up the new biome's identity
             { id: 'lore-frontier-15', x: 112 * TILE + 8, y: 102 * TILE + 14, title: 'TIDESTAINED MARKER', body: 'A LAGOON WHERE SUNCLEFT MEETS UNDERSEA. CORAL GROWS WHERE SAND WAS, AND THE DEAD LISTEN.' },
-            { id: 'lore-frontier-16', x: 126 * TILE + 8, y: 108 * TILE + 14, title: 'BLACK PEARL PLINTH', body: 'PEARL DIVERS LEFT NAMES HERE. SOMETHING ELSE LEFT TEETH MARKS.' },
+            // (was 126,108 — a shallow-water tile, which is SOLID; the stone
+            // stood unreadable on water. Moved to the reachable shoal at 125,107.)
+            { id: 'lore-frontier-16', x: 125 * TILE + 8, y: 107 * TILE + 14, title: 'BLACK PEARL PLINTH', body: 'PEARL DIVERS LEFT NAMES HERE. SOMETHING ELSE LEFT TEETH MARKS.' },
             { id: 'lore-frontier-17', x: 130 * TILE + 8, y: 116 * TILE + 14, title: 'DEEPVEIL EPITAPH', body: 'THE SPECTERS WERE PEOPLE ONCE. THEY DROWNED CHASING A LIGHT THAT WAS NEVER THERE.' },
             // Round 4 — Aether-origin threading across the Frontier, gating
             // the Submerged Ruins endgame with mythic context.
@@ -967,7 +969,9 @@ export class World {
             // Expanded frontier crystals
             { id: 'crystal-front-06', kind: 'rust', x: 150 * TILE + 8, y: 24 * TILE + 14 },
             { id: 'crystal-front-07', kind: 'amber', x: 156 * TILE + 8, y: 52 * TILE + 14 },
-            { id: 'crystal-front-08', kind: 'amber', x: 142 * TILE + 8, y: 68 * TILE + 14 },
+            // (was 142,68 — an isolated water skerry; moved to the reachable
+            // eastern wasteland shore at 147,67)
+            { id: 'crystal-front-08', kind: 'amber', x: 147 * TILE + 8, y: 67 * TILE + 14 },
             { id: 'crystal-front-09', kind: 'salt', x: 28 * TILE + 8, y: 86 * TILE + 14 },
             { id: 'crystal-front-10', kind: 'rust', x: 118 * TILE + 8, y: 90 * TILE + 14 },
             { id: 'crystal-front-11', kind: 'amber', x: 82 * TILE + 8, y: 104 * TILE + 14 },
@@ -1041,13 +1045,14 @@ export class World {
                 title: 'Tropic Herbalist',
                 promptLabel: 'ILA',
                 variant: 'glow-warden',
-                // Round 10 hotfix — was (69, 64), directly on the south-west
-                // route from the tropics entry (72, 63) to the Sunken Relic
-                // Chest (63, 74). Her collider blocked the natural path.
-                // Moved east into the deeper tropics so she's still findable
-                // by exploration but no longer in the chest-run corridor.
-                x: 76 * TILE,
-                y: 67 * TILE,
+                // Round 10 hotfix — was (69, 64), on the chest-run corridor.
+                // 2026-06-11: (76,67) put her on an ISOLATED bank inside the
+                // carved tropics lake — foot-unreachable (a real soft-lock for
+                // her quest). Moved to (70,66), on the reachable lily-route
+                // descent, one tile off the (69,67) corridor stone so she
+                // doesn't block the chest run but is found by anyone taking it.
+                x: 70 * TILE,
+                y: 66 * TILE,
                 effect: { type: 'heal', cooldown: 46, toast: 'HERBAL DRAUGHT RESTORED YOU' },
                 dialog: {
                     ready: [
@@ -2357,10 +2362,9 @@ export class World {
         this._paintPathLine(map, 158, 84, 161, 90, 1.2, true);
         this._paintPatch(map, 161, 91, 2.4, 1.9, 5);
 
-        // Pearl-bed shrine footing + a small crystal skerry — both stood on
-        // open water (the shrine is a diving marker; a shoal fits the bed).
+        // Pearl-bed shrine footing — stood on open water (it's a diving
+        // marker; a shoal fits the bed).
         this._paintPatch(map, 122.5, 117, 2.2, 1.8, 2, true);
-        this._paintPatch(map, 142.5, 69, 1.8, 1.5, 2, true);
         this._paintPatch(map, 56, 100, 2.6, 2.0, 5);
 
         // Canyon extension eastward (crosses shallows at the bridge)
@@ -2450,11 +2454,6 @@ export class World {
         this._paintPatch(map, 75.2, 61.5, 2.3, 1.7, 5, true);
         this._paintPatch(map, 68.4, 67.1, 2.1, 1.7, 5, true);
         this._paintPatch(map, 63.8, 71.8, 1.8, 1.5, 5, true);
-
-        // Ila the herbalist's lily bank — painted AFTER the basin water pass
-        // (like the lily route above) or the carve drowns it. She stood in
-        // the carved lake (user-reported floating NPC).
-        this._paintPatch(map, 76, 67, 2.2, 1.8, 2, true);
 
         return map;
     }
