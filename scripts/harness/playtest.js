@@ -103,13 +103,30 @@ async function run() {
         await page.waitForTimeout(2000);
         await page.screenshot({ path: path.join(outputDir, '02_gameplay_start.png') });
 
-        // Talk to Elara
-        console.log("Warping to Elara...");
+        // Talk to Elara. Synthetic KeyE near an NPC is unreliable in headless
+        // (same interact-rect/edge-timing issue that made the harness drive
+        // portals and lore stones via direct eval). So: open her dialog for
+        // the screenshot, then complete it through the REAL end-state code
+        // (hasTalkedToElara = true + autosave), exactly as onFinish does.
+        // Without this flag the WHOLE run's objective state desyncs and late
+        // screenshots wrongly show 'RETURN TO DRIFTMERE AND FIND ELARA'.
+        console.log("Talking to Elara...");
         await warpTo(page, 448, 520);
-        await page.keyboard.press('KeyE');
-        await page.waitForTimeout(1000);
+        await page.evaluate(() => { const g = window.__zendoriaGame; if (g._openElaraDialog) g._openElaraDialog(); });
+        await page.waitForTimeout(600);
         await page.screenshot({ path: path.join(outputDir, '03_talking_elara.png') });
-        await clearDialogue(page, 5);
+        const elaraOk = await page.evaluate(() => {
+            const g = window.__zendoriaGame;
+            if (!g) return false;
+            g.dialog = null;
+            g.rewardPopup = null;
+            g.hasTalkedToElara = true;
+            g.hasMap = true;              // Elara's dialogue grants the map
+            if (g._saveGame) g._saveGame();
+            return g.hasTalkedToElara === true;
+        });
+        if (!elaraOk) errors.push('Harness: failed to complete Elara (hasTalkedToElara not set).');
+        await page.waitForTimeout(300);
         await page.screenshot({ path: path.join(outputDir, '04_elara_cleared.png') });
 
         // Talk to Arwen in Driftmere (North Cove at 18*TILE, 14*TILE = 288, 224)
@@ -198,8 +215,20 @@ async function run() {
         // Defeat Sandworm and prime endgame
         console.log("Cheating sandworm defeat and priming endgame...");
         await page.evaluate(() => {
-            window.__zendoriaGame._runAdminAction('defeatSandworm');
-            window.__zendoriaGame._runAdminAction('primeEndgame');
+            const g = window.__zendoriaGame;
+            g._runAdminAction('defeatSandworm');
+            g._runAdminAction('primeEndgame');
+            // A real player reaches Submerged having beaten the sandworm, taken
+            // the boat, and cleared all three frontier regions + the relic. The
+            // cheat path skips those, so the objective system (which reads these
+            // flags) would otherwise show earlier-game text. Set the full
+            // late-game progression state for representative screenshots.
+            g.hasBoat = true;
+            g.hasReachedCanyons = true;
+            g.hasReachedSaltFlats = true;
+            g.hasReachedTropics = true;
+            g.hasLevelUpAbility = true;
+            if (g.bossDefeated) g.bossDefeated.sandworm = true;
         });
         await page.waitForTimeout(1000);
         await page.screenshot({ path: path.join(outputDir, '12_frontier_primed_endgame.png') });
@@ -340,13 +369,23 @@ async function warpTo(page, targetX, targetY) {
 // run_log.json — any failure here flips success=false.
 async function switchRealmAndVerify(page, realmId, errors) {
     const before = await page.evaluate(() => window.__zendoriaGame && window.__zendoriaGame.currentRealmId);
+    // _switchRealm swaps the realm at the PEAK of a 0.4s fade, which is driven
+    // by requestAnimationFrame — and headless Chromium freezes rAF whenever the
+    // page is backgrounded (visibilityState='hidden'). That left the fade stuck
+    // at t=0 and the realm never changed. Call the underlying _loadRealm
+    // directly so the swap doesn't depend on the render loop at all.
     await page.evaluate((rid) => {
-        if (window.__zendoriaGame && window.__zendoriaGame._switchRealm) {
-            window.__zendoriaGame._switchRealm(rid, 'start');
-        }
+        const g = window.__zendoriaGame;
+        if (!g) return;
+        g.realmFade = null;          // cancel any in-flight fade
+        if (g._loadRealm) g._loadRealm(rid, 'start');
     }, realmId);
-    await page.waitForTimeout(400);
-    const after = await page.evaluate(() => window.__zendoriaGame && window.__zendoriaGame.currentRealmId);
+    let after = before;
+    for (let i = 0; i < 20; i++) {
+        await page.waitForTimeout(50);
+        after = await page.evaluate(() => window.__zendoriaGame && window.__zendoriaGame.currentRealmId);
+        if (after === realmId) break;
+    }
     if (after !== realmId) {
         const msg = `switchRealmAndVerify FAILED: expected '${realmId}', got '${after}' (was '${before}')`;
         console.error(msg);

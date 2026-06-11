@@ -12114,9 +12114,11 @@ export class Game {
         // Looksmaxx (Agent 3, R12): quest beacon arrow. Drawn during normal
         // HUD pass — points at the current objective target whether it's
         // on-screen (floating chevron above) or off-screen (edge arrow).
-        // Skip while dialog / reward / map / dying.
+        // Skip while dialog / reward / map / dying / boss-intro banner (its
+        // destination label bled above 'THE TIDEWARDEN AWAKENS').
         if (!this.dialog && !this.rewardPopup && !this.worldMapOpen && !this.deathState
-            && !(this.cinematic && this.cinematic.active)) {
+            && !(this.cinematic && this.cinematic.active)
+            && !(this.importantToastTimer > 0 && this.importantToast)) {
             this._drawObjectiveArrow(ctx);
         }
         this._updateLoreReadout();
@@ -13477,8 +13479,18 @@ export class Game {
         }
 
         if (d.phase === 'fade-in') {
+            // Let an impatient player skip the 2.4s death-fade and reach the
+            // Reload/Quit choice immediately. Speedrunners (and anyone dying
+            // repeatedly) reported the wait as unresponsive — mashing confirm
+            // during the fade did nothing. Now it snaps to idle.
+            if (this.input.wasPressed('Space') || this.input.wasPressed('Enter') || this.input.wasPressed('Escape')) {
+                d.timer = DEATH_FADE_DURATION;
+            }
             d.timer = Math.min(DEATH_FADE_DURATION, d.timer + dt);
-            if (d.timer >= DEATH_FADE_DURATION) d.phase = 'idle';
+            if (d.timer >= DEATH_FADE_DURATION) {
+                d.phase = 'idle';
+                return; // consume this frame's press; don't also act on it in idle
+            }
             // Looksmaxx (Agent 3, R12): soul-rising particles during the
             // fade-in. White motes drift slowly upward from the player's
             // chest, growing fewer as the fade progresses (since the
