@@ -12233,7 +12233,13 @@ export class Game {
             : (inDriftmerePreFrontier ? 'enter-portal' : null);
         const showPersistentDirective = directivePhase !== null;
         const showShortHint = !showPersistentDirective && this.gameTime < 10;
+        // Also yield the bottom directive strip to the boss-intro banner, for
+        // consistency with the nameplate/arrow/lore suppression (M2). Rare in
+        // practice — the directive strip only shows in the early tutorial — but
+        // keeps the boss banner uncontested everywhere.
+        const importantBannerUp = this.importantToastTimer > 0 && this.importantToast;
         if (this.settings.showHints && !enemyNearby && !interactPromptActive && !bossActive
+            && !importantBannerUp
             && (showPersistentDirective || showShortHint)) {
             if (showPersistentDirective) {
                 // Modern UI banner: dark gradient panel + slim amber accent
