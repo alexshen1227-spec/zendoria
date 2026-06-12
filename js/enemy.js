@@ -130,10 +130,27 @@ export const ENEMY_CONFIGS = {
         wanderDuration: [0.75, 1.55],
         walkAnimSpeed: 5.5,
         chaseAnimSpeed: 7.5,
+        // Tank mechanic (Goliath-lite): the Dune Warden was styled as a heavy
+        // unit but fought like a slow touch-mob. Now it BLOCKS a fraction of
+        // hits (so you can't just trade into it — flank or wait out the block)
+        // and performs a telegraphed ground-pound (the orange danger ring) you
+        // must step out of. Identity: "out-position, don't out-DPS." Block/
+        // AOE magnitudes are below the Goliath's (it's mid-tier, not a boss).
+        isTank: true,
+        blockChance: 0.4,
+        blockReduction: 0.6,
+        aoeAttackInterval: 4.0,
+        aoeWindup: 0.42,
+        aoeRadius: 38,
+        aoeDamage: 1,
+        // Sheet has only idle/walk/hurt (5 frames); map the slam/block poses
+        // onto walk/idle frames — the danger ring + charge-dot carry the read.
         animations: {
             idle: frame(0, 0),
             walk: [frame(1, 0), frame(2, 0)],
             hurt: [frame(3, 0), frame(4, 0)],
+            attack: [frame(2, 0), frame(1, 0)],
+            block: [frame(0, 0), frame(0, 0)],
         },
     },
     rusher: {
@@ -165,6 +182,19 @@ export const ENEMY_CONFIGS = {
         wanderDuration: [0.4, 1.0],
         walkAnimSpeed: 9,
         chaseAnimSpeed: 14,
+        // Burst-charge: the Rusher's distinctiveness mechanic. Telegraphed
+        // windup -> fast committed dash along a locked line -> vulnerable
+        // recovery. chaseSpeed (62) is its prowl; chargeSpeed (165) is the
+        // lunge. Tuned so the windup is clearly readable and the recovery
+        // is a real punish window.
+        isCharger: true,
+        chargeWindup: 0.42,
+        chargeSpeed: 165,
+        chargeDashDuration: 0.3,
+        chargeRecover: 0.7,
+        chargeCooldown: 1.7,
+        chargeMinRange: 40,
+        chargeMaxRange: 132,
         // Sheet rows: 0=walkN, 1=walkE, 2=walkS, 3=walkW, 4=hurt, 5=death
         // We use the side view (row 1) for the universal walk and rely on facingLeft flipping.
         animations: {
@@ -214,6 +244,10 @@ export const ENEMY_CONFIGS = {
         shootRange: 142,
         keepDistance: 88,
         retreatSpeed: 28,
+        // Archer personality: clean linear backpedal — "spacing puzzle you
+        // must corner."
+        panicRange: 40,
+        panicSpeedMult: 1.7,
         // Sheet rows: 0=walk, 1=attack N, 2=attack E, 3=damage, 4=death(wisp)
         animations: {
             idle: frame(0, 0),
@@ -264,6 +298,10 @@ export const ENEMY_CONFIGS = {
         keepDistance: 104,
         retreatSpeed: 24,
         magicResist: 0.45,
+        // Sentinel personality: the tanky caster (magicResist) — holds its
+        // ground longest, only a mild panic shuffle. "Stand-and-tank."
+        panicRange: 30,
+        panicSpeedMult: 1.15,
         animations: {
             idle: frame(0, 0),
             walk: [frame(0, 0), frame(1, 0)],
@@ -312,6 +350,11 @@ export const ENEMY_CONFIGS = {
         shootRange: 144,
         keepDistance: 80,
         retreatSpeed: 34,
+        // Slinger personality: skittish — fast flee with a sideways jink, so
+        // it's the hardest to corner. "Evasive scrambler."
+        panicRange: 42,
+        panicSpeedMult: 1.5,
+        panicSidestep: 0.7,
         animations: {
             idle: frame(0, 0),
             walk: [frame(0, 0), frame(1, 0)],
@@ -623,6 +666,7 @@ export function createEnemy(kind, x, y, enemySheets) {
     if (config.isBoss) return new SandwormBoss(x, y, config, sheet);
     if (config.isShroudWisp) return new ShroudWispEnemy(x, y, config, sheet);
     if (config.isRanged) return new RangedEnemy(x, y, config, sheet);
+    if (config.isCharger) return new ChargerEnemy(x, y, config, sheet);
     if (config.isTank) return new TankEnemy(x, y, config, sheet);
     return new Enemy(x, y, config, sheet);
 }
@@ -1170,6 +1214,153 @@ export class Blightworm extends Enemy {
 }
 
 /**
+ * ChargerEnemy: the Rusher. Its identity is "fast," but speed alone is a
+ * stat, not a mechanic. This gives it a telegraphed burst-charge so the
+ * player must read-and-dodge: chase to mid-range, a windup (cyan streak +
+ * charge-dot), a fast committed dash along a LOCKED direction, then a
+ * vulnerable recovery. Counterplay: hit it during windup to cancel, or
+ * sidestep the dash and punish the recovery. Falls back to normal chase
+ * between charges.
+ */
+export class ChargerEnemy extends Enemy {
+    constructor(x, y, config, sheet) {
+        super(x, y, config, sheet);
+        this.chargeCooldown = 0.8 + Math.random() * 0.8;
+        this.chargeWindup = 0;
+        this.chargeDash = 0;
+        this.chargeRecover = 0;
+        this.chargeDir = { x: 1, y: 0 };
+        this.chargeHitDone = false;
+        this._chargeWindupTotal = config.chargeWindup || 0.4;
+    }
+
+    update(dt, player, world) {
+        if (this.state === 'dead') return;
+        this.chargeCooldown = Math.max(0, this.chargeCooldown - dt);
+
+        // While a charge phase is active OR the rusher is staggered, this
+        // class drives everything and returns early — so it must do the
+        // housekeeping (flash decay, knockback) that super.update would
+        // otherwise own. The normal-chase branch defers fully to super.
+        const chargeActive = this.chargeWindup > 0 || this.chargeDash > 0 || this.chargeRecover > 0;
+        if (chargeActive || this.state === 'hurt' || this.state === 'dying') {
+            this.flashTimer = Math.max(0, this.flashTimer - dt);
+            if (this._spawnFlourishTimer > 0) this._spawnFlourishTimer = Math.max(0, this._spawnFlourishTimer - dt);
+            if (this.knockback.timer > 0) {
+                this._move(this.knockback.x * dt, this.knockback.y * dt, world);
+                this.knockback.timer = Math.max(0, this.knockback.timer - dt);
+            }
+        }
+
+        if (this.state === 'dying') {
+            this.deathTimer = Math.max(0, this.deathTimer - dt);
+            if (this.deathTimer <= 0) this.state = 'dead';
+            return;
+        }
+        if (this.state === 'hurt') {
+            // Normal hurt stun still applies; charge phases are cancelled in takeHit.
+            this.stateTimer = Math.max(0, this.stateTimer - dt);
+            if (this.stateTimer <= 0) this.state = 'chase';
+            return;
+        }
+
+        // --- Charge state machine (takes full control while active) ---
+        if (this.chargeWindup > 0) {
+            this.chargeWindup -= dt;
+            // Drive the existing above-head charge-dot telegraph.
+            this.attackTimer = this.chargeWindup;
+            this.attackTotal = this._chargeWindupTotal;
+            this.move.x = 0; this.move.y = 0;
+            if (this.chargeWindup <= 0) {
+                this.chargeDash = this.config.chargeDashDuration || 0.32;
+                this.chargeHitDone = false;
+                this.attackTimer = 0;
+            }
+            return;
+        }
+        if (this.chargeDash > 0) {
+            this.chargeDash -= dt;
+            const spd = this.config.chargeSpeed || 150;
+            this._move(this.chargeDir.x * spd * dt, this.chargeDir.y * spd * dt, world);
+            this.facingLeft = this.chargeDir.x < 0;
+            if (!this.chargeHitDone && this.health > 0 && this._overlaps(player.getHitbox())) {
+                this.chargeHitDone = true;
+                const push = this.config.contactPush;
+                if (player.takeDamage(this.config.contactDamage, {
+                    x: this.chargeDir.x * push.x * 1.6,
+                    y: this.chargeDir.y * push.y * 1.6,
+                })) {
+                    this.biteCooldown = this.config.attackCooldown;
+                }
+            }
+            // brisk dash anim
+            this.animTimer += dt * this.config.chaseAnimSpeed * 1.4;
+            const wf = this.config.animations.walk;
+            this.frame = Math.floor(this.animTimer) % wf.length;
+            if (this.chargeDash <= 0) this.chargeRecover = this.config.chargeRecover || 0.65;
+            return;
+        }
+        if (this.chargeRecover > 0) {
+            // Stand still, vulnerable — the punish window.
+            this.chargeRecover -= dt;
+            this.move.x = 0; this.move.y = 0;
+            this.frame = 0;
+            if (this.chargeRecover <= 0) this.chargeCooldown = this.config.chargeCooldown || 1.6;
+            return;
+        }
+
+        // --- Normal chase between charges ---
+        super.update(dt, player, world);
+
+        const dx = player.cx - this.cx;
+        const dy = player.cy - this.cy;
+        const dist = Math.hypot(dx, dy);
+        const minR = this.config.chargeMinRange || 38;
+        const maxR = this.config.chargeMaxRange || 130;
+        if (this.state === 'chase' && this.chargeCooldown <= 0 && dist >= minR && dist <= maxR) {
+            this.chargeWindup = this._chargeWindupTotal;
+            const len = Math.max(0.001, dist);
+            this.chargeDir = { x: dx / len, y: dy / len };
+            this.facingLeft = this.chargeDir.x < 0;
+        }
+    }
+
+    // Getting hit during the windup CANCELS the charge — rewards an alert
+    // player who interrupts the lunge instead of waiting for the dash.
+    takeHit(direction, damage = 1, opts = {}) {
+        const hit = super.takeHit(direction, damage, opts);
+        if (hit && this.chargeWindup > 0) {
+            this.chargeWindup = 0;
+            this.attackTimer = 0;
+            this.chargeCooldown = Math.max(this.chargeCooldown, 0.7);
+        }
+        return hit;
+    }
+
+    draw(ctx) {
+        // Charge-direction streak during the windup so the lunge line reads
+        // even when the rusher is near the screen edge (reuses the language
+        // of the archer aim-line, in the rusher's hot-cyan).
+        if (this.chargeWindup > 0) {
+            const chargeT = 1 - Math.max(0, Math.min(1, this.chargeWindup / this._chargeWindupTotal));
+            const cx = this.cx;
+            const cy = this.cy;
+            const len = 22 + chargeT * 40;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(120, 240, 255, ${0.18 + chargeT * 0.5})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + this.chargeDir.x * len, cy + this.chargeDir.y * len);
+            ctx.stroke();
+            ctx.restore();
+        }
+        super.draw(ctx);
+    }
+}
+
+/**
  * RangedEnemy: Tactical Archer.
  * Tries to maintain a comfortable shooting distance from the player and
  * fires arrow projectiles on a cooldown when within range and line-of-sight.
@@ -1182,6 +1373,7 @@ export class RangedEnemy extends Enemy {
         this.attackTotal = config.attackTotal || 0.32;
         this.firedThisAttack = false;
         this.pendingProjectile = null;   // { dirX, dirY, originX, originY }
+        this._sidestepSign = Math.random() < 0.5 ? -1 : 1;  // panic-flee jink dir
     }
 
     consumeProjectile() {
@@ -1249,10 +1441,25 @@ export class RangedEnemy extends Enemy {
                 this.move.x = 0;
                 this.move.y = 0;
             } else if (dist < keep - 6) {
-                // retreat
-                this.move.x = -dirToPlayerX;
-                this.move.y = -dirToPlayerY;
-                this._move(this.move.x * this.config.retreatSpeed * dt, this.move.y * this.config.retreatSpeed * dt, world);
+                // Retreat — and PANIC-FLEE when the player gets right on top of
+                // it (a real chase the player must commit to, vs. the old "walk
+                // up and it stands there"). Each ranged unit flees with a
+                // distinct personality (config tunables), so the three readskins
+                // finally feel like three enemies.
+                const panic = dist < (this.config.panicRange || 0);
+                const spd = this.config.retreatSpeed * (panic ? (this.config.panicSpeedMult || 1.6) : 1);
+                let mx = -dirToPlayerX;
+                let my = -dirToPlayerY;
+                if (panic && this.config.panicSidestep) {
+                    // Slinger: jink sideways while fleeing instead of a clean line.
+                    mx += -dirToPlayerY * this.config.panicSidestep * this._sidestepSign;
+                    my += dirToPlayerX * this.config.panicSidestep * this._sidestepSign;
+                    const l = Math.hypot(mx, my) || 1;
+                    mx /= l; my /= l;
+                }
+                this.move.x = mx;
+                this.move.y = my;
+                this._move(mx * spd * dt, my * spd * dt, world);
             } else if (dist > shootRange) {
                 // close in
                 this.move.x = dirToPlayerX;
@@ -1412,6 +1619,12 @@ export class TankEnemy extends Enemy {
         const prevWindup = this.aoeWindup;
         if (this.aoeWindup > 0) this.aoeWindup = Math.max(0, this.aoeWindup - dt);
         if (this.aoeSwingTimer > 0) this.aoeSwingTimer = Math.max(0, this.aoeSwingTimer - dt);
+        // Mirror the windup into attackTimer so the generic above-head
+        // charge-dot fires too — a second readability cue on top of the
+        // attack pose / danger ring (matters for tanks like the Dune Warden
+        // whose sprite has no dedicated slam pose).
+        this.attackTimer = this.aoeWindup;
+        this.attackTotal = this.config.aoeWindup;
 
         super.update(dt, player, world);
         if (this.state === 'dead' || this.state === 'dying') return;
@@ -1452,19 +1665,57 @@ export class TankEnemy extends Enemy {
     }
 
     _currentFrame() {
-        if (this.aoeSwingTimer > 0 || this.aoeWindup > 0) {
+        if ((this.aoeSwingTimer > 0 || this.aoeWindup > 0) && this.config.animations.attack) {
             const attack = this.config.animations.attack;
-            const i = (this.aoeWindup > 0)
-                ? 0
-                : 1;
+            const i = (this.aoeWindup > 0) ? 0 : 1;
             return attack[i] ?? attack[0];
         }
-        if (this.blockTimer > 0) {
+        if (this.blockTimer > 0 && this.config.animations.block) {
             const block = this.config.animations.block;
             const i = this.blockTimer > this.blockTotal * 0.5 ? 0 : 1;
             return block[i] ?? block[0];
         }
         return super._currentFrame();
+    }
+
+    draw(ctx) {
+        super.draw(ctx);
+        // Ground-pound DANGER RING during the windup — a filling orange disc
+        // at the AOE radius that tells the player exactly where (and when) to
+        // not be standing. Sprite-independent, so it reads on tanks without a
+        // dedicated slam pose. Fades out as the swing connects.
+        const windingUp = this.aoeWindup > 0;
+        const swinging = this.aoeSwingTimer > 0;
+        if (!windingUp && !swinging) return;
+        const r = this.config.aoeRadius || 48;
+        const cx = this.cx;
+        const cy = this.cy + 4;
+        ctx.save();
+        if (windingUp) {
+            const fill = 1 - Math.max(0, Math.min(1, this.aoeWindup / (this.config.aoeWindup || 0.35)));
+            // Outer warning ring (full radius, pulsing).
+            ctx.strokeStyle = `rgba(255, 150, 70, ${0.30 + fill * 0.45})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, r, r * 0.5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            // Filling inner disc — grows to full radius as the slam lands.
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = `rgba(255, 120, 50, ${0.06 + fill * 0.16})`;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, r * fill, r * 0.5 * fill, 0, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            // Brief impact flash on the swing.
+            const t = Math.max(0, Math.min(1, this.aoeSwingTimer / (this.aoeSwingTotal || 0.25)));
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(255, 200, 120, ${t * 0.7})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, r, r * 0.5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        ctx.restore();
     }
 }
 

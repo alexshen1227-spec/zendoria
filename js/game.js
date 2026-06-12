@@ -1,10 +1,10 @@
 import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r11-followup';
 import { Input } from './input.js?v=20260525-r11-followup';
-import { Player } from './player.js?v=20260525-r11-followup';
+import { Player } from './player.js?v=20260611-m3-dist';
 import { Camera } from './camera.js?v=20260525-r11-followup';
 import { World } from './world.js?v=20260611-m1-terrain';
 import { CinematicRunner } from './cinematic.js?v=20260525-r11-followup';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260611-m3-ranged';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260611-m3-dist';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260529-npc';
 import { Boat } from './boat.js?v=20260525-r11-followup';
 import { Tombstone } from './tombstone.js?v=20260525-r11-followup';
@@ -32,7 +32,7 @@ import {
     xpToNextLevel,
     PLAYER_WEAPONS,
     PLAYER_WEAPON_UPGRADES,
-} from './player.js?v=20260525-r11-followup';
+} from './player.js?v=20260611-m3-dist';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';

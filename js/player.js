@@ -3,9 +3,13 @@ import { DIR, PLAYER_FRAME_H, PLAYER_FRAME_W, PLAYER_SPEED } from './constants.j
 export const MAX_PLAYER_LEVEL = 25;
 
 export function xpToNextLevel(level) {
-    // Amberwake curve: L1->2=46, L5->6=350, L10->11=1000, L24->25=4416.
-    // Reaching 25 grants 24 skill points — exactly enough to max every node.
-    return level * 40 + level * level * 6;
+    // Amberwake curve: L1->2=45.5, L5->6=337, L10->11=950, L24->25=4128.
+    // Quadratic weight trimmed 6 -> 5.5 (2026-06-11) to shave the sustained
+    // mid/late grind the combat audit flagged — ~8% fewer kills per level
+    // overall, biggest relief where the curve is steepest. Skill-point pacing
+    // is unaffected: 24 points are still earned by reaching L25 regardless of
+    // the XP magnitudes.
+    return level * 40 + level * level * 5.5;
 }
 
 // Central skill catalog. Append entries here to add new nodes — the UI auto-lays
@@ -244,11 +248,17 @@ export const PLAYER_WEAPONS = {
         critChance: 0,
         damageType: 'physical',
         drawSlash: true,
+        // Reach widened ~4px per direction (2026-06-11). The live playtest
+        // found the baseline blade connected only at 0-15px and whiffed at
+        // 26-52px, so it read as point-blank — you felt like you were always
+        // lunging into chargers/kiters. Still well short of the Amberwake
+        // Spear (the dedicated reach weapon); this just makes the fast blade
+        // connect where enemies actually stand.
         rects: {
-            [DIR.LEFT]: { x: -14, y: 12, w: 24, h: 18 },
-            [DIR.UP]: { x: 8, y: -12, w: 16, h: 24 },
-            [DIR.DOWN]: { x: 8, y: 18, w: 16, h: 22 },
-            [DIR.RIGHT]: { x: 18, y: 12, w: 24, h: 18 },
+            [DIR.LEFT]: { x: -18, y: 12, w: 28, h: 18 },
+            [DIR.UP]: { x: 7, y: -16, w: 18, h: 28 },
+            [DIR.DOWN]: { x: 7, y: 18, w: 18, h: 26 },
+            [DIR.RIGHT]: { x: 16, y: 12, w: 30, h: 18 },
         },
     },
     amberwakeSpear: {
