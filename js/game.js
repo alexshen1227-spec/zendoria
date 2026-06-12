@@ -945,6 +945,7 @@ export class Game {
         this.objectivePulseTimer = 0;
         this.toast = '';
         this.toastTimer = 0;
+        this._factionToastCooldown = 12; // grace before the first clash callout
         // Important toast: a separate, larger, center-screen banner used
         // for gating messages the player MUST notice (e.g. boatman blocked
         // by sandworm fight). Reserved for must-read prompts so the regular
@@ -2969,7 +2970,19 @@ export class Game {
                         this.player.cx + Math.cos(ang) * rad,
                         this.player.cy + Math.sin(ang) * rad, 1);
                 }
+                // Attribute the drop to its skirmish so the faction war is
+                // FELT, not just silently looted. One throttled toast per
+                // clash (the drop carries which faction took which territory).
+                if (lootDrops.length && this._factionToastCooldown <= 0 && !this.settings.quietUi) {
+                    const ev = lootDrops[lootDrops.length - 1];
+                    const fac = String(ev.to || 'A FACTION').toUpperCase();
+                    const terr = String(ev.territory || 'TERRITORY').toUpperCase().replace(/-/g, ' ');
+                    this.toast = `${fac} SEIZED ${terr} NEARBY`;
+                    this.toastTimer = 2.6;
+                    this._factionToastCooldown = 26;
+                }
             }
+            if (this._factionToastCooldown > 0) this._factionToastCooldown -= dt;
         }
         const currentShroud = this._isShroudHour();
         if (currentShroud !== this.wasShroudHour) {
@@ -11847,6 +11860,35 @@ export class Game {
         font.draw(ctx, label, screenX + 5, screenY + 2, { color: locked ? '#ffb6a8' : '#8effec' });
     }
 
+    // Tiny pixel weather glyph (cloud + drops, plus a bolt for storms) drawn
+    // at HUD scale beside the region name. Pure canvas so no new asset.
+    _drawWeatherGlyph(ctx, x, y, state) {
+        const pulse = Math.sin(this.gameTime * 3) * 0.5 + 0.5;
+        ctx.save();
+        // Cloud: two stacked grey lozenges.
+        ctx.fillStyle = 'rgba(150, 170, 196, 0.9)';
+        ctx.fillRect(x + 1, y + 1, 7, 2);
+        ctx.fillRect(x, y + 2, 9, 2);
+        // Falling drops, animated by gameTime so they shimmer.
+        const dropPhase = Math.floor(this.gameTime * 6) % 3;
+        ctx.fillStyle = state === 'storm'
+            ? `rgba(150, 210, 255, ${0.7 + pulse * 0.3})`
+            : `rgba(120, 190, 255, ${0.55 + pulse * 0.25})`;
+        for (let i = 0; i < 3; i++) {
+            const dx = x + 1 + i * 3;
+            const dy = y + 5 + ((i + dropPhase) % 3);
+            ctx.fillRect(dx, dy, 1, 2);
+        }
+        // Storm: a small lightning bolt overlay.
+        if (state === 'storm') {
+            ctx.fillStyle = `rgba(255, 236, 150, ${0.6 + pulse * 0.4})`;
+            ctx.fillRect(x + 4, y + 4, 1, 2);
+            ctx.fillRect(x + 3, y + 6, 1, 1);
+            ctx.fillRect(x + 4, y + 6, 1, 2);
+        }
+        ctx.restore();
+    }
+
     _isInStillRoom() {
         if (this.currentRealmId !== 'submerged' || !this.player) return false;
         const col = Math.floor(this.player.cx / 16);
@@ -11871,6 +11913,16 @@ export class Game {
         ctx.fillStyle = gradLeft;
         ctx.fillRect(6, 6, 104, panelH);
         font.draw(ctx, regionLabel, 12, 10, { color: biomeInfo.accent || '#98ffe0' });
+        // Weather glyph next to the region name — only when it's actually
+        // raining/storming, so the living-world weather sim is PERCEIVED
+        // (clear weather draws nothing, keeping the HUD clean). Suppressed
+        // under quiet-UI.
+        if (this.ecosystem && !this.settings.quietUi) {
+            const wState = this.ecosystem.weather.state;
+            if (wState === 'rain' || wState === 'storm') {
+                this._drawWeatherGlyph(ctx, 12 + font.measure(regionLabel, 1) + 5, 8, wState);
+            }
+        }
         font.draw(ctx, weapon.name || 'SHARDFANG', 12, 20, { color: '#d6e9ff' });
         
         const weaponIcon = (this.assets.weaponIcons && this.assets.weaponIcons[weapon.id]) || this.assets.swordIcon;

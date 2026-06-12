@@ -18,7 +18,10 @@ const cases = [
     { kind: 'aetherSentinel', dmg: 4, type: 'magic' },    // magicResist 0.45 -> round(2.2)=2
     { kind: 'aetherSentinel', dmg: 4, type: 'physical' }, // no physResist -> 4
     { kind: 'sundustSlinger', dmg: 3, type: 'magic' },
-    { kind: 'duneWarden', dmg: 2, type: 'physical' },
+    // (duneWarden moved to TankEnemy in M3 — its takeHit now rolls a random
+    // block, so it's no longer a deterministic case. sunscarab covers a plain
+    // contact mob instead.)
+    { kind: 'sunscarab', dmg: 2, type: 'physical' },
     { kind: 'rusher', dmg: 5, type: 'physical' },
 ];
 for (const c of cases) {
