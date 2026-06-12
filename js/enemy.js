@@ -205,6 +205,10 @@ export const ENEMY_CONFIGS = {
         chaseAnimSpeed: 8,
         // Ranged tunables
         isRanged: true,
+        // Longer draw (was default 0.32) so the aim-line + late release give a
+        // clearly dodgeable window. Timing only — projectile damage/cadence
+        // unchanged (attackCooldown gates fire rate, not attackTotal).
+        attackTotal: 0.5,
         arrowSpeed: 130,
         arrowDamage: 1,
         shootRange: 142,
@@ -249,7 +253,7 @@ export const ENEMY_CONFIGS = {
         walkAnimSpeed: 5,
         chaseAnimSpeed: 7,
         isRanged: true,
-        attackTotal: 0.42,
+        attackTotal: 0.52,
         projectileKind: 'aetherBolt',
         projectileSpeed: 112,
         projectileDamage: 1,
@@ -298,7 +302,7 @@ export const ENEMY_CONFIGS = {
         walkAnimSpeed: 7,
         chaseAnimSpeed: 9,
         isRanged: true,
-        attackTotal: 0.3,
+        attackTotal: 0.44,
         projectileKind: 'sundustStone',
         projectileSpeed: 148,
         projectileDamage: 1,
@@ -1023,8 +1027,32 @@ export class Enemy {
             const isRanged = this.config.projectileKind || this.config.arrowSpeed
                 || this.config.projectileSpeed;
             const baseRgb = isRanged ? '170, 240, 255' : '255, 180, 100';
-            const r = 2 + chargeT * 3;
-            const alpha = 0.55 + chargeT * 0.4;
+            // Ranged units get a fading AIM-LINE along the locked shot direction
+            // — the single biggest readability win for off-frame kiters. Brightens
+            // as release nears so the player can sidestep the line in time.
+            if (isRanged && (this._aimDirX || this._aimDirY)) {
+                const cx = this.cx;
+                const cy = this.cy + (this.config.projectileOffsetY ?? -4);
+                const len = 60 + chargeT * 60;
+                const lineAlpha = 0.10 + chargeT * 0.42;
+                ctx.strokeStyle = `rgba(${baseRgb}, ${lineAlpha})`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + this._aimDirX * len, cy + this._aimDirY * len);
+                ctx.stroke();
+                // A small arrowhead tick at the line's end near release.
+                if (chargeT > 0.55) {
+                    ctx.fillStyle = `rgba(255, 255, 255, ${(chargeT - 0.55) * 1.4})`;
+                    ctx.beginPath();
+                    ctx.arc(cx + this._aimDirX * len, cy + this._aimDirY * len, 1.6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            // Charge dot: ~1.5x bigger + brighter for ranged so the tell reads
+            // even when the shooter sits near the screen edge.
+            const r = isRanged ? (3 + chargeT * 4) : (2 + chargeT * 3);
+            const alpha = (isRanged ? 0.65 : 0.55) + chargeT * 0.4;
             ctx.fillStyle = `rgba(${baseRgb}, ${alpha})`;
             ctx.beginPath();
             ctx.arc(dotX, dotY, r, 0, Math.PI * 2);
@@ -1277,16 +1305,27 @@ export class RangedEnemy extends Enemy {
             this.attackTimer = this.attackTotal;
             this.firedThisAttack = false;
             this.shootCooldown = this.config.attackCooldown;
+            // Lock the aim direction at draw-start so the aim-line tell points
+            // where the arrow will actually go (and doesn't swing with the
+            // player during the windup — that would make it un-dodgeable).
+            this._aimDirX = dirToPlayerX;
+            this._aimDirY = dirToPlayerY;
         }
 
-        // Spawn the arrow at the midpoint of the attack windup (release on string)
-        if (this.attackTimer > 0 && !this.firedThisAttack && this.attackTimer <= this.attackTotal * 0.55) {
+        // Release the arrow LATE in the windup (75% elapsed, was 45%) so the
+        // draw-pose + aim-line give the player a readable ~0.35s dodge window.
+        // The playtest caught the old release the very next frame after the
+        // pose appeared — literally un-reactable.
+        if (this.attackTimer > 0 && !this.firedThisAttack && this.attackTimer <= this.attackTotal * 0.25) {
             this.firedThisAttack = true;
             this.pendingProjectile = {
                 originX: this.cx,
                 originY: this.cy + (this.config.projectileOffsetY ?? -4),
-                dirX: dirToPlayerX,
-                dirY: dirToPlayerY,
+                // Fire toward the LOCKED aim direction (committed at draw-start),
+                // not the player's live position — so sidestepping the aim-line
+                // actually dodges the shot. This is what makes ranged readable.
+                dirX: this._aimDirX ?? dirToPlayerX,
+                dirY: this._aimDirY ?? dirToPlayerY,
                 speed: this.config.projectileSpeed || this.config.arrowSpeed || 120,
                 damage: this.config.projectileDamage || this.config.arrowDamage || 1,
                 kind: this.config.projectileKind || 'arrow',

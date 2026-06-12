@@ -1,6 +1,6 @@
-import { loadGameAssets } from './assets.js?v=20260611-m1-blip';
-import { Game } from './game.js?v=20260611-m2-final';
-import { ENEMY_CONFIGS } from './enemy.js?v=20260525-r11-followup';
+import { loadGameAssets } from './assets.js?v=20260611-m3-ranged';
+import { Game } from './game.js?v=20260611-m3-ranged';
+import { ENEMY_CONFIGS } from './enemy.js?v=20260611-m3-ranged';
 import { PLAYER_WEAPONS } from './player.js?v=20260525-r11-followup';
 import { loadGameData, applyEnemyOverrides, applyWeaponOverrides } from './gameData.js?v=20260528-overhaul';
 
