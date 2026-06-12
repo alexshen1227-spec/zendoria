@@ -1054,6 +1054,14 @@ export async function loadGameAssets() {
         deathSoundSrc: 'assets/audio/music/Death screen sound.mp3',
         desertMusicSrc: 'assets/audio/music/Desert sound track.mp3',
         swordSlashSoundSrc: 'assets/audio/music/Sword_Slashing.mp3',
+        // Synthesized combat SFX (low-mid biased to stay clear of the 3-6kHz
+        // ear-pain band this project has a history with). Combat previously
+        // had a swing slash but NO impact sound — these give every hit/kill/
+        // pickup a felt percussive cue. Played via SfxManager (pooled).
+        hitFleshSrc: 'assets/audio/sfx/hit_flesh.wav',
+        hitCritSrc: 'assets/audio/sfx/hit_crit.wav',
+        enemyPurgeSrc: 'assets/audio/sfx/enemy_purge.wav',
+        pickupSrc: 'assets/audio/sfx/pickup.wav',
         uiPreload: {
             settingsBanner,
             titlePointer,

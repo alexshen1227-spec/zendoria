@@ -343,6 +343,11 @@ export class Game {
         this.sfx.register('slash', this.assets.swordSlashSoundSrc, { size: 4, volume: 0.75 });
         this.sfx.register('text', this.assets.textSoundSrc, { size: 2, volume: 0.22 });
         this.sfx.register('death', this.assets.deathSoundSrc, { size: 1, volume: 0.8 });
+        // Combat impact layer (pooled so rapid hits overlap cleanly).
+        this.sfx.register('hitFlesh', this.assets.hitFleshSrc, { size: 5, volume: 0.5 });
+        this.sfx.register('hitCrit', this.assets.hitCritSrc, { size: 4, volume: 0.6 });
+        this.sfx.register('enemyPurge', this.assets.enemyPurgeSrc, { size: 4, volume: 0.55 });
+        this.sfx.register('pickup', this.assets.pickupSrc, { size: 4, volume: 0.4 });
         this.sfx.setEnabled(this.settings.soundEnabled);
         this.sfx.preloadAll();
         this.titleMusicStarted = false;
@@ -6859,6 +6864,13 @@ export class Game {
                     ? `${enemy.toastLabel} PURGED`
                     : `${enemy.toastLabel} STAGGERED`;
                 this.toastTimer = 1.2;
+                // Impact audio: a meaty hit cue (crit gets the brighter ring),
+                // and a distinct crunch on the kill. Fills the long-standing
+                // gap where landing a blow made particles but no sound.
+                if (this.sfx) {
+                    if (slain) this.sfx.play('enemyPurge');
+                    this.sfx.play(isCrit ? 'hitCrit' : 'hitFlesh');
+                }
 
                 // Juicy hit feedback: spark particles on hit, bigger burst on kill,
                 // plus a brief hit-stop to make each strike feel weighty.
@@ -7202,6 +7214,7 @@ export class Game {
                 }
                 // Pooled spell/dust preset (js/particleFx.js) — upward heal sparkle.
                 try { this._spawnParticles(drop.cx, drop.cy, healSparkle()); } catch (_) {}
+                if (this.sfx) this.sfx.play('pickup');
             }
         }
     }
