@@ -1,5 +1,5 @@
 // Deterministic unit test for js/items.js. Run: node scripts/sim/items-test.mjs
-import { Inventory, useItem, getItemDef, ITEM_DEFS } from '../../js/items.js';
+import { Inventory, useItem, getItemDef, ITEM_DEFS, drawItemIcon } from '../../js/items.js';
 import { WorldState } from '../../js/worldState.js';
 
 let passed = 0, failed = 0;
@@ -9,6 +9,22 @@ function check(name, cond) { if (cond) passed++; else { failed++; console.error(
 check('foamBread defined', !!getItemDef('foamBread'));
 check('unknown undefined', getItemDef('nope') === null);
 check('all defs have id/name/type/rarity', Object.values(ITEM_DEFS).every((d) => d.id && d.name && d.type && d.rarity));
+
+// code-native icon atlas: every registered item renders a colored, transparent
+// silhouette inside the requested bounds without needing browser canvas APIs.
+for (const def of Object.values(ITEM_DEFS)) {
+    const fills = [];
+    const ctx = {
+        fillStyle: '',
+        save() {},
+        restore() {},
+        fillRect(x, y, w, h) { fills.push({ x, y, w, h, color: this.fillStyle }); },
+    };
+    drawItemIcon(ctx, def, 4, 7, 12);
+    check(`${def.id} has detailed icon`, fills.length >= 8 && new Set(fills.map((f) => f.color)).size >= 3);
+    check(`${def.id} icon stays in bounds`, fills.every((f) => f.x >= 4 && f.y >= 7 && f.x + f.w <= 16 && f.y + f.h <= 19));
+    check(`${def.id} icon keeps transparent corners`, !fills.some((f) => f.x === 4 && f.y === 7));
+}
 
 // stacking
 const inv = new Inventory(4);

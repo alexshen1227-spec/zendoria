@@ -1,5 +1,8 @@
-export const NATIVE_WIDTH = 256;
-export const NATIVE_HEIGHT = 224;
+// A true 16:9 gameplay stage. 384x216 preserves the existing 16 px world
+// grid and vertical composition while revealing 50% more authored geography
+// to the left and right of the player.
+export const NATIVE_WIDTH = 384;
+export const NATIVE_HEIGHT = 216;
 export const SCALE = 3;
 
 export const TILE = 16;

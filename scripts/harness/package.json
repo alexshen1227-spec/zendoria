@@ -1,10 +1,11 @@
 {
   "name": "harness",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Zendoria public-journey and visual-regression browser harnesses",
+  "main": "playtest.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node playtest.js",
+    "test:visual": "node visual-regression.js"
   },
   "keywords": [],
   "author": "",

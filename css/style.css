@@ -20,19 +20,10 @@ body {
 }
 
 body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-linear-gradient(
-        to bottom,
-        rgba(255, 255, 255, 0.015) 0px,
-        rgba(255, 255, 255, 0.015) 1px,
-        transparent 1px,
-        transparent 3px
-    );
-    mix-blend-mode: overlay;
-    z-index: 1000;
+    /* The former whole-page CRT scanline layer softened every native pixel
+       and competed with terrain texture. Presentation overlays now live only
+       inside the title/pause surfaces that intentionally use them. */
+    content: none;
 }
 
 #game-container {
@@ -333,9 +324,9 @@ body::before {
 
 .pause-overlay {
     background:
-        radial-gradient(circle at 50% 42%, rgba(109, 221, 255, 0.13), transparent 34%),
-        radial-gradient(circle at 20% 82%, rgba(255, 206, 118, 0.10), transparent 28%),
-        rgba(4, 7, 16, 0.76);
+        radial-gradient(circle at 50% 42%, rgba(109, 221, 255, 0.09), transparent 30%),
+        radial-gradient(circle at 20% 82%, rgba(255, 206, 118, 0.07), transparent 25%),
+        rgba(4, 7, 16, 0.64);
     z-index: 6;
 }
 
@@ -527,7 +518,10 @@ body::before {
 }
 
 .title-pointer {
-    display: inline-block;
+    /* The selected-state title PNGs already contain the authored white hand
+       cursor. This element remains as harmless structure for the hit rows,
+       but drawing it produced a second amber cursor beside the real one. */
+    display: none;
     width: 1.6em;
     height: 1.6em;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'><g fill='%23281604'><rect x='0' y='0' width='1' height='9'/><rect x='1' y='1' width='1' height='1'/><rect x='1' y='7' width='1' height='1'/><rect x='2' y='2' width='1' height='1'/><rect x='2' y='6' width='1' height='1'/><rect x='3' y='3' width='1' height='1'/><rect x='3' y='5' width='1' height='1'/><rect x='4' y='4' width='1' height='1'/></g><g fill='%23c9861f'><rect x='1' y='2' width='1' height='5'/><rect x='2' y='3' width='1' height='3'/><rect x='3' y='4' width='1' height='1'/></g><g fill='%23ffd66b'><rect x='1' y='2' width='1' height='1'/><rect x='1' y='3' width='1' height='1'/><rect x='2' y='3' width='1' height='1'/></g><g fill='%23fff4b0'><rect x='1' y='2' width='1' height='1'/></g></svg>");
@@ -679,8 +673,10 @@ body::before {
 
 .pause-panel {
     position: relative;
-    width: min(640px, calc(100vw - 32px));
-    max-height: calc(100vh - 28px);
+    width: min(480px, calc(100vw - 32px));
+    max-height: calc(100vh - 36px);
+    gap: 8px;
+    padding: 12px;
     overflow: hidden;
     border-color: rgba(156, 232, 255, 0.30);
     background:
@@ -704,11 +700,11 @@ body::before {
 
 .pause-panel::before {
     background-image:
-        linear-gradient(180deg, rgba(3, 6, 14, 0.46), rgba(3, 6, 14, 0.72)),
+        linear-gradient(180deg, rgba(3, 6, 14, 0.62), rgba(3, 6, 14, 0.82)),
         url("../assets/ui/looksmaxx/pause-atmosphere-round2.png?v=20260528-r2-pause");
     background-size: cover;
     background-position: center;
-    opacity: 0.48;
+    opacity: 0.24;
     mix-blend-mode: screen;
     animation: pause-atmosphere-drift 13s ease-in-out infinite;
 }
@@ -763,6 +759,83 @@ body::before {
     display: none;
 }
 
+/* Runtime menus use the same hard-edged Tideworn vocabulary as the canvas
+   UI. The former 520 px illustrated SETTINGS banner belonged to a different
+   rendering style and consumed almost a third of a 720p playfield. */
+.pause-brand {
+    min-height: 52px;
+    display: grid;
+    grid-template-columns: 42px auto 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 9px;
+    border: 1px solid rgba(127, 232, 242, 0.42);
+    background:
+        linear-gradient(90deg, rgba(11, 35, 43, 0.96), rgba(5, 15, 24, 0.88) 72%, rgba(244, 198, 106, 0.08)),
+        #07121b;
+    box-shadow:
+        inset 0 0 0 1px rgba(216, 255, 245, 0.06),
+        3px 3px 0 rgba(3, 9, 15, 0.72);
+    font-family: 'Courier New', monospace;
+    text-transform: uppercase;
+}
+
+.pause-brand-compass {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    border: 2px solid #66d7c4;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 3px #0d2633, 0 0 0 1px #07121b;
+    background: conic-gradient(from 22.5deg, #173743, #07121b, #2e4851, #07121b, #173743);
+    image-rendering: pixelated;
+}
+
+.pause-brand-compass::before,
+.pause-brand-compass::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) rotate(-18deg);
+    background: #f4c66a;
+    box-shadow: 1px 1px 0 #8c4f3d;
+}
+
+.pause-brand-compass::before {
+    width: 3px;
+    height: 25px;
+}
+
+.pause-brand-compass::after {
+    width: 21px;
+    height: 3px;
+}
+
+.pause-brand-copy {
+    display: flex;
+    min-width: 170px;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.pause-brand-copy strong {
+    color: #d8fff5;
+    font-size: 0.96rem;
+    letter-spacing: 0.08em;
+}
+
+.pause-brand-copy small {
+    color: #78a96b;
+    font-size: 0.62rem;
+    letter-spacing: 0.10em;
+}
+
+.pause-brand-rule {
+    height: 1px;
+    background: linear-gradient(90deg, #3e7c72, rgba(244, 198, 106, 0.58), transparent);
+}
+
 .title-modal-title,
 .title-modal-body,
 .title-modal-foot {
@@ -798,11 +871,11 @@ body::before {
 .settings-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 5px;
 }
 
 .pause-settings {
-    max-height: min(50vh, 430px);
+    max-height: min(58vh, 430px);
     overflow-y: auto;
     padding-right: 4px;
     scrollbar-color: rgba(255, 231, 138, 0.55) rgba(8, 15, 28, 0.65);
@@ -827,7 +900,7 @@ body::before {
 
 .settings-row {
     position: relative;
-    padding: 0.8rem 1rem 0.8rem 2rem;
+    padding: 0.58rem 0.8rem 0.58rem 1.8rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -835,7 +908,7 @@ body::before {
     border: 1px solid rgba(143, 255, 225, 0.16);
     background: rgba(10, 17, 30, 0.86);
     color: #d6e9ff;
-    font-size: 0.92rem;
+    font-size: 0.80rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.025);
@@ -845,7 +918,7 @@ body::before {
 .settings-row::before {
     content: ">";
     position: absolute;
-    left: 0.8rem;
+    left: 0.65rem;
     color: transparent;
     font-weight: 700;
     transition: color 0.1s steps(2), transform 0.1s steps(2);
@@ -886,13 +959,13 @@ body::before {
 }
 
 .pause-help {
-    padding: 0.55rem 0.7rem;
+    padding: 0.42rem 0.6rem;
     border: 1px solid rgba(143, 255, 225, 0.14);
     background:
         linear-gradient(90deg, rgba(255, 220, 130, 0.12), rgba(5, 10, 20, 0.74), rgba(143, 255, 225, 0.10)),
         rgba(5, 10, 20, 0.70);
     color: #ffe7a0;
-    font-size: 0.7rem;
+    font-size: 0.62rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     text-align: center;
@@ -972,12 +1045,10 @@ body::before {
 }
 
 @media (max-width: 980px) {
-    /* Narrow viewports still go true-fullscreen -- body has no padding so
-       the canvas extends edge-to-edge. Title screen and overlays drop
-       their narrow-viewport extra padding for the same reason. */
-    .title-shell {
-        width: 100vw;
-    }
+    /* The base title-shell min() sizing must remain in force here. Forcing
+       only its width to 100vw distorted the shell on short landscape
+       screens: object-fit cropped the painted menu while the percentage
+       hit rows stayed uncropped, so clicking NEW GAME could activate LOAD. */
 
     .dialog-overlay {
         padding: 8px;
@@ -991,9 +1062,25 @@ body::before {
 
     .title-footer {
         left: 10px;
-        right: 10px;
+        right: auto;
         bottom: 10px;
-        max-width: none;
+        /* Keep the help card out of the painted menu column on short,
+           landscape viewports.  The former full-width card covered the
+           selectable labels at exactly the sizes where they were already
+           smallest. */
+        max-width: min(360px, 32vw);
+    }
+
+    .title-pointer-row {
+        /* Flex items otherwise retain the pointer's desktop intrinsic height
+           and overflow the short percentage-based menu overlay. */
+        min-height: 0;
+    }
+
+    .title-pointer {
+        /* Scale with the title artwork's width on compact layouts so each
+           pointer remains centered inside its painted menu row. */
+        font-size: clamp(6px, 1.4vw, 14px);
     }
 
     .title-help,
@@ -1011,6 +1098,22 @@ body::before {
     .pause-panel {
         width: min(100%, 620px);
         padding: 14px;
+    }
+}
+
+/* When width, rather than height, limits the title artwork there is ample
+   letterbox space below it. Put the help card there instead of covering the
+   menu baked into the lower part of the image. */
+@media (max-width: 980px) and (max-aspect-ratio: 3 / 2) {
+    .title-shell {
+        overflow: visible;
+    }
+
+    .title-footer {
+        top: calc(100% + 10px);
+        right: 10px;
+        bottom: auto;
+        max-width: none;
     }
 }
 

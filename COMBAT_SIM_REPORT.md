@@ -12,29 +12,29 @@ Imports the **live** `ENEMY_CONFIGS`, `PLAYER_WEAPONS`, and XP curve and replays
 
 | Severity | Type | Detail |
 |----------|------|--------|
-| MEDIUM | xp-spike | L1->2: kills-to-level jumps 13.3 -> 30.1 (2.3x) in driftmere |
-| LOW | grind-wall | L3->4: 50.4 kills (~3.5 min) — heavy grind |
-| LOW | grind-wall | L4->5: 74.2 kills (~5.2 min) — heavy grind |
-| LOW | grind-wall | L5->6: 101.4 kills (~7 min) — heavy grind |
-| LOW | grind-wall | L6->7: 49.6 kills (~3.6 min) — heavy grind |
-| LOW | grind-wall | L7->8: 62.4 kills (~4.6 min) — heavy grind |
-| LOW | grind-wall | L8->9: 76.5 kills (~5.6 min) — heavy grind |
-| LOW | grind-wall | L9->10: 92 kills (~6.5 min) — heavy grind |
-| LOW | grind-wall | L10->11: 108.7 kills (~7.7 min) — heavy grind |
-| LOW | grind-wall | L11->12: 126.7 kills (~9.5 min) — heavy grind |
-| LOW | grind-wall | L12->13: 146.1 kills (~10.7 min) — heavy grind |
-| LOW | grind-wall | L13->14: 166.7 kills (~11.5 min) — heavy grind |
-| LOW | grind-wall | L14->15: 172.5 kills (~11.9 min) — heavy grind |
-| LOW | grind-wall | L15->16: 193.8 kills (~14.4 min) — heavy grind |
-| LOW | grind-wall | L16->17: 216.2 kills (~15.6 min) — heavy grind |
-| LOW | grind-wall | L17->18: 239.9 kills (~18.3 min) — heavy grind |
-| LOW | grind-wall | L18->19: 264.7 kills (~18.7 min) — heavy grind |
-| LOW | grind-wall | L19->20: 290.8 kills (~22.5 min) — heavy grind |
-| LOW | grind-wall | L20->21: 318 kills (~21.9 min) — heavy grind |
-| LOW | grind-wall | L21->22: 346.4 kills (~25.6 min) — heavy grind |
-| LOW | grind-wall | L22->23: 376 kills (~28.5 min) — heavy grind |
-| LOW | grind-wall | L23->24: 406.9 kills (~27.3 min) — heavy grind |
-| LOW | grind-wall | L24->25: 438.9 kills (~30.7 min) — heavy grind |
+| MEDIUM | xp-spike | L1->2: kills-to-level jumps 13.2 -> 29.6 (2.2x) in driftmere |
+| LOW | grind-wall | L3->4: 49.1 kills (~3.4 min) — heavy grind |
+| LOW | grind-wall | L4->5: 71.9 kills (~5 min) — heavy grind |
+| LOW | grind-wall | L5->6: 97.8 kills (~6.7 min) — heavy grind |
+| LOW | grind-wall | L6->7: 47.6 kills (~3.5 min) — heavy grind |
+| LOW | grind-wall | L7->8: 59.7 kills (~4.4 min) — heavy grind |
+| LOW | grind-wall | L8->9: 73 kills (~5.3 min) — heavy grind |
+| LOW | grind-wall | L9->10: 87.6 kills (~6.3 min) — heavy grind |
+| LOW | grind-wall | L10->11: 103.3 kills (~7.4 min) — heavy grind |
+| LOW | grind-wall | L11->12: 120.2 kills (~9 min) — heavy grind |
+| LOW | grind-wall | L12->13: 138.3 kills (~10.1 min) — heavy grind |
+| LOW | grind-wall | L13->14: 157.6 kills (~10.9 min) — heavy grind |
+| LOW | grind-wall | L14->15: 162.8 kills (~11.3 min) — heavy grind |
+| LOW | grind-wall | L15->16: 182.6 kills (~13.5 min) — heavy grind |
+| LOW | grind-wall | L16->17: 203.5 kills (~14.6 min) — heavy grind |
+| LOW | grind-wall | L17->18: 225.5 kills (~17.2 min) — heavy grind |
+| LOW | grind-wall | L18->19: 248.6 kills (~17.5 min) — heavy grind |
+| LOW | grind-wall | L19->20: 272.8 kills (~21.1 min) — heavy grind |
+| LOW | grind-wall | L20->21: 298.1 kills (~20.5 min) — heavy grind |
+| LOW | grind-wall | L21->22: 324.5 kills (~24 min) — heavy grind |
+| LOW | grind-wall | L22->23: 352 kills (~26.7 min) — heavy grind |
+| LOW | grind-wall | L23->24: 380.6 kills (~25.6 min) — heavy grind |
+| LOW | grind-wall | L24->25: 410.2 kills (~28.7 min) — heavy grind |
 
 ## Auto-Tuner Proposals
 
@@ -96,105 +96,105 @@ These combos win <50% but each boss is fully beatable with another weapon — so
 |----|--------|-------|------|---------|---------|---------|
 | 5 | aetherStaff | aetherSentinel | 100% | 1.05s | 0/6 | 5 |
 | 5 | aetherStaff | coralCrawler | 100% | 0.22s | 0/6 | 3 |
-| 5 | aetherStaff | duneWarden | 100% | 0.63s | 0/6 | 4 |
+| 5 | aetherStaff | duneWarden | 100% | 0.68s | 0/6 | 4 |
 | 5 | aetherStaff | goliath | 100% | 1.72s | 2/6 | 9 |
 | 5 | aetherStaff | rusher | 100% | 0.22s | 0/6 | 2 |
 | 5 | aetherStaff | sundustSlinger | 100% | 0.2s | 0/6 | 3 |
 | 5 | aetherStaff | tacticalArcher | 100% | 0.22s | 0/6 | 2 |
 | 5 | amberwakeSpear | aetherSentinel | 100% | 0.45s | 0/6 | 5 |
 | 5 | amberwakeSpear | coralCrawler | 100% | 0.17s | 0/6 | 3 |
-| 5 | amberwakeSpear | duneWarden | 100% | 0.47s | 0/6 | 4 |
+| 5 | amberwakeSpear | duneWarden | 100% | 0.53s | 0/6 | 4 |
 | 5 | amberwakeSpear | goliath | 100% | 1.1s | 0/6 | 9 |
 | 5 | amberwakeSpear | rusher | 100% | 0.17s | 0/6 | 2 |
 | 5 | amberwakeSpear | sundustSlinger | 100% | 0.18s | 0/6 | 3 |
 | 5 | amberwakeSpear | tacticalArcher | 100% | 0.17s | 0/6 | 2 |
 | 5 | voidGreatsword | aetherSentinel | 100% | 0.33s | 0/6 | 5 |
 | 5 | voidGreatsword | coralCrawler | 100% | 0.35s | 0/6 | 3 |
-| 5 | voidGreatsword | duneWarden | 100% | 0.35s | 0/6 | 4 |
+| 5 | voidGreatsword | duneWarden | 100% | 0.52s | 0/6 | 4 |
 | 5 | voidGreatsword | goliath | 100% | 1.37s | 2/6 | 9 |
 | 5 | voidGreatsword | rusher | 100% | 0.33s | 0/6 | 2 |
 | 5 | voidGreatsword | sundustSlinger | 100% | 0.32s | 0/6 | 3 |
 | 5 | voidGreatsword | tacticalArcher | 100% | 0.35s | 0/6 | 2 |
 | 7 | aetherStaff | aetherSentinel | 100% | 1.07s | 0/7 | 5 |
 | 7 | aetherStaff | coralCrawler | 100% | 0.23s | 0/7 | 3 |
-| 7 | aetherStaff | duneWarden | 100% | 0.65s | 0/7 | 4 |
+| 7 | aetherStaff | duneWarden | 100% | 0.69s | 0/7 | 4 |
 | 7 | aetherStaff | goliath | 100% | 1.68s | 1/7 | 9 |
 | 7 | aetherStaff | rusher | 100% | 0.23s | 0/7 | 2 |
 | 7 | aetherStaff | sundustSlinger | 100% | 0.22s | 0/7 | 3 |
 | 7 | aetherStaff | tacticalArcher | 100% | 0.23s | 0/7 | 2 |
 | 7 | amberwakeSpear | aetherSentinel | 100% | 0.43s | 0/7 | 5 |
 | 7 | amberwakeSpear | coralCrawler | 100% | 0.17s | 0/7 | 3 |
-| 7 | amberwakeSpear | duneWarden | 100% | 0.45s | 0/7 | 4 |
+| 7 | amberwakeSpear | duneWarden | 100% | 0.48s | 0/7 | 4 |
 | 7 | amberwakeSpear | goliath | 100% | 1.1s | 0/7 | 9 |
 | 7 | amberwakeSpear | rusher | 100% | 0.18s | 0/7 | 2 |
 | 7 | amberwakeSpear | sundustSlinger | 100% | 0.17s | 0/7 | 3 |
 | 7 | amberwakeSpear | tacticalArcher | 100% | 0.17s | 0/7 | 2 |
 | 7 | voidGreatsword | aetherSentinel | 100% | 0.32s | 0/7 | 5 |
 | 7 | voidGreatsword | coralCrawler | 100% | 0.34s | 0/7 | 3 |
-| 7 | voidGreatsword | duneWarden | 100% | 0.32s | 0/7 | 4 |
+| 7 | voidGreatsword | duneWarden | 100% | 0.52s | 0/7 | 4 |
 | 7 | voidGreatsword | goliath | 100% | 1.4s | 1/7 | 9 |
 | 7 | voidGreatsword | rusher | 100% | 0.33s | 0/7 | 2 |
 | 7 | voidGreatsword | sundustSlinger | 100% | 0.32s | 0/7 | 3 |
 | 7 | voidGreatsword | tacticalArcher | 100% | 0.33s | 0/7 | 2 |
 | 9 | aetherStaff | aetherSentinel | 100% | 1.02s | 0/7 | 5 |
 | 9 | aetherStaff | coralCrawler | 100% | 0.23s | 0/7 | 3 |
-| 9 | aetherStaff | duneWarden | 100% | 0.23s | 0/7 | 4 |
+| 9 | aetherStaff | duneWarden | 100% | 0.38s | 0/7 | 4 |
 | 9 | aetherStaff | goliath | 100% | 1.17s | 0/7 | 9 |
 | 9 | aetherStaff | rusher | 100% | 0.23s | 0/7 | 2 |
 | 9 | aetherStaff | sundustSlinger | 100% | 0.23s | 0/7 | 3 |
 | 9 | aetherStaff | tacticalArcher | 100% | 0.23s | 0/7 | 2 |
 | 9 | amberwakeSpear | aetherSentinel | 100% | 0.42s | 0/7 | 5 |
 | 9 | amberwakeSpear | coralCrawler | 100% | 0.18s | 0/7 | 3 |
-| 9 | amberwakeSpear | duneWarden | 100% | 0.18s | 0/7 | 4 |
+| 9 | amberwakeSpear | duneWarden | 100% | 0.26s | 0/7 | 4 |
 | 9 | amberwakeSpear | goliath | 100% | 0.78s | 0/7 | 9 |
 | 9 | amberwakeSpear | rusher | 100% | 0.17s | 0/7 | 2 |
 | 9 | amberwakeSpear | sundustSlinger | 100% | 0.17s | 0/7 | 3 |
 | 9 | amberwakeSpear | tacticalArcher | 100% | 0.18s | 0/7 | 2 |
 | 9 | voidGreatsword | aetherSentinel | 100% | 0.32s | 0/7 | 5 |
 | 9 | voidGreatsword | coralCrawler | 100% | 0.33s | 0/7 | 3 |
-| 9 | voidGreatsword | duneWarden | 100% | 0.3s | 0/7 | 4 |
+| 9 | voidGreatsword | duneWarden | 100% | 0.47s | 0/7 | 4 |
 | 9 | voidGreatsword | goliath | 100% | 1.28s | 1/7 | 9 |
 | 9 | voidGreatsword | rusher | 100% | 0.32s | 0/7 | 2 |
 | 9 | voidGreatsword | sundustSlinger | 100% | 0.33s | 0/7 | 3 |
 | 9 | voidGreatsword | tacticalArcher | 100% | 0.35s | 0/7 | 2 |
 | 11 | aetherStaff | aetherSentinel | 100% | 0.63s | 0/8 | 5 |
 | 11 | aetherStaff | coralCrawler | 100% | 0.22s | 0/8 | 3 |
-| 11 | aetherStaff | duneWarden | 100% | 0.22s | 0/8 | 4 |
+| 11 | aetherStaff | duneWarden | 100% | 0.32s | 0/8 | 4 |
 | 11 | aetherStaff | goliath | 100% | 0.92s | 0/8 | 9 |
 | 11 | aetherStaff | rusher | 100% | 0.22s | 0/8 | 2 |
 | 11 | aetherStaff | sundustSlinger | 100% | 0.23s | 0/8 | 3 |
 | 11 | aetherStaff | tacticalArcher | 100% | 0.22s | 0/8 | 2 |
 | 11 | amberwakeSpear | aetherSentinel | 100% | 0.15s | 0/8 | 5 |
 | 11 | amberwakeSpear | coralCrawler | 100% | 0.17s | 0/8 | 3 |
-| 11 | amberwakeSpear | duneWarden | 100% | 0.18s | 0/8 | 4 |
+| 11 | amberwakeSpear | duneWarden | 100% | 0.23s | 0/8 | 4 |
 | 11 | amberwakeSpear | goliath | 100% | 0.62s | 0/8 | 9 |
 | 11 | amberwakeSpear | rusher | 100% | 0.18s | 0/8 | 2 |
 | 11 | amberwakeSpear | sundustSlinger | 100% | 0.17s | 0/8 | 3 |
 | 11 | amberwakeSpear | tacticalArcher | 100% | 0.18s | 0/8 | 2 |
 | 11 | voidGreatsword | aetherSentinel | 100% | 0.33s | 0/8 | 5 |
 | 11 | voidGreatsword | coralCrawler | 100% | 0.32s | 0/8 | 3 |
-| 11 | voidGreatsword | duneWarden | 100% | 0.35s | 0/8 | 4 |
+| 11 | voidGreatsword | duneWarden | 100% | 0.48s | 0/8 | 4 |
 | 11 | voidGreatsword | goliath | 100% | 0.98s | 0/8 | 9 |
 | 11 | voidGreatsword | rusher | 100% | 0.33s | 0/8 | 2 |
 | 11 | voidGreatsword | sundustSlinger | 100% | 0.37s | 0/8 | 3 |
 | 11 | voidGreatsword | tacticalArcher | 100% | 0.33s | 0/8 | 2 |
 | 13 | aetherStaff | aetherSentinel | 100% | 0.6s | 0/8 | 5 |
 | 13 | aetherStaff | coralCrawler | 100% | 0.23s | 0/8 | 3 |
-| 13 | aetherStaff | duneWarden | 100% | 0.23s | 0/8 | 4 |
+| 13 | aetherStaff | duneWarden | 100% | 0.32s | 0/8 | 4 |
 | 13 | aetherStaff | goliath | 100% | 0.84s | 0/8 | 9 |
 | 13 | aetherStaff | rusher | 100% | 0.23s | 0/8 | 2 |
 | 13 | aetherStaff | sundustSlinger | 100% | 0.22s | 0/8 | 3 |
 | 13 | aetherStaff | tacticalArcher | 100% | 0.2s | 0/8 | 2 |
 | 13 | amberwakeSpear | aetherSentinel | 100% | 0.17s | 0/8 | 5 |
 | 13 | amberwakeSpear | coralCrawler | 100% | 0.17s | 0/8 | 3 |
-| 13 | amberwakeSpear | duneWarden | 100% | 0.17s | 0/8 | 4 |
+| 13 | amberwakeSpear | duneWarden | 100% | 0.22s | 0/8 | 4 |
 | 13 | amberwakeSpear | goliath | 100% | 0.53s | 0/8 | 9 |
 | 13 | amberwakeSpear | rusher | 100% | 0.17s | 0/8 | 2 |
 | 13 | amberwakeSpear | sundustSlinger | 100% | 0.17s | 0/8 | 3 |
 | 13 | amberwakeSpear | tacticalArcher | 100% | 0.18s | 0/8 | 2 |
 | 13 | voidGreatsword | aetherSentinel | 100% | 0.36s | 0/8 | 5 |
 | 13 | voidGreatsword | coralCrawler | 100% | 0.33s | 0/8 | 3 |
-| 13 | voidGreatsword | duneWarden | 100% | 0.33s | 0/8 | 4 |
+| 13 | voidGreatsword | duneWarden | 100% | 0.47s | 0/8 | 4 |
 | 13 | voidGreatsword | goliath | 100% | 0.93s | 0/8 | 9 |
 | 13 | voidGreatsword | rusher | 100% | 0.32s | 0/8 | 2 |
 | 13 | voidGreatsword | sundustSlinger | 100% | 0.33s | 0/8 | 3 |
@@ -296,37 +296,37 @@ These combos win <50% but each boss is fully beatable with another weapon — so
 | Enemy | Win% | Med TTK | EnemyHP | XP |
 |-------|------|---------|---------|----|
 | blightworm | 100% | 0.32s | 6 | 9 |
-| duneWarden | 100% | 0.88s | 8 | 18 |
+| duneWarden | 100% | 1s | 8 | 18 |
 | goliath | 100% | 2.25s | 18 | 54 |
 
 ## XP Economy Curve (balanced build, stage weapon)
 
 | Lvl | Stage | XP needed | XP/kill | Kills→level | ~Min→level |
 |-----|-------|-----------|---------|-------------|------------|
-| 1 | driftmere | 46 | 3.45 | 13.3 | 1.1 |
-| 2 | driftmere | 104 | 3.45 | 30.1 | 2.3 |
-| 3 | driftmere | 174 | 3.45 | 50.4 | 3.5 |
-| 4 | driftmere | 256 | 3.45 | 74.2 | 5.2 |
-| 5 | driftmere | 350 | 3.45 | 101.4 | 7 |
-| 6 | frontier | 456 | 9.2 | 49.6 | 3.6 |
-| 7 | frontier | 574 | 9.2 | 62.4 | 4.6 |
-| 8 | frontier | 704 | 9.2 | 76.5 | 5.6 |
-| 9 | frontier | 846 | 9.2 | 92 | 6.5 |
-| 10 | frontier | 1000 | 9.2 | 108.7 | 7.7 |
-| 11 | frontier | 1166 | 9.2 | 126.7 | 9.5 |
-| 12 | frontier | 1344 | 9.2 | 146.1 | 10.7 |
-| 13 | frontier | 1534 | 9.2 | 166.7 | 11.5 |
-| 14 | submerged | 1736 | 10.06 | 172.5 | 11.9 |
-| 15 | submerged | 1950 | 10.06 | 193.8 | 14.4 |
-| 16 | submerged | 2176 | 10.06 | 216.2 | 15.6 |
-| 17 | submerged | 2414 | 10.06 | 239.9 | 18.3 |
-| 18 | submerged | 2664 | 10.06 | 264.7 | 18.7 |
-| 19 | submerged | 2926 | 10.06 | 290.8 | 22.5 |
-| 20 | submerged | 3200 | 10.06 | 318 | 21.9 |
-| 21 | submerged | 3486 | 10.06 | 346.4 | 25.6 |
-| 22 | submerged | 3784 | 10.06 | 376 | 28.5 |
-| 23 | submerged | 4094 | 10.06 | 406.9 | 27.3 |
-| 24 | submerged | 4416 | 10.06 | 438.9 | 30.7 |
+| 1 | driftmere | 45.5 | 3.45 | 13.2 | 1 |
+| 2 | driftmere | 102 | 3.45 | 29.6 | 2.3 |
+| 3 | driftmere | 169.5 | 3.45 | 49.1 | 3.4 |
+| 4 | driftmere | 248 | 3.45 | 71.9 | 5 |
+| 5 | driftmere | 337.5 | 3.45 | 97.8 | 6.7 |
+| 6 | frontier | 438 | 9.2 | 47.6 | 3.5 |
+| 7 | frontier | 549.5 | 9.2 | 59.7 | 4.4 |
+| 8 | frontier | 672 | 9.2 | 73 | 5.3 |
+| 9 | frontier | 805.5 | 9.2 | 87.6 | 6.3 |
+| 10 | frontier | 950 | 9.2 | 103.3 | 7.4 |
+| 11 | frontier | 1105.5 | 9.2 | 120.2 | 9 |
+| 12 | frontier | 1272 | 9.2 | 138.3 | 10.1 |
+| 13 | frontier | 1449.5 | 9.2 | 157.6 | 10.9 |
+| 14 | submerged | 1638 | 10.06 | 162.8 | 11.3 |
+| 15 | submerged | 1837.5 | 10.06 | 182.6 | 13.5 |
+| 16 | submerged | 2048 | 10.06 | 203.5 | 14.6 |
+| 17 | submerged | 2269.5 | 10.06 | 225.5 | 17.2 |
+| 18 | submerged | 2502 | 10.06 | 248.6 | 17.5 |
+| 19 | submerged | 2745.5 | 10.06 | 272.8 | 21.1 |
+| 20 | submerged | 3000 | 10.06 | 298.1 | 20.5 |
+| 21 | submerged | 3265.5 | 10.06 | 324.5 | 24 |
+| 22 | submerged | 3542 | 10.06 | 352 | 26.7 |
+| 23 | submerged | 3829.5 | 10.06 | 380.6 | 25.6 |
+| 24 | submerged | 4128 | 10.06 | 410.2 | 28.7 |
 
 ---
 

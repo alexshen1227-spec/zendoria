@@ -1,10 +1,10 @@
 import { NATIVE_WIDTH, NATIVE_HEIGHT, SCALE, TILE } from './constants.js?v=20260525-r11-followup';
 import { Input } from './input.js?v=20260525-r11-followup';
-import { Player } from './player.js?v=20260611-m3-dist';
-import { Camera } from './camera.js?v=20260525-r11-followup';
-import { World } from './world.js?v=20260611-m1-terrain';
-import { CinematicRunner } from './cinematic.js?v=20260525-r11-followup';
-import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260611-m3-dist';
+import { Player } from './player.js?v=20260824-visual-r25';
+import { Camera } from './camera.js?v=20260824-visual-r25';
+import { World } from './world.js?v=20260824-visual-r25';
+import { CinematicRunner } from './cinematic.js?v=20260824-visual-r25';
+import { createEnemy, normalizeEnemyKind } from './enemy.js?v=20260824-visual-r25';
 import { Elara, Boatman, AmbientNpc } from './npc.js?v=20260529-npc';
 import { Boat } from './boat.js?v=20260525-r11-followup';
 import { Tombstone } from './tombstone.js?v=20260525-r11-followup';
@@ -16,7 +16,14 @@ import { AetherFont } from './aetherFont.js?v=20260525-r11-followup';
 import { Mnemoforge } from './mnemoforge.js?v=20260525-r11-followup';
 import { ListeningTile } from './listeningTile.js?v=20260525-r11-followup';
 import { WorldState } from './worldState.js?v=20260528-overhaul';
-import { Inventory, ItemPickup, useItem, getItemDef } from './items.js?v=20260528-overhaul';
+import {
+    Inventory,
+    ItemPickup,
+    useItem,
+    getItemDef,
+    ITEM_RARITY,
+    drawItemIcon,
+} from './items.js?v=20260528-overhaul';
 import { encodeSave, decodeSave } from './saveCodec.js?v=20260528-overhaul';
 import { computeShakeOffset } from './screenShake.js?v=20260528-overhaul';
 import { healSparkle } from './particleFx.js?v=20260528-overhaul';
@@ -32,39 +39,12 @@ import {
     xpToNextLevel,
     PLAYER_WEAPONS,
     PLAYER_WEAPON_UPGRADES,
-} from './player.js?v=20260611-m3-dist';
+} from './player.js?v=20260824-visual-r25';
 
 const DIALOG_SOUND_DURATION = 1.8; // seconds of text sound per line
 const CHECKPOINTS_KEY = 'zendoria-checkpoints-v1';
 const MAX_CHECKPOINTS = 6;
 
-// R11 cinematic-redo: deterministic starfield for the opening world-reveal.
-// Generated once at module load with a fixed LCG seed so positions never
-// shift between runs. Drawn in screen space behind the world during the
-// peak shots so Driftmere reads as a small island floating in cosmic dark.
-const OPENING_STARS = (() => {
-    let s = 0xc0ffee;
-    const rng = () => {
-        s = (s * 1664525 + 1013904223) | 0;
-        return (s >>> 0) / 4294967296;
-    };
-    const out = [];
-    for (let i = 0; i < 92; i++) {
-        out.push({
-            x: Math.floor(rng() * NATIVE_WIDTH),
-            // Bias stars toward the upper 78% — keeps the southern
-            // Sunken-hint glow uncluttered.
-            y: Math.floor(rng() * NATIVE_HEIGHT * 0.78),
-            b: 0.65 + rng() * 0.5,         // base brightness (a touch higher
-                                            // so even minimum-twinkle stars
-                                            // read on the gradient)
-            tw: 1.4 + rng() * 2.2,         // twinkle frequency
-            p: rng() * Math.PI * 2,        // phase offset
-            big: rng() < 0.22 ? 1 : 0,     // ~22% of stars draw as a plus
-        });
-    }
-    return out;
-})();
 const DEATH_FADE_DURATION = 2.4; // seconds of slow fade in to "YOU DIED"
 const DEATH_OUTFADE_DURATION = 0.8;
 const DEATH_OPTIONS = ['quit', 'reload'];
@@ -78,6 +58,43 @@ const TITLE_MENU_STATE_SOURCES = {
 
 const TITLE_OPTION_KEYS = ['sound', 'hints'];
 const PAUSE_MENU_KEYS = ['resume', 'sound', 'hints', 'reducedMotion', 'largeText', 'colorblind', 'motionSickness', 'subtitles', 'quietUi', 'controls', 'return-title'];
+
+// Runtime composition profiles for the authored landmark family.  The art is
+// intentionally varied, but every piece still needs to obey the same visual
+// grammar in play: an honest ground footprint, breathing room, and a camera
+// that reveals a location rather than centering an isolated sprite.  Keeping
+// this policy here lets collision/world placement remain the source of truth.
+const LANDMARK_SCENE_PROFILES = Object.freeze({
+    starfallCrystalShrine: { site: 'sanctuary', footprintScale: 1.24, focusY: 0.44, openingBiasX: 48, openingBiasY: 4 },
+    aethercapGrove: { site: 'grove', footprintScale: 1.18, focusY: 0.43 },
+    driftwoodLanternArch: { site: 'threshold', footprintScale: 1.28, focusY: 0.47, openingBiasX: -38, openingBiasY: 7 },
+    mossyTideObelisk: { site: 'sanctuary', footprintScale: 1.18, focusY: 0.44 },
+    lanternCampPremium: { site: 'hearth', footprintScale: 1.18, focusY: 0.50 },
+    keeperStatuePremium: { site: 'sanctuary', footprintScale: 1.18, focusY: 0.46 },
+    windHarpSanctuary: { site: 'threshold', footprintScale: 1.30, focusY: 0.46 },
+    moonLotusSanctuary: { site: 'water', footprintScale: 1.26, focusY: 0.46 },
+    tropicsRuins: { site: 'ruin', footprintScale: 1.20, focusY: 0.45 },
+    tropicsRuinWall: { site: 'ruin', footprintScale: 1.18, focusY: 0.48 },
+    tropicsPalmGlow: { site: 'grove', footprintScale: 1.16, focusY: 0.48, focal: false },
+    seaGlassClusterPremium: { site: 'water', footprintScale: 1.18, focusY: 0.46 },
+    sunkenBrokenCompassPlinth: { site: 'sanctuary', footprintScale: 1.18, focusY: 0.48 },
+    tidelightOrrery: { site: 'orrery', footprintScale: 1.30, focusY: 0.45 },
+});
+
+const LANDMARK_SITE_PALETTES = Object.freeze({
+    // Every site colour comes directly from the same 32-colour Tideworn
+    // runtime palette as terrain, characters, and premium sprites.  Earlier
+    // near-matches (for example #60462f) created a second, subtly incompatible
+    // material language precisely at each landmark's foundation.
+    driftmere: { dark: '#193a2e', mid: '#3f6d4d', light: '#78a96b', accent: '#7fe8f2' },
+    desert: { dark: '#5d372d', mid: '#8c4f3d', light: '#d8c7a2', accent: '#f4c66a' },
+    canyon: { dark: '#3c2520', mid: '#8c4f3d', light: '#c66a2b', accent: '#f4c66a' },
+    salt: { dark: '#1c4f72', mid: '#68777c', light: '#d8c7a2', accent: '#d8fff5' },
+    tropics: { dark: '#193a2e', mid: '#3f6d4d', light: '#78a96b', accent: '#7fe8f2' },
+    burnt: { dark: '#3c2520', mid: '#5d372d', light: '#c66a2b', accent: '#f4c66a' },
+    steppe: { dark: '#3c2520', mid: '#557a4e', light: '#d8c7a2', accent: '#f4c66a' },
+    ruins: { dark: '#0d2633', mid: '#2e4851', light: '#66d7c4', accent: '#d8fff5' },
+});
 
 // === Day/Night cycle =======================================================
 // 8 minutes (480 s) for a full DAWN -> DAY -> DUSK -> NIGHT -> DAWN loop.
@@ -96,14 +113,14 @@ const DAY_PHASE_KEYS = ['DAWN', 'DAY', 'DUSK', 'NIGHT'];
 // Each stop is the color at the START of that phase. Lerp between stops.
 const DAY_PHASE_STOPS = [
     // DAWN -- warm dawn rose, slight residual cool from the night
-    { r: 255, g: 160, b: 130, a: 0.18, night: 0.30 },
+    { r: 255, g: 160, b: 130, a: 0.10, night: 0.30 },
     // DAY -- nearly clear, faintly cool so daylight reads as midday
-    { r: 220, g: 230, b: 255, a: 0.04, night: 0.0 },
+    { r: 220, g: 230, b: 255, a: 0.015, night: 0.0 },
     // DUSK -- burnt orange leaning magenta as we slide into night
-    { r: 240, g: 130, b: 90, a: 0.22, night: 0.0 },
+    { r: 240, g: 130, b: 90, a: 0.13, night: 0.0 },
     // NIGHT -- deep cosmic blue-purple. Strongest overlay alpha but capped
     // around 0.40 so the world is still legible.
-    { r: 40, g: 35, b: 95, a: 0.40, night: 1.0 },
+    { r: 40, g: 35, b: 95, a: 0.28, night: 1.0 },
 ];
 
 function dayCyclePalette(cycleTime) {
@@ -152,11 +169,8 @@ export class Game {
         this.assets = assets;
         this.hudParticles = [];
 
-        // Internal resolution stays at NATIVE_WIDTH x NATIVE_HEIGHT so all
-        // pixel-art math is unchanged. The CSS size is computed to fill the
-        // viewport while preserving the 256x224 aspect ratio. Browsers
-        // handle the upscale via image-rendering: pixelated, keeping pixels
-        // crisp even at non-integer scales.
+        // Render to the widescreen native stage; CSS performs only the final
+        // presentation scale so world and UI remain deterministic.
         this.canvas = canvas;
         canvas.width = NATIVE_WIDTH;
         canvas.height = NATIVE_HEIGHT;
@@ -465,15 +479,15 @@ export class Game {
     }
 
     _resizeCanvasToViewport() {
-        // Fill the full viewport while preserving the 256:224 aspect ratio.
-        // No margins -- the canvas extends edge-to-edge and the body's
-        // cosmic gradient handles the letterbox on whichever axis is the
-        // limiting one. image-rendering: pixelated handles the upscale,
-        // keeping pixels crisp at any non-integer scale.
+        // Prefer whole-number scaling at desktop sizes. At 1280x720 this is
+        // a crisp 3x 1152x648 stage; at 1920x1080 it fills perfectly at 5x.
+        // Small screens use the exact fit scale so the game remains playable.
         if (!this.canvas) return;
         const availW = Math.max(NATIVE_WIDTH, window.innerWidth);
         const availH = Math.max(NATIVE_HEIGHT, window.innerHeight);
-        const scale = Math.min(availW / NATIVE_WIDTH, availH / NATIVE_HEIGHT);
+        const fitScale = Math.min(availW / NATIVE_WIDTH, availH / NATIVE_HEIGHT);
+        const wholeScale = Math.floor(fitScale);
+        const scale = wholeScale >= 3 ? wholeScale : fitScale;
         const targetW = Math.floor(NATIVE_WIDTH * scale);
         const targetH = Math.floor(NATIVE_HEIGHT * scale);
         this.canvas.style.width = `${targetW}px`;
@@ -564,6 +578,13 @@ export class Game {
             },
             defeatSandworm: () => {
                 this.bossDefeated.sandworm = true;
+                // Keep the encounter state consistent with the persisted
+                // defeat flag. Leaving bossState at "none"/"preparing"
+                // allowed the all-pillars endgame cheat to immediately spawn
+                // a second sandworm and re-lock the Tide Gate.
+                this.bossState = 'defeated';
+                this.bossTriggerTimer = 0;
+                this.bossVictoryTimer = 0;
                 if (this.sandwormBoss) {
                     this.sandwormBoss.health = 0;
                     this.sandwormBoss.state = 'dead';
@@ -771,8 +792,24 @@ export class Game {
         // the world map is open stacks Settings on top of the map and
         // resuming leaves the map still open beneath -- confusing UX.
         if (!this.paused && this.input.wasPressed('Escape')) {
+            // Cinematics and ending cards have their own deliberate input
+            // language. Ignore Escape here so Settings cannot stack over and
+            // freeze a presentation that intentionally hides normal UI.
+            if (this.endingState || (this.cinematic && this.cinematic.active)) {
+                this.input.endFrame();
+                this._render();
+                requestAnimationFrame((time) => this._loop(time));
+                return;
+            }
             if (this.worldMapOpen) {
                 this._closeWorldMap();
+                this.input.endFrame();
+                this._render();
+                requestAnimationFrame((time) => this._loop(time));
+                return;
+            }
+            if (this.inventoryOpen) {
+                this._closeInventory();
                 this.input.endFrame();
                 this._render();
                 requestAnimationFrame((time) => this._loop(time));
@@ -781,6 +818,23 @@ export class Game {
             // Round 8 — close constellation on Escape before opening pause.
             if (this.constellationOpen) {
                 this._closeConstellation();
+                this.input.endFrame();
+                this._render();
+                requestAnimationFrame((time) => this._loop(time));
+                return;
+            }
+            if (this.skillTreeOpen) {
+                this._closeSkillTree();
+                this.input.endFrame();
+                this._render();
+                requestAnimationFrame((time) => this._loop(time));
+                return;
+            }
+            // Reward popups already define Escape as close. Route the key to
+            // that handler before the global pause action so the two overlays
+            // can never be visible at once.
+            if (this.rewardPopup) {
+                this._updateRewardPopup();
                 this.input.endFrame();
                 this._render();
                 requestAnimationFrame((time) => this._loop(time));
@@ -803,6 +857,15 @@ export class Game {
 
         if (this.worldMapOpen) {
             this._updateWorldMap();
+            this.input.endFrame();
+            this._render();
+            requestAnimationFrame((time) => this._loop(time));
+            return;
+        }
+
+        if (this.inventoryOpen) {
+            this.gameTime += dt;
+            this._updateInventory(dt);
             this.input.endFrame();
             this._render();
             requestAnimationFrame((time) => this._loop(time));
@@ -847,7 +910,15 @@ export class Game {
         // Item framework (js/items.js): a persistent inventory + transient
         // in-world drops. Additive; does not touch the weapon-chest system.
         this.inventory = new Inventory();
+        // A small field kit makes the inventory useful from the first minute;
+        // save restore replaces these slots for established players.
+        this.inventory.add('foamBread', 2);
+        this.inventory.add('tideHerb', 1);
         this.itemDrops = [];
+        this.inventoryOpen = false;
+        this.inventoryFocus = 0;
+        this.inventoryMessage = '';
+        this.inventoryMessageTimer = 0;
         // Living-world background sim (js/ecosystem.js): weather, town economy
         // (supply/demand prices), off-screen faction skirmishes, NPC daily-schedule
         // utility AI, and context-aware chatter. Deterministic per seed. Drives the
@@ -950,6 +1021,7 @@ export class Game {
         this.objectivePulseTimer = 0;
         this.toast = '';
         this.toastTimer = 0;
+        this.landmarkDiscovery = null;
         this._factionToastCooldown = 12; // grace before the first clash callout
         // Important toast: a separate, larger, center-screen banner used
         // for gating messages the player MUST notice (e.g. boatman blocked
@@ -1080,12 +1152,11 @@ export class Game {
         return savedEnemies
             .filter((enemy) => enemy && enemy.alive && enemy.health > 0)
             .map((enemy) => {
-                const instance = createEnemy(
-                    normalizeEnemyKind(enemy.kind),
-                    enemy.x,
-                    enemy.y,
-                    this.assets.enemySheets,
-                );
+                // Saved coordinates can predate terrain corrections. Route
+                // them through the same full-hitbox resolver as fresh spawns
+                // so a legacy save cannot resurrect an enemy in the sea or a
+                // wall after the map has changed.
+                const instance = this._spawnEnemy(enemy);
                 instance.health = Math.max(1, Math.min(instance.maxHealth, enemy.health));
                 instance.facingLeft = !!enemy.facingLeft;
                 // Restore boss-specific state if present (segment HP / phase /
@@ -1693,6 +1764,72 @@ export class Game {
         }
     }
 
+    _updateLandmarkDiscoveries() {
+        if (!this.player || !this.world || !this.worldState) return;
+        const landmarks = this.world.decorProps?.filter((prop) => prop.discovery) || [];
+        for (const prop of landmarks) {
+            const discovery = prop.discovery;
+            const flag = `landmark:${discovery.id}`;
+            if (this.worldState.getFlag(flag)) continue;
+            const dx = this.player.cx - prop.baseX;
+            const dy = this.player.cy - prop.baseY;
+            const radius = Math.max(44, Math.min(66, (prop.footprintW || 24) * 0.75 + 24));
+            if (dx * dx + dy * dy > radius * radius) continue;
+
+            this.worldState.setFlag(flag, true);
+            const count = this.worldState.addCounter('landmarksDiscovered', 1);
+            prop.discoveryAt = this.gameTime;
+            const milestone = count % 3 === 0;
+            if (milestone) this.player.skillPoints += 1;
+            if (this.hasLevelUpAbility) this._awardXp(24, prop.baseX, prop.baseY - 12);
+
+            const profile = this._landmarkSceneProfile(prop);
+            this.landmarkDiscovery = {
+                name: discovery.name,
+                count,
+                total: 11,
+                milestone,
+                startedAt: this.gameTime,
+                landmarkKey: prop.key,
+                // Keep enough world-space context for the gameplay camera to
+                // give the newly discovered landmark a short, gentle framing
+                // assist.  This is deliberately not a cinematic: the player
+                // remains in control and the focus never leaves them behind.
+                focusX: prop.baseX,
+                focusY: prop.baseY - Math.round(prop.h * (profile?.focusY ?? 0.46)),
+                propX: prop.x,
+                propY: prop.y,
+                propW: prop.w,
+                propH: prop.h,
+                propBaseY: prop.baseY,
+            };
+            this.spawnPickupPulse(prop.baseX, prop.baseY - Math.round(prop.h * 0.42), {
+                life: 0.9,
+                r0: 6,
+                r1: 30,
+                color: 'rgba(127, 232, 242, 0.92)',
+                secondary: 'rgba(244, 198, 106, 0.68)',
+                thickness: 1,
+            });
+            this._spawnParticles(prop.baseX, prop.baseY - Math.round(prop.h * 0.42), {
+                count: 14,
+                spread: Math.PI * 2,
+                minSpeed: 24,
+                maxSpeed: 92,
+                friction: 0.89,
+                gravity: -12,
+                life: 1.0,
+                colors: ['#7fe8f2', '#d8fff5', '#f4c66a', '#66d7c4'],
+                size: 1,
+                shrink: true,
+            });
+            this._playBeep(520, 0.12, 'sine', 0.08);
+            this._playBeep(780, 0.18, 'triangle', 0.06);
+            this._saveGame();
+            break;
+        }
+    }
+
     _storeCurrentRealmState() {
         if (!this.currentRealmId) return;
 
@@ -1788,6 +1925,10 @@ export class Game {
         }
         if (!this.player || createPlayer) {
             this.player = new Player(arrival.x, arrival.y, this.assets);
+            // Front-facing weapon arcs composite after the shared entity sort
+            // so the struck enemy cannot paint over the hit effect. UP swings
+            // remain inside Player.draw behind the hero body.
+            this.player.externalAttackOverlay = true;
         } else {
             this.player.x = arrival.x;
             this.player.y = arrival.y;
@@ -2641,7 +2782,11 @@ export class Game {
         this.started = false;
         this.paused = false;
         this.titleDialog = null;
-        this.titleMenuIndex = 0;
+        // Match the initial title-screen safety behavior: if the run we just
+        // saved exists, highlight LOAD instead of leaving NEW GAME armed.
+        // This matters most after credits or a pause-menu return, where an
+        // instinctive confirm should resume rather than replace the run.
+        this.titleMenuIndex = this._readSaveData() ? 1 : 0;
         this.rewardPopup = null;
         if (this.titleModal) this.titleModal.classList.add('hidden');
         if (this.pauseOverlay) this.pauseOverlay.classList.add('hidden');
@@ -2868,11 +3013,15 @@ export class Game {
 
     _update(dt) {
         if (this.cinematic && this.cinematic.active) {
-            this.cinematic.update(dt);
-            if (this.input.wasPressed('Space') ||
+            const skipRequested = (
+                this.input.wasPressed('Space') ||
                 this.input.wasPressed('Enter') ||
-                this.input.wasPressed('NumpadEnter')) {
-                this.cinematic.skipCurrent();
+                this.input.wasPressed('NumpadEnter')
+            );
+            if (skipRequested) {
+                this.cinematic.skipAll();
+            } else {
+                this.cinematic.update(dt);
             }
             // R11-followup: keep ambient particles drifting + existing
             // particles animating during cinematics so the world reads as
@@ -2906,9 +3055,8 @@ export class Game {
             return;
         }
 
-        // Save-confirm flash decay. Set to 1.0 by _saveGame; decays to 0
-        // over ~1.5s. Drawn in the HUD corner.
-        if (this.saveFlashTimer > 0) this.saveFlashTimer = Math.max(0, this.saveFlashTimer - dt / 1.5);
+        // Save confirmation is a quick acknowledgement, not another banner.
+        if (this.saveFlashTimer > 0) this.saveFlashTimer = Math.max(0, this.saveFlashTimer - dt / 0.75);
 
         // Update visual HUD properties
         if (this.weaponIconPulse > 0) this.weaponIconPulse = Math.max(0, this.weaponIconPulse - dt * 4);
@@ -3095,6 +3243,7 @@ export class Game {
                 this.screenShake = Math.max(this.screenShake, 0.4);
             }
         }
+        this._updateLandmarkDiscoveries();
         // Polish marathon — footstep dust + ambient drift particles. Cheap
         // pool entries that make every biome feel inhabited.
         this._emitFootstepDust(dt);
@@ -3705,7 +3854,28 @@ export class Game {
             this._heartbeatAudioTimer = 0;
         }
 
-        this.camera.follow(this.player, this.world.pixelW, this.world.pixelH, dt);
+        let cameraTarget = this.player;
+        if (this.landmarkDiscovery) {
+            const age = this.gameTime - this.landmarkDiscovery.startedAt;
+            const composition = this._landmarkDiscoveryCompositionPoint(this.landmarkDiscovery);
+            const focusX = composition.x;
+            const focusY = composition.y;
+            if (age >= 0 && age < 2.6 && Number.isFinite(focusX) && Number.isFinite(focusY)) {
+                // The focus point is already the safe union of player + prop,
+                // so this stronger blend reveals the whole place without ever
+                // abandoning control or snapping the hero offscreen.
+                const inT = Math.min(1, age / 0.35);
+                const outT = Math.min(1, (2.6 - age) / 0.65);
+                const weight = 0.82 * Math.min(inT, outT);
+                cameraTarget = {
+                    cx: this.player.cx + (focusX - this.player.cx) * weight,
+                    cy: this.player.cy + (focusY - this.player.cy) * weight,
+                    moving: this.player.moving,
+                    direction: this.player.direction,
+                };
+            }
+        }
+        this.camera.follow(cameraTarget, this.world.pixelW, this.world.pixelH, dt);
 
         if (this.player.health <= 0 && !this.deathState) {
             this._triggerDeath();
@@ -3729,6 +3899,43 @@ export class Game {
             this.saveTimer = 0;
             this._saveGame();
         }
+    }
+
+    _landmarkDiscoveryCompositionPoint(discovery) {
+        if (!discovery || !this.player) {
+            return { x: discovery?.focusX, y: discovery?.focusY };
+        }
+        const hasBounds = [
+            discovery.propX, discovery.propY, discovery.propW,
+            discovery.propH, discovery.propBaseY,
+        ].every(Number.isFinite);
+        if (!hasBounds) return { x: discovery.focusX, y: discovery.focusY };
+
+        // Compose the visible artwork and the hero as a two-subject scene.
+        // Small inset trims transparent master-canvas margins without ever
+        // claiming less than the collision footprint at the base.
+        const artInsetX = Math.min(6, Math.max(1, Math.round(discovery.propW * 0.04)));
+        const landmarkLeft = discovery.propX + artInsetX;
+        const landmarkRight = discovery.propX + discovery.propW - artInsetX;
+        const landmarkTop = discovery.propY + Math.min(4, Math.round(discovery.propH * 0.04));
+        const landmarkBottom = discovery.propBaseY + 3;
+        const playerLeft = this.player.cx - 13;
+        const playerRight = this.player.cx + 13;
+        const playerTop = this.player.y + 2;
+        const playerBottom = this.player.y + this.player.h;
+        const left = Math.min(landmarkLeft, playerLeft);
+        const right = Math.max(landmarkRight, playerRight);
+        const top = Math.min(landmarkTop, playerTop);
+        const bottom = Math.max(landmarkBottom, playerBottom);
+
+        let x = (left + right) * 0.5;
+        let y = (top + bottom) * 0.5 + 5;
+        // Wide masters must not drag the camera far enough to strand the
+        // player. The cap also prevents malicious/old save data from causing a
+        // giant camera excursion if bounds were corrupted.
+        x = Math.max(this.player.cx - 54, Math.min(this.player.cx + 54, x));
+        y = Math.max(this.player.cy - 32, Math.min(this.player.cy + 32, y));
+        return { x, y };
     }
 
     _playerNearElara() {
@@ -4530,7 +4737,11 @@ export class Game {
     }
 
     _playerNearTreasureChest() {
-        if (!this.treasureChest) return false;
+        // An opened relic chest is scenery, not an interaction target. The
+        // Frontier chest sits close enough to the Submerged Tide Gate that it
+        // otherwise consumed every E press (and hid the portal prompt) even
+        // after the relic had already been claimed.
+        if (!this.treasureChest || this.hasLevelUpAbility || this.treasureChest.opened) return false;
         return rectsOverlap(this.player.getHitbox(), this.treasureChest.getInteractRect());
     }
 
@@ -4608,6 +4819,15 @@ export class Game {
     }
 
     _updateNpcInteraction() {
+        // Holding E on an unread listening tile owns that input. The first
+        // Submerged tile overlaps Vess's generous talk radius; without this
+        // priority, the initial keydown opened her dialog after one frame and
+        // made the required 1.5-second listening hold impossible to finish.
+        const listeningOnTile = (this.listeningTiles || []).some(tile => (
+            !tile.read && this._isPlayerNearListeningTile(tile, 12)
+        ));
+        if (listeningOnTile && this.input.isDown('KeyE')) return;
+
         if (this._playerNearElara() && this.input.wasPressed('KeyE')) {
             this._openElaraDialog();
             return;
@@ -5635,6 +5855,7 @@ export class Game {
             title: tile.memoryTitle,
             body: tile.memoryBody,
             timer: 7.0,
+            duration: 7.0,
         };
         // Soft, mournful chime. No typewriter SFX. Two quiet sines.
         this._playBeep(380, 0.18, 'sine', 0.05);
@@ -5655,6 +5876,11 @@ export class Game {
     }
 
     _updateHudInput() {
+        if (this.input.wasPressed('KeyI')) {
+            this._openInventory();
+            return;
+        }
+
         if (this.input.wasPressed('KeyM')) {
             if (this.hasMap) {
                 this._openWorldMap();
@@ -5837,6 +6063,212 @@ export class Game {
             }
         }
         this._switchRealm(portal.targetRealmId, portal.arrivalKey);
+    }
+
+    // Tideworn Satchel -----------------------------------------------------
+    // The item framework used to be invisible engine state. This modal makes
+    // every pickup legible, lets supplies be used without debug hooks, and
+    // gives materials/relics a clear place in the player's mental model.
+    _openInventory() {
+        if (this.inventoryOpen) return;
+        this.inventoryOpen = true;
+        const count = this.inventory?.list()?.length || 0;
+        this.inventoryFocus = Math.max(0, Math.min(this.inventoryFocus || 0, Math.max(0, count - 1)));
+        this.inventoryMessage = '';
+        this.inventoryMessageTimer = 0;
+        this._playBeep(720, 0.08, 'triangle', 0.11);
+    }
+
+    _closeInventory() {
+        if (!this.inventoryOpen) return;
+        this.inventoryOpen = false;
+        this.inventoryMessage = '';
+        this.inventoryMessageTimer = 0;
+        this._playBeep(520, 0.05, 'square', 0.08);
+    }
+
+    _updateInventory(dt) {
+        this.inventoryMessageTimer = Math.max(0, (this.inventoryMessageTimer || 0) - dt);
+        if (this.input.wasPressed('KeyI')) {
+            this._closeInventory();
+            return;
+        }
+
+        const slots = this.inventory?.list?.() || [];
+        if (!slots.length) {
+            this.inventoryFocus = 0;
+            return;
+        }
+
+        let next = this.inventoryFocus;
+        if (this.input.wasPressed('ArrowUp') || this.input.wasPressed('KeyW')) next--;
+        if (this.input.wasPressed('ArrowDown') || this.input.wasPressed('KeyS')) next++;
+        if (this.input.wasPressed('ArrowLeft') || this.input.wasPressed('KeyA')) next -= 4;
+        if (this.input.wasPressed('ArrowRight') || this.input.wasPressed('KeyD')) next += 4;
+        next = (next % slots.length + slots.length) % slots.length;
+        if (next !== this.inventoryFocus) {
+            this.inventoryFocus = next;
+            this.inventoryMessage = '';
+            this.inventoryMessageTimer = 0;
+            this._playBeep(600, 0.035, 'square', 0.055);
+        }
+
+        if (this.input.wasPressed('Enter') || this.input.wasPressed('Space') || this.input.wasPressed('KeyE')) {
+            const slot = slots[this.inventoryFocus];
+            if (!slot?.def) return;
+            let result;
+            if (!slot.def.effect) {
+                result = {
+                    consumed: false,
+                    message: slot.def.type === 'material'
+                        ? 'TRADE GOOD, SEEK A WAYFARER MERCHANT'
+                        : 'THIS RELIC CANNOT BE USED HERE',
+                };
+            } else {
+                result = this.useInventoryItem(slot.id);
+            }
+            this.inventoryMessage = result.message || `USED ${slot.def.name}`;
+            this.inventoryMessageTimer = 2.4;
+            if (result.consumed) {
+                this._playBeep(920, 0.08, 'triangle', 0.12);
+                this._playBeep(1220, 0.1, 'sine', 0.07);
+                if (this.player) {
+                    this.spawnPickupPulse(this.player.cx, this.player.cy - 6, {
+                        life: 0.45,
+                        r0: 4,
+                        r1: 25,
+                        color: 'rgba(127, 232, 242, 0.82)',
+                        secondary: 'rgba(244, 198, 106, 0.6)',
+                    });
+                }
+                this.inventoryFocus = Math.min(this.inventoryFocus, Math.max(0, (this.inventory?.list()?.length || 1) - 1));
+                this._saveGame();
+            } else {
+                this._playBeep(290, 0.07, 'square', 0.07);
+            }
+        }
+    }
+
+    _drawInventory(ctx) {
+        if (!this.inventoryOpen) return;
+        const font = this.assets?.pixelFont;
+        if (!font) return;
+        const slots = this.inventory?.list?.() || [];
+        this.inventoryFocus = Math.max(0, Math.min(this.inventoryFocus || 0, Math.max(0, slots.length - 1)));
+        const selected = slots[this.inventoryFocus] || null;
+        const pulse = 0.5 + Math.sin((this.gameTime || 0) * 4.2) * 0.5;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(3, 9, 16, 0.82)';
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
+        const panelX = 12, panelY = 10, panelW = NATIVE_WIDTH - 24, panelH = NATIVE_HEIGHT - 20;
+        ctx.fillStyle = '#07121b';
+        ctx.fillRect(panelX, panelY, panelW, panelH);
+        ctx.fillStyle = '#17313a';
+        ctx.fillRect(panelX + 2, panelY + 2, panelW - 4, panelH - 4);
+        ctx.fillStyle = '#0b202a';
+        ctx.fillRect(panelX + 4, panelY + 4, panelW - 8, panelH - 8);
+        ctx.fillStyle = '#66d7c4';
+        ctx.fillRect(panelX, panelY, panelW, 1);
+        ctx.fillRect(panelX, panelY + panelH - 1, panelW, 1);
+        ctx.fillRect(panelX, panelY, 1, panelH);
+        ctx.fillRect(panelX + panelW - 1, panelY, 1, panelH);
+
+        // Asymmetrical Echo Compass: the absent north-east spoke is the
+        // satchel's signature rather than generic menu ornament.
+        const compassX = panelX + 15, compassY = panelY + 14;
+        ctx.fillStyle = '#7fe8f2';
+        ctx.fillRect(compassX - 1, compassY - 7, 2, 6);
+        ctx.fillRect(compassX - 1, compassY + 2, 2, 6);
+        ctx.fillRect(compassX - 8, compassY - 1, 6, 2);
+        ctx.fillStyle = '#f4c66a';
+        ctx.fillRect(compassX + 2, compassY + 2, 4, 2);
+        ctx.fillRect(compassX + 4, compassY + 4, 2, 3);
+        ctx.fillStyle = '#d8fff5';
+        ctx.fillRect(compassX - 1, compassY - 1, 2, 2);
+
+        font.draw(ctx, 'TIDEWORN SATCHEL', panelX + 30, panelY + 8, { color: '#d8fff5' });
+        const slotLabel = `${slots.length}/${this.inventory?.capacity || 24} SLOTS`;
+        const goldLabel = `${this.worldState?.gold || 0} GOLD`;
+        font.draw(ctx, goldLabel, panelX + panelW - font.measure(goldLabel, 1) - 12, panelY + 7, { color: '#f4c66a' });
+        font.draw(ctx, slotLabel, panelX + panelW - font.measure(slotLabel, 1) - 12, panelY + 16, { color: '#7da7ae' });
+        ctx.fillStyle = '#2e4851';
+        ctx.fillRect(panelX + 8, panelY + 29, panelW - 16, 1);
+
+        const listX = panelX + 10, listY = panelY + 36, listW = 154, rowH = 18, visibleRows = 7;
+        const maxStart = Math.max(0, slots.length - visibleRows);
+        const start = Math.min(maxStart, Math.max(0, this.inventoryFocus - 3));
+        ctx.fillStyle = 'rgba(4, 13, 19, 0.78)';
+        ctx.fillRect(listX, listY, listW, rowH * visibleRows + 2);
+
+        if (!slots.length) {
+            font.draw(ctx, 'THE SATCHEL IS QUIET.', listX + 10, listY + 18, { color: '#78949b' });
+            font.draw(ctx, 'FALLEN FOES AND HIDDEN', listX + 10, listY + 33, { color: '#55717a' });
+            font.draw(ctx, 'CACHES MAY LEAVE SUPPLIES.', listX + 10, listY + 43, { color: '#55717a' });
+        } else {
+            for (let row = 0; row < visibleRows; row++) {
+                const index = start + row;
+                const slot = slots[index];
+                if (!slot) break;
+                const y = listY + 1 + row * rowH;
+                const focused = index === this.inventoryFocus;
+                const rarity = ITEM_RARITY[slot.def?.rarity] || ITEM_RARITY.common;
+                if (focused) {
+                    ctx.fillStyle = `rgba(102, 215, 196, ${0.18 + pulse * 0.08})`;
+                    ctx.fillRect(listX + 1, y, listW - 2, rowH - 1);
+                    ctx.fillStyle = '#7fe8f2';
+                    ctx.fillRect(listX + 1, y, 2, rowH - 1);
+                }
+                drawItemIcon(ctx, slot.def, listX + 6, y + 2, 14);
+                const itemName = this._clampPixelText(slot.def?.name || slot.id, 102);
+                font.draw(ctx, itemName, listX + 25, y + 5, { color: focused ? '#d8fff5' : rarity.color });
+                const qty = `X${slot.qty}`;
+                font.draw(ctx, qty, listX + listW - font.measure(qty, 1) - 6, y + 5, { color: '#f4c66a' });
+            }
+        }
+
+        const detailX = panelX + 174, detailY = listY, detailW = panelW - 184, detailH = rowH * visibleRows + 2;
+        ctx.fillStyle = 'rgba(4, 13, 19, 0.82)';
+        ctx.fillRect(detailX, detailY, detailW, detailH);
+        ctx.fillStyle = '#2e4851';
+        ctx.fillRect(detailX, detailY, detailW, 1);
+        ctx.fillRect(detailX, detailY + detailH - 1, detailW, 1);
+
+        if (selected?.def) {
+            const def = selected.def;
+            const rarity = ITEM_RARITY[def.rarity] || ITEM_RARITY.common;
+            drawItemIcon(ctx, def, detailX + 10, detailY + 9, 30);
+            font.draw(ctx, this._clampPixelText(def.name, detailW - 53), detailX + 48, detailY + 9, { color: '#d8fff5' });
+            font.draw(ctx, rarity.label, detailX + 48, detailY + 20, { color: rarity.color });
+            font.draw(ctx, (def.type || 'item').toUpperCase(), detailX + 48, detailY + 31, { color: '#78949b' });
+            ctx.fillStyle = rarity.edge;
+            ctx.fillRect(detailX + 10, detailY + 46, detailW - 20, 1);
+            const descLines = this._wrapPixelText(def.desc || '', detailW - 20).slice(0, 5);
+            descLines.forEach((line, index) => {
+                font.draw(ctx, line, detailX + 10, detailY + 54 + index * 10, { color: '#b9d4d5' });
+            });
+            const valueLabel = def.value > 0 ? `VALUE ${def.value} GOLD` : 'BOUND TO THE KEEPER';
+            font.draw(ctx, valueLabel, detailX + 10, detailY + detailH - 26, { color: def.value > 0 ? '#f4c66a' : '#9b67d8' });
+        } else {
+            font.draw(ctx, 'NO ITEM SELECTED', detailX + 12, detailY + 14, { color: '#78949b' });
+        }
+
+        const footerY = panelY + panelH - 25;
+        ctx.fillStyle = '#2e4851';
+        ctx.fillRect(panelX + 8, footerY - 4, panelW - 16, 1);
+        const usable = !!selected?.def?.effect || selected?.def?.type === 'material';
+        font.draw(ctx, usable ? 'ENTER / E  USE OR INSPECT' : 'ENTER / E  INSPECT', panelX + 12, footerY + 2, { color: '#f4c66a' });
+        const closeLabel = 'I / ESC  CLOSE';
+        font.draw(ctx, closeLabel, panelX + panelW - font.measure(closeLabel, 1) - 12, footerY + 2, { color: '#7fe8f2' });
+        if (this.inventoryMessageTimer > 0 && this.inventoryMessage) {
+            const msg = this._clampPixelText(this.inventoryMessage, panelW - 40);
+            const msgW = font.measure(msg, 1);
+            ctx.fillStyle = 'rgba(7, 18, 27, 0.96)';
+            ctx.fillRect(Math.round((NATIVE_WIDTH - msgW) / 2) - 8, footerY - 17, msgW + 16, 14);
+            font.draw(ctx, msg, Math.round((NATIVE_WIDTH - msgW) / 2), footerY - 14, { color: '#d8fff5' });
+        }
+        ctx.restore();
     }
 
     _openWorldMap() {
@@ -6854,16 +7286,23 @@ export class Game {
             const dmg = Math.max(1, Math.round(this.player.attackDamage * critMult * comboMult));
 
             if (enemy.takeHit(this.player.attackDirection, dmg)) {
+                this._hudTargetEnemy = enemy;
+                this._hudTargetLockUntil = this.gameTime + 0.65;
                 this.player.registerAttackHit(enemy.id);
                 const newTier = this.player.registerComboHit();
                 if (newTier > 0) this._onComboTierReached(newTier, enemy.cx, enemy.y);
                 this.screenShake = Math.max(this.screenShake, isCrit ? 0.85 : 0.55);
                 if (enemy === this.sandwormBoss) this.bossHpFlash = 0.3;
                 const slain = enemy.health <= 0;
-                this.toast = slain
-                    ? `${enemy.toastLabel} PURGED`
-                    : `${enemy.toastLabel} STAGGERED`;
-                this.toastTimer = 1.2;
+                // Ordinary hits already communicate through hit-stop, flash,
+                // sparks, the damage number, and the locked enemy panel.  A
+                // centered text toast on every swing covered the actors and
+                // made combat feel like debug narration.  Reserve this channel
+                // for the actual kill beat.
+                if (slain) {
+                    this.toast = `${enemy.toastLabel} PURGED`;
+                    this.toastTimer = 1.2;
+                }
                 // Impact audio: a meaty hit cue (crit gets the brighter ring),
                 // and a distinct crunch on the kill. Fills the long-standing
                 // gap where landing a blow made particles but no sound.
@@ -7117,6 +7556,8 @@ export class Game {
 
             // Cleave ignores the swing's per-enemy lockout.
             if (enemy.takeHit(this.player.attackDirection, dmg)) {
+                this._hudTargetEnemy = enemy;
+                this._hudTargetLockUntil = this.gameTime + 0.65;
                 if (enemy === this.sandwormBoss) this.bossHpFlash = 0.35;
                 this._spawnDamageNumber(ecx, ecy - 6, dmg, { crit: true });
                 const slain = enemy.health <= 0;
@@ -7263,6 +7704,14 @@ export class Game {
 
     _drawChatterBubbles(ctx) {
         if (!this.chatterBubbles || !this.chatterBubbles.length) return;
+        // Ambient conversation yields immediately to combat readability.
+        const combatNearby = this.enemies?.some((enemy) => {
+            if (!enemy?.isAlive?.()) return false;
+            const dx = enemy.cx - this.player.cx;
+            const dy = enemy.cy - this.player.cy;
+            return dx * dx + dy * dy < 176 * 176;
+        });
+        if (combatNearby) return;
         const font = this.assets.pixelFont;
         if (!font) return;
         for (let i = 0; i < this.chatterBubbles.length; i++) {
@@ -7337,7 +7786,10 @@ export class Game {
             return;
         }
         if (!this._rainDrops) this._rainDrops = [];
-        const maxDrops = Math.round(75 * this._rainLevel);
+        // Rain should communicate weather without laying a uniform hatch over
+        // every material in the scene. Fewer, more legible drops preserve the
+        // ground art and make storms feel spatial instead of screen-filtered.
+        const maxDrops = Math.round(34 * this._rainLevel);
         while (this._rainDrops.length < maxDrops) this._rainDrops.push(this._newRainDrop());
         while (this._rainDrops.length > maxDrops) this._rainDrops.pop();
         for (let i = 0; i < this._rainDrops.length; i++) {
@@ -7468,7 +7920,9 @@ export class Game {
         for (const p of this.particles) {
             if (p.ambient) ambientCount++;
         }
-        if (ambientCount >= 64) return;
+        // Ambient particles are punctuation, not wallpaper. A low cap keeps
+        // landmarks and silhouettes clean while still letting each biome move.
+        if (ambientCount >= 14) return;
 
         this._ambientParticleTimer = (this._ambientParticleTimer || 0) - dt;
         if (this._ambientParticleTimer > 0) return;
@@ -7476,7 +7930,7 @@ export class Game {
         const dayPalette = this._currentDayPalette();
         const nightFactor = dayPalette.nightFactor || 0;
         const spawnSpeedMult = 1.0 - nightFactor * 0.4;
-        this._ambientParticleTimer = (0.35 + Math.random() * 0.35) * spawnSpeedMult;
+        this._ambientParticleTimer = (0.85 + Math.random() * 0.55) * spawnSpeedMult;
 
         const biome = this.world.getBiomeInfoAtWorld(this.player.cx, this.player.cy);
         const margin = 24;
@@ -7745,6 +8199,8 @@ export class Game {
                         const dmg = Math.max(1, Math.round(p.damage * (isCrit ? 2 : 1)));
                         const landed = enemy.takeHit(p.direction || 0, dmg, { damageType: p.damageType });
                         if (landed) {
+                            this._hudTargetEnemy = enemy;
+                            this._hudTargetLockUntil = this.gameTime + 0.65;
                             const slain = enemy.health <= 0;
                             this._spawnDamageNumber(enemy.cx ?? enemy.x, (enemy.y ?? p.y) - 4, dmg, { variant: isCrit ? 'crit' : 'enemy' });
                             if (this.player.registerComboHit) this.player.registerComboHit();
@@ -8372,22 +8828,21 @@ export class Game {
         ctx.restore();
     }
 
-    // Per-biome color grade. One full-screen translucent quad with `multiply`
-    // composites a soft uniform wash that pulls every sprite into the same
-    // color family without retouching art. Modeled on the Hyper Light Drifter
-    // / Death's Door technique.
+    // Per-biome color grade. Material palettes now carry most of the biome
+    // identity, so this pass is deliberately tiny: it should nudge highlights,
+    // never veil sprites and terrain under one mid-value color.
     _drawBiomeColorGrade(ctx) {
         if (!this.world || !this.player) return;
         const biome = this.world.getBiomeInfoAtWorld(this.player.cx, this.player.cy);
         const tints = {
-            driftmere: { r: 200, g: 224, b: 200, a: 0.10 },
-            desert:    { r: 255, g: 218, b: 150, a: 0.13 },
-            canyon:    { r: 235, g: 160, b: 120, a: 0.14 },
-            salt:      { r: 215, g: 232, b: 250, a: 0.10 },
-            tropics:   { r: 170, g: 230, b: 190, a: 0.12 },
-            burnt:     { r: 235, g: 130, b: 90,  a: 0.15 },
-            steppe:    { r: 220, g: 195, b: 140, a: 0.11 },
-            ruins:     { r: 100, g: 170, b: 210, a: 0.18 },
+            driftmere: { r: 200, g: 224, b: 200, a: 0.020 },
+            desert:    { r: 255, g: 218, b: 150, a: 0.025 },
+            canyon:    { r: 235, g: 160, b: 120, a: 0.028 },
+            salt:      { r: 215, g: 232, b: 250, a: 0.018 },
+            tropics:   { r: 170, g: 230, b: 190, a: 0.022 },
+            burnt:     { r: 235, g: 130, b: 90,  a: 0.030 },
+            steppe:    { r: 220, g: 195, b: 140, a: 0.022 },
+            ruins:     { r: 100, g: 170, b: 210, a: 0.030 },
         };
         const tint = tints[biome.key] || tints.driftmere;
         
@@ -8397,10 +8852,10 @@ export class Game {
         const r = Math.round(tint.r * (1 - blendFactor) + p.r * blendFactor);
         const g = Math.round(tint.g * (1 - blendFactor) + p.g * blendFactor);
         const b = Math.round(tint.b * (1 - blendFactor) + p.b * blendFactor);
-        const a = tint.a + 0.03 * p.nightFactor;
+        const a = tint.a + 0.01 * p.nightFactor;
 
         ctx.save();
-        ctx.globalCompositeOperation = 'multiply';
+        ctx.globalCompositeOperation = 'soft-light';
         ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
         ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
         ctx.restore();
@@ -8419,11 +8874,11 @@ export class Game {
             const v = c.getContext('2d');
             const cx = NATIVE_WIDTH / 2;
             const cy = NATIVE_HEIGHT / 2;
-            const inner = NATIVE_HEIGHT * 0.42;
-            const outer = NATIVE_HEIGHT * 0.78;
+            const inner = NATIVE_HEIGHT * 0.62;
+            const outer = NATIVE_HEIGHT * 1.02;
             const g = v.createRadialGradient(cx, cy, inner, cx, cy, outer);
             g.addColorStop(0, 'rgba(0, 0, 0, 0)');
-            g.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
+            g.addColorStop(1, 'rgba(0, 0, 0, 0.18)');
             v.fillStyle = g;
             v.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
             this._vignetteCanvas = c;
@@ -9255,17 +9710,9 @@ export class Game {
             return;
         }
 
-        // R11 cinematic-redo: cosmic backdrop for the opening world-reveal.
-        // Drawn BEFORE the world so tiles render on top — outside world bounds
-        // (visible at the high-zoom peak shots) the backdrop shows through and
-        // sells the "island floating in space" feel. Alpha computed per-shot
-        // by _computeOpeningRevealAlpha() (0 during the 4-shot Driftmere
-        // drift, lerps in during shot 5 ascent, full during shot 6 hold,
-        // lerps out during shot 7 descent).
+        // Opening title/focus alpha. Camera endpoints and authored zoom are
+        // bounded, so the world itself always fills the frame at peak.
         const _revealAlpha = this._computeOpeningRevealAlpha();
-        if (_revealAlpha > 0.001) {
-            this._drawCosmicBackdrop(ctx, _revealAlpha);
-        }
 
         // Reduced Motion accessibility setting: damp camera shake to 25% of
         // its natural amplitude so the world still pulses with weight but
@@ -9292,6 +9739,9 @@ export class Game {
             shakeY += offY;
         }
 
+        const inWorldCinematic = !!(this.cinematic && this.cinematic.active);
+        const inLandmarkReveal = !!(this.landmarkDiscovery
+            && this.gameTime - this.landmarkDiscovery.startedAt < 3.4);
         this.camera.begin(ctx, shakeX, shakeY);
         if (this.deathState) {
             const d = this.deathState;
@@ -9306,21 +9756,34 @@ export class Game {
         this.world.drawGround(ctx, this.camera.x, this.camera.y, _viewW, _viewH, this.gameTime);
         this.world.drawLandmarks(ctx, this.gameTime);
 
-        const questFocus = this._currentQuestFocus();
+        // Compose the prop pass as a scene, not a flat atlas. Landmark site
+        // dressing lives below wildlife/entities, while the selected focal
+        // landmark also guides edge fades and secondary-prop hierarchy in the
+        // y-sorted pass. The visible list is shared so both layers make the
+        // exact same culling decision.
+        const visibleSceneProps = this.world.getVisibleProps(
+            this.camera.x, this.camera.y, _viewW, _viewH,
+        );
+        const sceneLandmark = this._selectSceneLandmark(visibleSceneProps);
+        this._drawLandmarkSiteStaging(ctx, visibleSceneProps, sceneLandmark);
+
+        const questFocus = (inWorldCinematic || inLandmarkReveal) ? null : this._currentQuestFocus();
         if (questFocus) {
             this._drawQuestBeacon(ctx, questFocus.x, questFocus.y);
         }
 
         // Ambient wildlife drifts beneath entities (props/player occlude them).
         if (this.wildlife) this.wildlife.draw(ctx);
-        this._drawEntitiesSorted(ctx);
-        this._drawNpcQuestMarkers(ctx);
+        this._drawEntitiesSorted(ctx, visibleSceneProps, sceneLandmark);
+        if (!inWorldCinematic && !inLandmarkReveal) this._drawNpcQuestMarkers(ctx);
 
-        if (this.elara && !this.hasTalkedToElara) this._drawElaraMarker(ctx);
+        if (!inWorldCinematic && !inLandmarkReveal && this.elara && !this.hasTalkedToElara) this._drawElaraMarker(ctx);
         this._drawProjectiles(ctx);
         this._drawItemDrops(ctx);
-        this._drawChatterBubbles(ctx);
-        this._drawNpcActivity(ctx);
+        if (!inWorldCinematic && !inLandmarkReveal) {
+            this._drawChatterBubbles(ctx);
+            this._drawNpcActivity(ctx);
+        }
         this._drawSwingFx(ctx);
         this._drawParticles(ctx);
         this._drawCritFlashes(ctx);
@@ -9334,14 +9797,12 @@ export class Game {
 
         // Day/night color overlay sits above the world but BELOW the HUD so
         // HUD text stays unmuddied. The HUD has its own dark backings.
-        // R11 cinematic-redo: attenuate these in-world post-FX by
-        // (1 - revealAlpha) during the opening world-reveal so the cosmic
-        // backdrop reads clean at peak. They were designed for gameplay
-        // and muddy the cosmic vista at full strength. ctx.globalAlpha
+        // Attenuate in-world post-FX during the opening overview so the map
+        // and title remain legible at the widest zoom. ctx.globalAlpha
         // multiplies the alpha of every subsequent fillStyle/drawImage,
         // including draws inside the function (the inner ctx.save() snapshots
         // the multiplier, so it carries through the function's own save/restore).
-        const _postFxMul = 1 - _revealAlpha;
+        const _postFxMul = 1 - _revealAlpha * 0.35;
         if (this.started && _postFxMul > 0.01) {
             if (_postFxMul < 0.999) {
                 ctx.save();
@@ -9360,6 +9821,16 @@ export class Game {
         }
         if (this.started) this._drawLowHealthVignette(ctx);
         if (this.started) this._drawWeather(ctx);
+        // Front-facing blade effects get a final world-space pass after color
+        // grading and weather. This preserves Shardfang's cyan identity in
+        // warm salt/desert hours while keeping it below every HUD element.
+        // UP swings remain behind the hero in Player.draw and never enter
+        // this pass.
+        if (this.started && this.player?.attackTimer > 0) {
+            this.camera.begin(ctx, shakeX, shakeY);
+            this.player.drawAttackOverlay?.(ctx);
+            this.camera.end(ctx);
+        }
         // Looksmaxx (Agent 3, R12): brief red wash when player just took
         // damage. Quickly decays; gated by motionSickness setting at the
         // setter (see justTookDamage handler).
@@ -9378,11 +9849,18 @@ export class Game {
             ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
             ctx.restore();
         }
-        // R11 cinematic-redo: opening cinematic title + skip hint. Sits
-        // above the cosmic backdrop and the world so the title reads
-        // against either layer. The dim veil + abstract realm dots from the
-        // prior implementation are GONE — the cosmic backdrop carries the
-        // grandness on its own. Gated by cinematic id.
+        // Ending pages own the entire presentation layer, even if a boss
+        // camera cinematic was still active on the frame the Tidewarden
+        // died. This must precede the generic cinematic return or page one
+        // renders as a blank world shot until that camera sequence releases.
+        if (this.endingState) {
+            this._hideDialogOverlay();
+            this._drawEndingSequence(ctx);
+            this._drawFrame(ctx);
+            return;
+        }
+        // Opening title + skip hint sits above the unobscured, bounded world
+        // overview. Gated by cinematic id.
         if (this.cinematic && this.cinematic.active && this.cinematic.id === 'opening') {
             this._drawOpeningRevealOverlay(ctx);
         }
@@ -9395,13 +9873,7 @@ export class Game {
             this._drawFrame(ctx);
             return;
         }
-        // Off-screen waypoint arrow points toward the current quest focus
-        // when the focus is outside the camera viewport. Five of six humans
-        // in playtest 2026-04-28 reported "I didn't know where to go" --
-        // the existing OBJECTIVE panel and on-screen nameplate aren't enough
-        // when the target is beyond the screen edge. Drawn before HUD so HUD
-        // can sit on top if it ever overlaps.
-        if (this.started) this._drawOffscreenWaypointArrow(ctx);
+        // Navigation is drawn once by _drawObjectiveArrow in the HUD pass.
         if (this.started) this._drawHUD(ctx);
         if (this.started && this.levelUpFlash > 0) {
             // Reduced motion: drop the bright full-screen flash intensity so
@@ -9539,8 +10011,8 @@ export class Game {
         if (this.worldMapOpen) this._drawWorldMap(ctx);
         if (this.constellationOpen) this._drawConstellation(ctx);
         if (this.skillTreeOpen) this._drawSkillTree(ctx);
+        if (this.inventoryOpen) this._drawInventory(ctx);
         if (this.deathState) this._drawDeathScreen(ctx);
-        if (this.endingState) this._drawEndingSequence(ctx);
         // PAUSED indicator on the canvas itself, drawn behind the DOM
         // pause-overlay (which sits at z-index 6 and dims the page).
         // Without this, the canvas just freezes silently and players think
@@ -9549,7 +10021,7 @@ export class Game {
         // R11 cinematic-redo: save-confirm flash. Drawn ABOVE HUD, BELOW
         // realm fade so the flash is hidden behind the fade if both fire
         // at the same time (a tombstone save + immediate portal entry).
-        if (this.saveFlashTimer > 0) this._drawSaveFlash(ctx);
+        if (this.saveFlashTimer > 0 && !this.inventoryOpen) this._drawSaveFlash(ctx);
         // R11 cinematic-redo: realm transition fade. Drawn ABOVE
         // everything so the swap is hidden behind full black at peak.
         if (this.realmFade) this._drawRealmFade(ctx);
@@ -9563,6 +10035,9 @@ export class Game {
     // first is the active flash, the second is unused here).
     _drawSaveFlash(ctx) {
         if (this.saveFlashTimer <= 0) return;
+        // The opening already has location and movement teaching beats. A
+        // background autosave must not become a fourth simultaneous UI layer.
+        if (this.gameTime < 10) return;
         const t = this.saveFlashTimer; // 1.0 → 0
         // Pop in fast, decay slow. Peak alpha 1 at t=0.625 and above.
         const alpha = Math.min(1, t * 1.6);
@@ -9605,87 +10080,398 @@ export class Game {
     }
 
     _drawPausedIndicator(ctx) {
-        const font = this.assets?.pixelFont;
-        if (!font) return;
-        // Soft dim under the text so it reads against busy backgrounds.
-        ctx.fillStyle = 'rgba(4, 7, 16, 0.42)';
+        // The DOM Tideworn menu owns pause hierarchy and progress copy. Keep
+        // the frozen world legible beneath it; the former giant PAUSED label,
+        // lore line and run-stat line ghosted through the panel as three more
+        // competing text layers.
+        ctx.fillStyle = 'rgba(4, 7, 16, 0.14)';
         ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+    }
 
-        // Looksmaxx (Agent 3, R12): center-screen radial vignette so the
-        // PAUSED text gets visual priority over a busy world behind it.
-        const vig = ctx.createRadialGradient(
-            NATIVE_WIDTH / 2, NATIVE_HEIGHT / 2,
-            Math.min(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.12,
-            NATIVE_WIDTH / 2, NATIVE_HEIGHT / 2,
-            Math.max(NATIVE_WIDTH, NATIVE_HEIGHT) * 0.55,
-        );
-        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        vig.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
-        ctx.fillStyle = vig;
-        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+    _landmarkSceneProfile(prop) {
+        if (!prop) return null;
+        const authored = LANDMARK_SCENE_PROFILES[prop.key];
+        if (authored) return authored;
+        if (!prop.discovery) return null;
+        return {
+            site: prop.aquatic ? 'water' : 'sanctuary',
+            footprintScale: 1.18,
+            focusY: 0.46,
+        };
+    }
 
-        const label = 'PAUSED';
-        const scale = 3;
-        const lw = font.measure(label, scale);
-        const x = Math.round((NATIVE_WIDTH - lw) / 2);
-        const y = Math.round(NATIVE_HEIGHT / 2 - 18);
-        // Looksmaxx (Agent 3, R12): subtle breathing scale on the PAUSED
-        // label + warm halo behind the text. Reads as an alive screen
-        // even while gameplay is frozen.
-        const breathe = 1 + Math.sin(this.gameTime * 1.4) * 0.04;
-        ctx.save();
-        ctx.translate(NATIVE_WIDTH / 2, y + 12);
-        ctx.scale(breathe, breathe);
-        const haloR = 38;
-        const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, haloR);
-        halo.addColorStop(0, 'rgba(255, 220, 130, 0.18)');
-        halo.addColorStop(1, 'rgba(255, 220, 130, 0)');
-        ctx.fillStyle = halo;
-        ctx.fillRect(-haloR, -haloR, haloR * 2, haloR * 2);
-        // Drop shadow then bright body so the word reads even with the
-        // settings panel overlay covering most of the page.
-        font.draw(ctx, label, -lw / 2 + 1, -12 + 1, { color: 'rgba(0, 0, 0, 0.7)', scale });
-        font.draw(ctx, label, -lw / 2, -12, { color: '#ffe78a', scale });
-        ctx.restore();
+    _selectSceneLandmark(visibleProps) {
+        const candidates = (visibleProps || []).filter((prop) => {
+            const profile = this._landmarkSceneProfile(prop);
+            return !!profile && profile.focal !== false;
+        });
+        if (!candidates.length) return null;
+        const viewCx = this.camera.x + (NATIVE_WIDTH * this.camera.scale) / 2;
+        const viewCy = this.camera.y + (NATIVE_HEIGHT * this.camera.scale) / 2;
+        const opening = this.cinematic?.active && this.cinematic.id === 'opening';
+        let best = null;
+        let bestScore = Number.POSITIVE_INFINITY;
+        for (const prop of candidates) {
+            const profile = this._landmarkSceneProfile(prop);
+            const subjectY = prop.baseY - prop.h * (profile?.focusY ?? 0.46);
+            const cameraDist = Math.hypot(prop.baseX - viewCx, subjectY - viewCy);
+            const playerDist = this.player
+                ? Math.hypot(prop.baseX - this.player.cx, prop.baseY - this.player.cy)
+                : cameraDist;
+            // Cinematics are composed around the lens; normal play is composed
+            // around the hero, with a small camera-centre tie-breaker.
+            const score = opening ? cameraDist : playerDist * 0.78 + cameraDist * 0.22;
+            if (score < bestScore) {
+                best = prop;
+                bestScore = score;
+            }
+        }
+        // Do not manufacture a focal attraction in ordinary traversal when
+        // the player is only seeing the distant edge of a landmark screen.
+        if (!opening && best && this.player) {
+            const dx = best.baseX - this.player.cx;
+            const dy = best.baseY - this.player.cy;
+            if (dx * dx + dy * dy > 190 * 190) return null;
+        }
+        return best;
+    }
 
-        // Round 5 (CC-54) — soft completion indicator under PAUSED:
-        // "STONES READ N/M [REALM]" gives the lore-collector a feel
-        // for progress without surfacing it in the HUD all the time.
-        const stoneTotal = (this.loreStones || []).length;
-        if (stoneTotal > 0) {
-            const stoneRead = this._getLoreReadCount();
-            const realmTag = (this.world?.realmLabel || '').toUpperCase();
-            const sub = `STONES READ ${stoneRead}/${stoneTotal}` + (realmTag ? ` IN ${realmTag}` : '');
-            const sw = font.measure(sub, 1);
-            const sx = Math.round((NATIVE_WIDTH - sw) / 2);
-            const sy = y + 22;
-            font.draw(ctx, sub, sx + 1, sy + 1, { color: 'rgba(0, 0, 0, 0.7)', scale: 1 });
-            font.draw(ctx, sub, sx, sy, { color: '#cfe9d8', scale: 1 });
+    _propPresentation(prop, focalProp, camX, camY, viewW, viewH) {
+        const left = Math.max(prop.x, camX);
+        const top = Math.max(prop.y, camY);
+        const right = Math.min(prop.x + prop.w, camX + viewW);
+        const bottom = Math.min(prop.y + prop.h, camY + viewH);
+        const visibleArea = Math.max(0, right - left) * Math.max(0, bottom - top);
+        const fullArea = Math.max(1, prop.w * prop.h);
+        const visibleRatio = Math.max(0, Math.min(1, visibleArea / fullArea));
+        const footprintW = Math.max(4, prop.colliderW || prop.footprintW || Math.round(prop.w * 0.2));
+        const footprintH = Math.max(3, prop.colliderH || prop.footprintH || Math.round(prop.h * 0.1));
+        const footprintVisible = prop.baseX + footprintW / 2 >= camX
+            && prop.baseX - footprintW / 2 <= camX + viewW
+            && prop.baseY >= camY
+            && prop.baseY - footprintH <= camY + viewH;
+        const authoredSceneProp = typeof this._landmarkSceneProfile === 'function'
+            ? !!this._landmarkSceneProfile(prop)
+            : !!prop.discovery;
+        // Smoothly attenuate cropped art instead of letting a one-pixel sliver
+        // of an unrelated monument become an accidental foreground subject.
+        const edgeT = Math.max(0, Math.min(1, (visibleRatio - 0.10) / 0.80));
+        const edgeSmooth = edgeT * edgeT * (3 - 2 * edgeT);
+        let alpha = visibleRatio >= 0.90 ? 1 : 0.26 + edgeSmooth * 0.74;
+
+        let hierarchy = 'support';
+        if (focalProp && prop === focalProp) {
+            hierarchy = 'focus';
+        } else if (prop.discovery) {
+            hierarchy = 'secondary-landmark';
+            if (focalProp) {
+                const separation = Math.hypot(
+                    prop.baseX - focalProp.baseX,
+                    prop.baseY - focalProp.baseY,
+                );
+                if (separation > 68) alpha *= 0.56;
+            }
+        } else if (focalProp) {
+            const separation = Math.hypot(
+                prop.baseX - focalProp.baseX,
+                prop.baseY - focalProp.baseY,
+            );
+            // Low-priority scatter beyond the active place recedes slightly;
+            // close supports still belong to the landmark vignette.
+            if (separation > 142 && prop.w * prop.h < 5200) alpha *= 0.82;
+
+            // A support silhouette may frame the focal place, but cannot sit
+            // at full strength directly across its hero art. Preserve the
+            // foreground read at half tone; the existing player/enemy fade is
+            // applied later if an actor is also underneath it.
+            const overlapLeft = Math.max(prop.x, focalProp.x);
+            const overlapTop = Math.max(prop.y, focalProp.y);
+            const overlapRight = Math.min(prop.x + prop.w, focalProp.x + focalProp.w);
+            const overlapBottom = Math.min(prop.y + prop.h, focalProp.y + focalProp.h);
+            const overlapArea = Math.max(0, overlapRight - overlapLeft)
+                * Math.max(0, overlapBottom - overlapTop);
+            const smallerArea = Math.max(1, Math.min(prop.w * prop.h, focalProp.w * focalProp.h));
+            if (overlapArea / smallerArea > 0.08 && prop.sortY >= focalProp.sortY - 3) {
+                alpha *= 0.80;
+                hierarchy = 'landmark-frame';
+            }
         }
 
-        // Run stats — small footer under the lore line. Shows time played
-        // (HH:MM or MM:SS), kills, deaths. Helps the player feel their
-        // progress without leaving the pause overlay.
-        if (this.runStats) {
-            const sec = Math.floor(this.runStats.secondsPlayed || 0);
-            const h = Math.floor(sec / 3600);
-            const m = Math.floor((sec % 3600) / 60);
-            const s = sec % 60;
-            const tStr = h > 0
-                ? `${h}H ${String(m).padStart(2, '0')}M`
-                : `${m}:${String(s).padStart(2, '0')}`;
-            const kills = (this.enemyKillCounts && this.enemyKillCounts.total) || 0;
-            const deaths = (this.runStats.deaths) || 0;
-            const line = `PLAYED ${tStr}   KILLS ${kills}   DEATHS ${deaths}`;
-            const lwS = font.measure(line, 1);
-            const sx2 = Math.round((NATIVE_WIDTH - lwS) / 2);
-            const sy2 = y + (stoneTotal > 0 ? 34 : 22);
-            font.draw(ctx, line, sx2 + 1, sy2 + 1, { color: 'rgba(0, 0, 0, 0.7)', scale: 1 });
-            font.draw(ctx, line, sx2, sy2, { color: '#ffd27b', scale: 1 });
+        // A solid collision must always keep a readable visual explanation.
+        // Nonblocking decorative edge slivers may fully disappear.
+        if (authoredSceneProp && !footprintVisible && visibleRatio < 0.80) alpha = 0;
+        else if (prop.blocking && footprintVisible) alpha = Math.max(visibleRatio > 0.04 ? 0.46 : 0, alpha);
+        else if (!footprintVisible && visibleRatio < 0.12) alpha = 0;
+        else if (!footprintVisible && visibleRatio < 0.34) alpha *= 0.30;
+        else if (visibleRatio < 0.075) alpha = 0;
+
+        return {
+            alpha: Math.max(0, Math.min(1, alpha)),
+            visibleRatio,
+            footprintVisible,
+            hierarchy,
+        };
+    }
+
+    _landmarkGroundingMetrics(prop, profile = this._landmarkSceneProfile(prop)) {
+        if (!prop || !profile) return null;
+        const colliderW = Math.max(
+            4,
+            Math.round(prop.colliderW || prop.footprintW || prop.w * 0.20),
+        );
+        const colliderH = Math.max(
+            3,
+            Math.round(prop.colliderH || prop.footprintH || prop.h * 0.10),
+        );
+        const authoredFootprintW = Math.max(colliderW, Math.round(prop.footprintW || colliderW));
+        const authoredFootprintH = Math.max(colliderH, Math.round(prop.footprintH || colliderH));
+        const foundationW = Math.min(128, Math.max(
+            colliderW + 8,
+            Math.round(Math.max(authoredFootprintW, prop.w * 0.54) * profile.footprintScale),
+        ));
+        const foundationH = Math.min(22, Math.max(
+            colliderH + 3,
+            Math.round(Math.max(authoredFootprintH, prop.h * 0.10) * 0.92),
+        ));
+        const contactW = Math.max(
+            colliderW + 4,
+            Math.min(foundationW - 6, Math.round(Math.max(colliderW, prop.w * 0.34))),
+        );
+        const contactH = Math.max(3, Math.min(7, colliderH));
+        return {
+            colliderW,
+            colliderH,
+            foundationW,
+            foundationH,
+            contactW,
+            contactH,
+            collisionHonest: foundationW >= colliderW + 4 && foundationH >= colliderH + 2,
+        };
+    }
+
+    _landmarkSitePalette(prop) {
+        const biome = this.world?.getBiomeInfoAtWorld?.(prop.baseX, prop.baseY);
+        return LANDMARK_SITE_PALETTES[biome?.key] || LANDMARK_SITE_PALETTES.driftmere;
+    }
+
+    _drawSteppedGroundOval(ctx, cx, baseY, width, height, color, alpha, inset = 0.28) {
+        const safeHeight = Math.max(1, Math.round(height));
+        for (let row = 0; row < safeHeight; row++) {
+            const normalized = Math.abs((row + 0.5) / safeHeight - 0.5) * 2;
+            const rowW = Math.max(4, Math.round(width * (1 - normalized * inset)));
+            ctx.globalAlpha = alpha * (0.76 + (1 - normalized) * 0.24);
+            ctx.fillStyle = color;
+            ctx.fillRect(
+                Math.round(cx - rowW / 2),
+                Math.round(baseY - safeHeight + row),
+                rowW,
+                1,
+            );
         }
     }
 
-    _drawEntitiesSorted(ctx) {
+    _drawLandmarkContact(ctx, prop, presentation, phase = 'under') {
+        const profile = this._landmarkSceneProfile(prop);
+        const grounding = this._landmarkGroundingMetrics(prop, profile);
+        if (!profile || !grounding || presentation?.alpha <= 0.01) return;
+        const palette = this._landmarkSitePalette(prop);
+        const cx = Math.round(prop.baseX);
+        const baseY = Math.round(prop.baseY + 1);
+        const alpha = (presentation?.alpha ?? 1) * (prop.alpha ?? 1);
+        const aquatic = profile.site === 'water' || !!prop.aquatic;
+
+        ctx.save();
+        if (phase === 'under') {
+            // The contact mark is driven by the real collider, not the image
+            // rectangle.  A player therefore never meets an invisible wall
+            // outside the dark, visibly load-bearing base.
+            this._drawSteppedGroundOval(
+                ctx,
+                cx,
+                baseY + 1,
+                grounding.contactW,
+                aquatic ? 3 : grounding.contactH,
+                palette.dark,
+                alpha * (aquatic ? 0.34 : 0.56),
+                0.62,
+            );
+        } else {
+            // A broken foreground lip overlaps the final art row.  This tiny
+            // occlusion is what makes roots, plinths, ruins, and machinery
+            // emerge from the terrain instead of ending as pasted cut-outs.
+            const half = Math.floor(grounding.contactW / 2);
+            const gap = Math.max(3, Math.floor(grounding.colliderW * 0.12));
+            ctx.globalAlpha = alpha * (aquatic ? 0.62 : 0.76);
+            ctx.fillStyle = aquatic ? palette.accent : palette.dark;
+            ctx.fillRect(cx - half, baseY - 1, Math.max(3, half - gap), 1);
+            ctx.fillRect(cx + gap, baseY - 1, Math.max(3, half - gap), 1);
+            ctx.globalAlpha = alpha * 0.48;
+            ctx.fillStyle = aquatic ? palette.light : palette.mid;
+            ctx.fillRect(cx - Math.floor(half * 0.72), baseY - 2, Math.max(3, Math.floor(half * 0.42)), 1);
+        }
+        ctx.restore();
+    }
+
+    _drawLandmarkSiteStaging(ctx, visibleProps, focalProp) {
+        if (!visibleProps?.length) return;
+        const camX = this.camera.x;
+        const camY = this.camera.y;
+        const viewW = NATIVE_WIDTH * this.camera.scale;
+        const viewH = NATIVE_HEIGHT * this.camera.scale;
+        for (const prop of visibleProps) {
+            const profile = this._landmarkSceneProfile(prop);
+            if (!profile) continue;
+            const presentation = this._propPresentation(prop, focalProp, camX, camY, viewW, viewH);
+            if (presentation.alpha <= 0.05 || presentation.visibleRatio < 0.12) continue;
+
+            const palette = this._landmarkSitePalette(prop);
+            const grounding = this._landmarkGroundingMetrics(prop, profile);
+            const width = grounding.foundationW;
+            const height = grounding.foundationH;
+            const cx = Math.round(prop.baseX);
+            const baseY = Math.round(prop.baseY + 1);
+            const focusStrength = prop === focalProp ? 1 : 0.64;
+            const stageAlpha = presentation.alpha * focusStrength;
+            let seed = 2166136261;
+            for (const char of String(prop.key || 'landmark')) {
+                seed ^= char.charCodeAt(0);
+                seed = Math.imul(seed, 16777619) >>> 0;
+            }
+
+            ctx.save();
+            // A restrained, pixel-stepped pool lets an emissive landmark
+            // colour the ground immediately around its source.  It is local
+            // (never a screen-space bloom), stays under actors, and retains
+            // the hard world pixel grid.
+            if (prop.glow) {
+                for (let ring = 3; ring >= 1; ring--) {
+                    const ringW = Math.round(width * (0.62 + ring * 0.11));
+                    const ringH = Math.max(3, Math.round(height * (0.62 + ring * 0.12)));
+                    this._drawSteppedGroundOval(
+                        ctx,
+                        cx - Math.round(width * 0.05),
+                        baseY,
+                        ringW,
+                        ringH,
+                        palette.accent,
+                        stageAlpha * (0.025 + (4 - ring) * 0.018),
+                        0.58,
+                    );
+                }
+            }
+
+            if (profile.site === 'water' || prop.aquatic) {
+                // Broken, asymmetric water lines read as displacement around a
+                // submerged footprint; full ellipses looked like UI target rings.
+                this._drawSteppedGroundOval(
+                    ctx, cx, baseY + 1, width, Math.max(4, height - 2),
+                    palette.dark, stageAlpha * 0.22, 0.68,
+                );
+                for (let row = 0; row < 4; row++) {
+                    const rippleW = Math.max(13, width - row * 12);
+                    const y = baseY + row * 3;
+                    ctx.fillStyle = row === 0 ? palette.dark : palette.accent;
+                    ctx.globalAlpha = stageAlpha * (row === 0 ? 0.48 : 0.26 - row * 0.035);
+                    ctx.fillRect(cx - Math.floor(rippleW / 2), y, Math.floor(rippleW * 0.34), 1);
+                    ctx.fillRect(cx + Math.floor(rippleW * 0.09), y, Math.floor(rippleW * 0.29), 1);
+                    if (row === 1) ctx.fillRect(cx - 2, y + 1, 4, 1);
+                }
+                ctx.restore();
+                continue;
+            }
+
+            // A shallow stepped footprint shares the local biome palette and
+            // sits below all actors. Its tapered rows avoid the square-card
+            // bases that made generated sprites feel pasted onto the terrain.
+            this._drawSteppedGroundOval(
+                ctx, cx, baseY + 1, width, height, palette.dark,
+                stageAlpha * 0.30, 0.68,
+            );
+            this._drawSteppedGroundOval(
+                ctx, cx - 1, baseY - 1, Math.max(10, width - 8), Math.max(3, height - 4),
+                palette.mid, stageAlpha * 0.30, 0.56,
+            );
+
+            // North-west light direction: the near/top-left foundation rim is
+            // always light, while the south-east edge stays ink-dark.  This
+            // gives generated art and native terrain one shared light source.
+            ctx.globalAlpha = stageAlpha * 0.52;
+            ctx.fillStyle = palette.light;
+            ctx.fillRect(cx - Math.round(width * 0.34), baseY - height + 1, Math.max(6, Math.round(width * 0.38)), 1);
+            ctx.fillRect(cx - Math.round(width * 0.43), baseY - height + 3, 1, Math.max(2, Math.round(height * 0.34)));
+            ctx.globalAlpha = stageAlpha * 0.54;
+            ctx.fillStyle = palette.dark;
+            ctx.fillRect(cx + Math.round(width * 0.08), baseY, Math.max(7, Math.round(width * 0.32)), 1);
+
+            // Sparse, deterministic material seams break the base into native
+            // terrain-sized clusters without bringing painterly noise back.
+            for (let i = 0; i < 6; i++) {
+                const hash = (seed + Math.imul(i + 1, 2654435761)) >>> 0;
+                const x = cx - Math.round(width * 0.36) + (hash % Math.max(8, Math.round(width * 0.72)));
+                const y = baseY - 3 - ((hash >>> 8) % Math.max(2, height - 5));
+                ctx.globalAlpha = stageAlpha * (i < 2 ? 0.42 : 0.30);
+                ctx.fillStyle = i < 2 ? palette.light : palette.dark;
+                ctx.fillRect(x, y, 2 + ((hash >>> 16) & 1), 1);
+            }
+
+            // Site-specific low silhouettes turn a prop into a place without
+            // introducing new blockers or hiding the approach lane.
+            ctx.globalAlpha = stageAlpha * 0.58;
+            if (profile.site === 'threshold') {
+                ctx.fillStyle = palette.light;
+                for (const side of [-1, 1]) {
+                    const x = cx + side * Math.round(width * 0.42);
+                    ctx.fillRect(x - 2, baseY - 3, 5, 2);
+                    ctx.fillRect(x - 1, baseY - 5, 3, 2);
+                    ctx.fillStyle = palette.dark;
+                    ctx.fillRect(x + side * 4, baseY - 1, 3, 1);
+                    ctx.fillStyle = palette.light;
+                }
+            } else if (profile.site === 'grove') {
+                for (let i = 0; i < 6; i++) {
+                    const side = i % 2 ? 1 : -1;
+                    const x = cx + side * (Math.round(width * 0.32) + (i % 3) * 4);
+                    const y = baseY - 2 - (i % 3);
+                    ctx.fillStyle = i % 3 === 0 ? palette.accent : palette.light;
+                    ctx.fillRect(x, y, 1, 3);
+                    ctx.fillRect(x + side, y + 1, 1, 2);
+                }
+            } else if (profile.site === 'hearth') {
+                ctx.fillStyle = palette.dark;
+                ctx.fillRect(cx - Math.round(width * 0.34), baseY - 4, Math.round(width * 0.20), 2);
+                ctx.fillRect(cx + Math.round(width * 0.15), baseY - 3, Math.round(width * 0.17), 2);
+                ctx.fillStyle = '#c66a2b';
+                ctx.fillRect(cx - 1, baseY - 5, 2, 1);
+            } else if (profile.site === 'ruin') {
+                // Broken masonry shares the same NW-lit, SE-inked treatment as
+                // the foundation and visually continues large ruin colliders.
+                for (const side of [-1, 1]) {
+                    const x = cx + side * Math.round(width * 0.39);
+                    ctx.fillStyle = palette.dark;
+                    ctx.fillRect(x - 4, baseY - 4, 8, 3);
+                    ctx.fillStyle = palette.light;
+                    ctx.fillRect(x - 3, baseY - 4, 4, 1);
+                    ctx.fillStyle = palette.mid;
+                    ctx.fillRect(x + side * 3, baseY - 6, 3, 2);
+                }
+            } else {
+                // Broken cardinal/circuit ticks are a recurring Zendoria
+                // signature. They imply a larger sacred footprint while the
+                // open arcs keep the landmark accessible and uncluttered.
+                const rx = Math.round(width * 0.48);
+                const ry = Math.max(4, Math.round(height * 0.58));
+                ctx.fillStyle = profile.site === 'orrery' ? palette.accent : palette.light;
+                ctx.fillRect(cx - rx, baseY - ry, 7, 1);
+                ctx.fillRect(cx + rx - 6, baseY - ry, 7, 1);
+                ctx.fillRect(cx - Math.round(rx * 0.62), baseY + 1, 5, 1);
+                ctx.fillRect(cx + Math.round(rx * 0.62) - 4, baseY + 1, 5, 1);
+                ctx.fillRect(cx - 1, baseY - height - 2, 3, 1);
+            }
+            ctx.restore();
+        }
+    }
+
+    _drawEntitiesSorted(ctx, visibleProps = null, focalProp = null) {
         const camX = this.camera.x;
         const camY = this.camera.y;
         // R11-followup: scale view to honor cinematic zoom-out so props
@@ -9696,12 +10482,72 @@ export class Game {
 
         const drawables = [];
 
-        for (const prop of this.world.getVisibleProps(camX, camY, viewW, viewH)) {
+        const props = visibleProps || this.world.getVisibleProps(camX, camY, viewW, viewH);
+        const presentationStats = [];
+        for (const prop of props) {
+            // Tall foreground foliage/architecture may legitimately sort in
+            // front of the player, but it must never erase the avatar. Fade
+            // only the overlapping foreground silhouette; distant props keep
+            // full opacity and depth sorting still works normally.
+            const hidesPlayer = prop.w >= 28 && prop.h >= 34
+                && prop.baseY >= this.player.cy - 2
+                && prop.baseY - this.player.cy <= 30
+                && this.player.cx >= prop.x + 3
+                && this.player.cx <= prop.x + prop.w - 3
+                && this.player.cy >= prop.y + 4;
+            const hidesNearbyEnemy = !hidesPlayer && prop.w >= 28 && prop.h >= 34
+                && this.enemies.some((enemy) => {
+                    if (!enemy.isAlive?.()) return false;
+                    const pdx = enemy.cx - this.player.cx;
+                    const pdy = enemy.cy - this.player.cy;
+                    if (pdx * pdx + pdy * pdy > 104 * 104) return false;
+                    const enemySortY = enemy.y + enemy.h;
+                    return prop.sortY >= enemySortY - 2
+                        && prop.sortY - enemySortY <= 30
+                        && enemy.cx >= prop.x + 3
+                        && enemy.cx <= prop.x + prop.w - 3
+                        && enemy.cy >= prop.y + 4;
+                });
+            const presentation = this._propPresentation(prop, focalProp, camX, camY, viewW, viewH);
+            const grounding = this._landmarkGroundingMetrics(prop);
+            presentationStats.push({
+                key: prop.key,
+                alpha: presentation.alpha,
+                visibleRatio: presentation.visibleRatio,
+                footprintVisible: presentation.footprintVisible,
+                hierarchy: presentation.hierarchy,
+                blocking: !!prop.blocking,
+                grounded: grounding?.collisionHonest
+                    || !!prop.aquatic
+                    || (prop.footprintW || 0) > 0,
+                foundationW: grounding?.foundationW || 0,
+                foundationH: grounding?.foundationH || 0,
+                colliderW: grounding?.colliderW || prop.colliderW || 0,
+                colliderH: grounding?.colliderH || prop.colliderH || 0,
+                collisionHonest: grounding?.collisionHonest ?? !prop.blocking,
+            });
+            if (presentation.alpha <= 0.01) continue;
+            const actorOcclusionAlpha = hidesPlayer ? 0.38 : (hidesNearbyEnemy ? 0.48 : 1);
+            const propDrawAlpha = presentation.alpha * actorOcclusionAlpha;
             drawables.push({
-                sortY: prop.sortY,
-                draw: () => this.world.drawProp(ctx, prop),
+                // A support that geometrically crosses the focal landmark is
+                // treated as its background frame. This preserves an opaque,
+                // honest collider and clean pixel edges without letting a
+                // random palm/trunk erase the authored hero silhouette.
+                sortY: presentation.hierarchy === 'landmark-frame' && focalProp
+                    ? Math.min(prop.sortY, focalProp.sortY - 1)
+                    : prop.sortY,
+                draw: () => {
+                    this._drawLandmarkContact(ctx, prop, { ...presentation, alpha: propDrawAlpha }, 'under');
+                    this.world.drawProp(ctx, prop, { alphaMultiplier: propDrawAlpha });
+                    this._drawLandmarkContact(ctx, prop, { ...presentation, alpha: propDrawAlpha }, 'over');
+                },
             });
         }
+        // Exposed only as deterministic visual-QA telemetry; gameplay never
+        // reads it. The regression harness uses this to guard invisible solid
+        // blockers and full-strength clipped sprites.
+        this._lastPropPresentationStats = presentationStats;
 
         for (const structure of this.world.getVisibleStructures(camX, camY, viewW, viewH)) {
             drawables.push({
@@ -9964,6 +10810,13 @@ export class Game {
 
     _drawNpcNameplates(ctx) {
         if (!this.player) return;
+        if (this.cinematic && this.cinematic.active) return;
+        if (this.landmarkDiscovery && this.gameTime - this.landmarkDiscovery.startedAt < 3.4) return;
+        if (this._hudBiomeArrivedAt != null && this.gameTime - this._hudBiomeArrivedAt < 3.2) return;
+        // Once the explicit interaction prompt owns the screen, it already
+        // names the target. Suppress the world-space plate so the two labels
+        // cannot stack across the player/NPC silhouettes.
+        if (this._getNearbyNpc() || this._playerNearElara() || this._playerNearBoatman()) return;
         // Boss-intro banner gets the stage to itself — nameplates printed
         // through 'THE TIDEWARDEN AWAKENS' in playtest screenshots.
         if (this.importantToastTimer > 0 && this.importantToast) return;
@@ -10019,11 +10872,25 @@ export class Game {
             ctx.restore();
         };
 
-        if (this.elara) drawNameplate(this.elara, 'ELARA', '#ffd88a');
-        if (this.boatman) drawNameplate(this.boatman, 'BOATMAN', '#8effec');
-        for (const npc of (this.npcs || [])) {
-            drawNameplate(npc, npc.name || 'NPC');
+        const candidates = [];
+        // Before the first conversation Elara owns the persistent quest
+        // marker, so a second proximity nameplate would duplicate her name.
+        if (this.elara && this.hasTalkedToElara) {
+            candidates.push({ npc: this.elara, name: 'ELARA', accent: '#ffd88a' });
         }
+        if (this.boatman) candidates.push({ npc: this.boatman, name: 'BOATMAN', accent: '#8effec' });
+        for (const npc of (this.npcs || [])) {
+            candidates.push({ npc, name: npc.name || 'NPC', accent: '#ffe78a' });
+        }
+        candidates.sort((a, b) => {
+            const adx = a.npc.cx - this.player.cx;
+            const ady = a.npc.cy - this.player.cy;
+            const bdx = b.npc.cx - this.player.cx;
+            const bdy = b.npc.cy - this.player.cy;
+            return adx * adx + ady * ady - (bdx * bdx + bdy * bdy);
+        });
+        const nearest = candidates.find(({ npc }) => npc.nameplateAlpha > 0);
+        if (nearest) drawNameplate(nearest.npc, nearest.name, nearest.accent);
     }
 
     _drawInteractPrompt(ctx, label = 'E: INTERACT') {
@@ -11116,7 +11983,9 @@ export class Game {
         const panelX = Math.round((NATIVE_WIDTH - panelW) / 2);
         const panelY = NATIVE_HEIGHT - panelH - 60;
 
-        const fadeIn = r.timer > 4.7 ? (5 - r.timer) / 0.3 : 1;
+        const duration = Number.isFinite(r.duration) ? r.duration : 5;
+        const elapsed = Math.max(0, duration - r.timer);
+        const fadeIn = elapsed < 0.3 ? elapsed / 0.3 : 1;
         const fadeOut = r.timer < 0.5 ? r.timer / 0.5 : 1;
         const alpha = Math.max(0, Math.min(1, Math.min(fadeIn, fadeOut)));
 
@@ -11616,6 +12485,7 @@ export class Game {
 
     _drawNpcQuestMarkers(ctx) {
         if (!this.npcs || !this.npcs.length) return;
+        if (this._hudBiomeArrivedAt != null && this.gameTime - this._hudBiomeArrivedAt < 3.2) return;
         const font = this.assets.pixelFont;
         const pulse = Math.sin(this.gameTime * 5) * 0.5 + 0.5;
         for (const npc of this.npcs) {
@@ -11635,6 +12505,7 @@ export class Game {
     }
 
     _drawElaraMarker(ctx) {
+        if (this._hudBiomeArrivedAt != null && this.gameTime - this._hudBiomeArrivedAt < 3.2) return;
         const font = this.assets.pixelFont;
         const label = 'ELARA';
         const textW = font.measure(label, 1);
@@ -11909,10 +12780,216 @@ export class Game {
         return (col >= 8 && col <= 16) && (row >= 48 && row <= 50);
     }
 
+    _drawTidewornHud(ctx, font, biomeInfo) {
+        const accent = biomeInfo.accent || '#7fe8f2';
+        const weapon = this.player.currentWeapon
+            ? this.player.currentWeapon()
+            : { name: 'SHARDFANG', id: 'shardfang' };
+        const hasStaff = this.player.hasWeapon && this.player.hasWeapon('aetherStaff');
+
+        const drawFrame = (x, y, w, h, frameAccent = accent) => {
+            const panel = ctx.createLinearGradient(x, y, x, y + h);
+            panel.addColorStop(0, 'rgba(7, 18, 27, 0.94)');
+            panel.addColorStop(1, 'rgba(4, 10, 18, 0.88)');
+            ctx.fillStyle = panel;
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = 'rgba(216, 255, 245, 0.20)';
+            ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+            ctx.fillStyle = frameAccent;
+            ctx.fillRect(x, y, 2, h);
+            // Echo Compass corners: the north-east tick is intentionally
+            // absent, the recurring visual signature of Zendoria's UI.
+            ctx.fillRect(x + 5, y + 3, 4, 1);
+            ctx.fillRect(x + 4, y + 4, 1, 4);
+            ctx.fillRect(x + w - 9, y + h - 4, 4, 1);
+            ctx.fillRect(x + w - 5, y + h - 8, 1, 4);
+        };
+
+        const leftX = 6;
+        const leftY = 6;
+        // Keep only fight-state information permanently visible. The weapon
+        // name is already established by equip/loot feedback; repeating it as
+        // the largest HUD word cost a quarter of the viewport in every frame.
+        const leftW = 72;
+        const leftH = 17;
+        drawFrame(leftX, leftY, leftW, leftH);
+
+        const weaponIcon = this.assets.weaponIcons?.[weapon.id] || this.assets.swordIcon;
+        if (weaponIcon) ctx.drawImage(weaponIcon, leftX + 5, leftY + 3, 10, 10);
+
+        const barX = leftX + 18;
+        const barY = leftY + 3;
+        const barW = 34;
+        const hpPct = this.player.maxHealth > 0
+            ? Math.max(0, Math.min(1, this.player.health / this.player.maxHealth))
+            : 1;
+        ctx.fillStyle = '#1c1720';
+        ctx.fillRect(barX, barY, barW, 5);
+        ctx.fillStyle = hpPct < 0.3 ? '#e86a8d' : '#c66a2b';
+        ctx.fillRect(barX + 1, barY + 1, Math.round((barW - 2) * hpPct), 3);
+        ctx.fillStyle = 'rgba(255, 238, 194, 0.48)';
+        ctx.fillRect(barX + 1, barY + 1, Math.round((barW - 2) * hpPct), 1);
+        font.draw(ctx, `${this.player.health}/${this.player.maxHealth}`, leftX + 55, leftY + 2, {
+            color: hpPct < 0.3 ? '#ffd2dc' : '#f4c66a',
+        });
+
+        const attackReady = 1 - (this.player.attackCooldownTimer / Math.max(0.0001, this.player.attackCooldown));
+        const dashReady = 1 - (this.player.dashCooldownTimer / Math.max(0.0001, this.player.dashCooldown));
+        const pipY = leftY + 12;
+        ctx.fillStyle = '#17242c';
+        ctx.fillRect(leftX + 18, pipY, 14, 2);
+        ctx.fillRect(leftX + 35, pipY, 14, 2);
+        ctx.fillStyle = '#f4c66a';
+        ctx.fillRect(leftX + 18, pipY, Math.round(14 * Math.max(0, Math.min(1, attackReady))), 1);
+        ctx.fillStyle = '#66d7c4';
+        ctx.fillRect(leftX + 35, pipY, Math.round(14 * Math.max(0, Math.min(1, dashReady))), 1);
+
+        if (hasStaff) {
+            const manaPct = this.player.maxMana > 0
+                ? Math.max(0, Math.min(1, this.player.mana / this.player.maxMana))
+                : 0;
+            ctx.fillStyle = '#101a2a';
+            ctx.fillRect(leftX + 52, pipY, 14, 2);
+            ctx.fillStyle = '#7fe8f2';
+            ctx.fillRect(leftX + 52, pipY, Math.round(14 * manaPct), 1);
+        } else if (this.hasLevelUpAbility) {
+            const xpPct = this.player.xpToNext > 0
+                ? Math.max(0, Math.min(1, this.player.xp / this.player.xpToNext))
+                : 0;
+            ctx.fillStyle = '#182126';
+            ctx.fillRect(leftX + 52, pipY, 14, 2);
+            ctx.fillStyle = '#9b67d8';
+            ctx.fillRect(leftX + 52, pipY, Math.round(14 * xpPct), 1);
+        }
+
+        if (!this.settings.quietUi && !this._isInStillRoom()) {
+            const objectiveText = this._currentObjectiveText();
+            if (this.lastObjectiveText !== null && this.lastObjectiveText !== objectiveText) {
+                this.objectivePulseTimer = 2.5;
+            }
+            this.lastObjectiveText = objectiveText;
+            const pulse = Math.max(0, Math.min(1, this.objectivePulseTimer / 2.5));
+            // The quest thread is a toast when it changes, not a permanent
+            // second title bar. Navigation already has a world-space beacon.
+            if (pulse > 0) {
+                const objectiveW = Math.min(188, NATIVE_WIDTH - leftW - 38);
+                const objectiveH = 18;
+                const objectiveX = NATIVE_WIDTH - objectiveW - 6;
+                drawFrame(objectiveX, 6, objectiveW, objectiveH, '#f4c66a');
+                const line = this._clampPixelText(`THREAD: ${objectiveText}`, objectiveW - 16);
+                font.draw(ctx, line, objectiveX + 8, 11, { color: '#eefcf7' });
+            }
+        }
+
+        // Region arrival card is transient; location identity comes from the
+        // world itself after this beat instead of occupying the HUD forever.
+        if (this._hudBiomeKey !== biomeInfo.key) {
+            this._hudBiomeKey = biomeInfo.key;
+            this._hudBiomeArrivedAt = this.gameTime;
+        }
+        const arrivalAge = this.gameTime - (this._hudBiomeArrivedAt ?? -99);
+        const arrivalActive = !this.settings.quietUi && arrivalAge >= 0 && arrivalAge < 1.9;
+        if (arrivalActive) {
+            const descriptors = {
+                driftmere: 'SEA-GLASS HAVEN',
+                desert: 'THE AMBERWAKE',
+                canyon: 'WIND-CUT REDSTONE',
+                salt: 'GLASSREACH EXPANSE',
+                tropics: 'MOON-LOTUS WETLAND',
+                burnt: 'EMBER-SCARRED EAST',
+                steppe: 'THE LAST WILD ROAD',
+                ruins: 'DROWNED ASTRAL SANCTUM',
+            };
+            const alphaIn = Math.min(1, arrivalAge / 0.25);
+            const alphaOut = Math.min(1, (1.9 - arrivalAge) / 0.48);
+            const alpha = Math.max(0, Math.min(alphaIn, alphaOut));
+            const title = biomeInfo.label || biomeInfo.hudLabel || 'ZENDORIA';
+            const subtitle = descriptors[biomeInfo.key] || 'TIDEWORN FRONTIER';
+            const cardW = Math.min(126, Math.max(font.measure(title, 1), font.measure(subtitle, 1)) + 12);
+            // Keep location identity in a HUD-safe corner. A centered card
+            // obscured the player, nearby threats, and the authored opening
+            // composition on the first controllable seconds of every biome.
+            const cardX = NATIVE_WIDTH - cardW - 6;
+            const cardY = 27;
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            drawFrame(cardX, cardY, cardW, 18, accent);
+            font.draw(ctx, title, cardX + Math.round((cardW - font.measure(title, 1)) / 2), cardY + 2, { color: '#d8fff5' });
+            const subtitleLine = this._clampPixelText(subtitle, cardW - 12);
+            font.draw(ctx, subtitleLine, cardX + Math.round((cardW - font.measure(subtitleLine, 1)) / 2), cardY + 9, { color: accent });
+            ctx.restore();
+        }
+        this.lastTidewornHudPresentation = Object.freeze({
+            persistent: Object.freeze({ x: leftX, y: leftY, w: leftW, h: leftH }),
+            viewportShare: (leftW * leftH) / (NATIVE_WIDTH * NATIVE_HEIGHT),
+            weaponNameRendered: false,
+            arrivalActive,
+            arrivalAge,
+        });
+    }
+
+    _drawLandmarkDiscovery(ctx, font) {
+        const discovery = this.landmarkDiscovery;
+        if (!discovery) return;
+        const age = this.gameTime - discovery.startedAt;
+        if (age >= 3.4) {
+            this.landmarkDiscovery = null;
+            return;
+        }
+        const inAlpha = Math.min(1, age / 0.22);
+        const outAlpha = Math.min(1, (3.4 - age) / 0.55);
+        const alpha = Math.max(0, Math.min(inAlpha, outAlpha));
+        const title = 'LANDMARK';
+        const progress = discovery.milestone
+            ? `SKILL AWAKENED  ${discovery.count}/${discovery.total}`
+            : `ECHO ${discovery.count}/${discovery.total}`;
+        const eyebrow = `${title}  ·  ${progress}`;
+        const w = Math.min(
+            NATIVE_WIDTH - 32,
+            Math.max(font.measure(eyebrow, 1), font.measure(discovery.name, 1)) + 14,
+        );
+        const h = 18;
+        // Place the compact card opposite the newly revealed subject. The old
+        // centre-screen modal hid the very landmark it was celebrating.
+        const focusScreenX = (Number.isFinite(discovery.focusX)
+            ? (discovery.focusX - this.camera.x) / Math.max(0.001, this.camera.scale)
+            : NATIVE_WIDTH / 2);
+        const focusScreenY = (Number.isFinite(discovery.focusY)
+            ? (discovery.focusY - this.camera.y) / Math.max(0.001, this.camera.scale)
+            : NATIVE_HEIGHT / 2);
+        const x = focusScreenX > NATIVE_WIDTH / 2 ? 6 : NATIVE_WIDTH - w - 6;
+        const y = focusScreenY < NATIVE_HEIGHT / 2 ? NATIVE_HEIGHT - h - 18 : 44;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const panel = ctx.createLinearGradient(x, y, x, y + h);
+        panel.addColorStop(0, 'rgba(7, 18, 27, 0.97)');
+        panel.addColorStop(1, 'rgba(8, 16, 24, 0.92)');
+        ctx.fillStyle = panel;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = discovery.milestone ? '#f4c66a' : '#66d7c4';
+        ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+        ctx.fillStyle = discovery.milestone ? '#f4c66a' : '#66d7c4';
+        ctx.fillRect(x, y, 2, h);
+        font.draw(ctx, eyebrow, x + Math.round((w - font.measure(eyebrow, 1)) / 2), y + 1, {
+            color: discovery.milestone ? '#f4c66a' : '#78a96b',
+        });
+        font.draw(ctx, discovery.name, x + Math.round((w - font.measure(discovery.name, 1)) / 2), y + 9, { color: '#d8fff5' });
+        ctx.restore();
+    }
+
     _drawHUD(ctx) {
         const font = this.assets.pixelFont;
         const biomeInfo = this.world.getBiomeInfoAtWorld(this.player.cx, this.player.cy);
         const regionLabel = biomeInfo.hudLabel || this.world.realmLabel;
+
+        // Dialogue and modal map states own the whole presentation layer.
+        if (this.dialog || this.worldMapOpen || this.inventoryOpen || this.deathState) return;
+        this._drawTidewornHud(ctx, font, biomeInfo);
+        this._drawLandmarkDiscovery(ctx, font);
+
+        // Legacy full-width panels are retained behind a dead branch for one
+        // release while save/test fixtures migrate to the compact layout.
+        if (false) {
 
         // Round 5 — HUD weapon strip is dynamic. Mana bar only appears once
         // the Aether Staff has been unlocked. Panel height grows accordingly.
@@ -12162,6 +13239,8 @@ export class Game {
             });
         }
 
+        }
+
         if (this.hasLevelUpAbility && this.player.skillPoints > 0) {
             this._drawSkillPointBeacon(ctx);
         }
@@ -12227,12 +13306,16 @@ export class Game {
         //     fall back to the short-fade movement/combat hints so the HUD
         //     stops shouting once the player is clearly oriented.
         this._directiveBannerTopY = null;
-        const inDriftmerePreFrontier = this.currentRealmId !== 'frontier';
+        const inDriftmerePreFrontier = this.currentRealmId === 'driftmere';
         const directivePhase = !this.hasTalkedToElara
             ? 'find-elara'
             : (inDriftmerePreFrontier ? 'enter-portal' : null);
-        const showPersistentDirective = directivePhase !== null;
-        const showShortHint = !showPersistentDirective && this.gameTime < 10;
+        // Let the region arrival card finish before onboarding speaks. This
+        // keeps the first controllable frame from stacking three UI panels.
+        const onboardingArrival = this._hudBiomeArrivedAt ?? this.biomeArrivalTime ?? -999;
+        const onboardingClear = this.gameTime - onboardingArrival >= 3.2;
+        const showPersistentDirective = onboardingClear && directivePhase !== null && this.gameTime < 8;
+        const showShortHint = onboardingClear && !showPersistentDirective && this.gameTime < 10;
         // Also yield the bottom directive strip to the boss-intro banner, for
         // consistency with the nameplate/arrow/lore suppression (M2). Rare in
         // practice — the directive strip only shows in the early tutorial — but
@@ -12459,14 +13542,42 @@ export class Game {
         }
 
         this._nearbyPanelTopY = null;
-        for (const enemy of this.enemies) {
+        const panelEnemies = [...this.enemies].sort((a, b) => {
+            const locked = this._hudTargetEnemy;
+            if (a === locked && b !== locked) return -1;
+            if (b === locked && a !== locked) return 1;
+            const adx = a.cx - this.player.cx;
+            const ady = a.cy - this.player.cy;
+            const bdx = b.cx - this.player.cx;
+            const bdy = b.cy - this.player.cy;
+            return adx * adx + ady * ady - (bdx * bdx + bdy * bdy);
+        });
+        for (const enemy of panelEnemies) {
             if (!enemy.isAlive()) continue;
             // Bosses have their own center-screen bar — the nearby panel
             // double-displayed the Tidewarden and collided with its bar.
             if (enemy === this.sandwormBoss || enemy === this.tidewardenBoss) continue;
             const dx = enemy.cx - this.player.cx;
             const dy = enemy.cy - this.player.cy;
-            if (dx * dx + dy * dy > 88 * 88) continue;
+            const lockGrace = enemy === this._hudTargetEnemy
+                && this.gameTime < (this._hudTargetLockUntil || 0);
+            if (!lockGrace && dx * dx + dy * dy > 88 * 88) continue;
+            // Discovery and travel should not summon a full combat panel just
+            // because an idle creature happens to be nearby (or hidden behind
+            // a tall foreground prop).  Panels belong to an actual exchange:
+            // a locked target, an alert/attack state, or a wounded enemy.
+            const engaged = lockGrace
+                || enemy.health < enemy.maxHealth
+                || ['attack', 'windup', 'stunned', 'hurt'].includes(enemy.state)
+                || enemy.attackTimer > 0
+                || enemy.stunTimer > 0
+                || enemy.hitFlashTimer > 0
+                || enemy.flashTimer > 0;
+            if (!engaged) continue;
+            const enemyScreenX = enemy.cx - (this.camera?.x || 0);
+            const enemyScreenY = enemy.cy - (this.camera?.y || 0);
+            if (enemyScreenX < -16 || enemyScreenX > NATIVE_WIDTH + 16
+                || enemyScreenY < 20 || enemyScreenY > NATIVE_HEIGHT + 16) continue;
 
             const label = enemy.hudLabel || 'ENEMY';
             const panelW = Math.max(112, font.measure(label, 1) + 27);
@@ -13029,9 +14140,11 @@ export class Game {
             this.input.wasPressed('Space') ||
             this.input.wasPressed('NumpadEnter')
         );
-        // Auto-advance after a generous read time so AFK players still see
-        // the whole sequence.
-        const autoAdvance = this.endingPageTimer >= 7.5;
+        // Auto-advance after a genuinely comfortable read time. The longest
+        // card has six lines; 7.5 seconds could move it on while a slower
+        // reader was still finishing (and made screen-reader/screenshot
+        // capture needlessly fragile).
+        const autoAdvance = this.endingPageTimer >= 12;
 
         if (this.endingState === 'cutscene') {
             if (advance || autoAdvance) {
@@ -13342,6 +14455,20 @@ export class Game {
 
             if (aliveNearNode >= node.maxAlive) continue;
 
+            // Encounter hygiene: nests never materialize enemies on top of
+            // authored landmarks, NPC conversations, portals, or shrines.
+            const protectedAnchors = [
+                ...(this.world.decorProps || []).filter((prop) => prop.discovery).map((prop) => ({ x: prop.baseX, y: prop.baseY })),
+                ...(this.npcs || []).map((npc) => ({ x: npc.cx, y: npc.cy })),
+                ...(this.portals || []).map((portal) => ({ x: portal.cx, y: portal.cy })),
+                ...(this.shrines || []).map((shrine) => ({ x: shrine.cx, y: shrine.cy })),
+            ];
+            if (protectedAnchors.some((anchor) => {
+                const ax = anchor.x - node.x;
+                const ay = anchor.y - node.y;
+                return ax * ax + ay * ay < 72 * 72;
+            })) continue;
+
             const spawn = this._spawnEnemy({
                 kind: node.kind,
                 x: node.x + (Math.random() * 10 - 5),
@@ -13363,7 +14490,7 @@ export class Game {
             localStorage.setItem(this.saveKey, encodeSave(this._snapshotGame()));
             // R11 cinematic-redo: brief HUD-corner flash so players know the
             // save landed. Drawn in _drawSaveFlash; decays in _update.
-            this.saveFlashTimer = 1.0;
+            if (!this._suppressSaveFlash) this.saveFlashTimer = 1.0;
         } catch (error) {
             console.warn('Zendoria save skipped:', error);
         }
@@ -13475,6 +14602,10 @@ export class Game {
 
     _showDeathOverlay() {
         if (!this.deathOverlay) return;
+        // A prior reload/quit fade may have installed inline animation state.
+        // Clear it before revealing a new death screen.
+        this.deathOverlay.style.transition = '';
+        this.deathOverlay.style.opacity = '';
         this.deathOverlay.classList.remove('hidden');
         // force reflow so the browser actually animates the opacity transition
         void this.deathOverlay.offsetWidth;
@@ -13556,6 +14687,13 @@ export class Game {
             // during the fade did nothing. Now it snaps to idle.
             if (this.input.wasPressed('Space') || this.input.wasPressed('Enter') || this.input.wasPressed('Escape')) {
                 d.timer = DEATH_FADE_DURATION;
+                // Keep the visual state in lockstep with the logical skip.
+                // Otherwise the menu becomes interactive while the 2.4s CSS
+                // fade still leaves its choices almost invisible.
+                if (this.deathOverlay) {
+                    this.deathOverlay.style.transition = 'none';
+                    this.deathOverlay.style.opacity = '1';
+                }
             }
             d.timer = Math.min(DEATH_FADE_DURATION, d.timer + dt);
             if (d.timer >= DEATH_FADE_DURATION) {
@@ -13635,9 +14773,10 @@ export class Game {
                 }
             }
 
-            if (this.input.wasPressed('Escape')) {
-                this._beginDeathTransition('quit');
-            }
+            // Escape is intentionally ignored on the idle choice screen.
+            // Quitting is already an explicit left/right + confirm option;
+            // treating a panic-mashed Escape as Quit could throw a player
+            // back to the title before they ever see the reload choices.
         }
 
         this._syncDeathOverlay();
@@ -13688,6 +14827,10 @@ export class Game {
         d.phase = 'fade-out';
         d.transitionTimer = 0;
         d.transitionTarget = { kind: target, payload };
+        // Fade-out opacity is driven per frame over
+        // DEATH_OUTFADE_DURATION; the overlay's 2.4s entrance transition
+        // must not smooth/restart those writes and turn the exit into a pop.
+        if (this.deathOverlay) this.deathOverlay.style.transition = 'none';
         this._playBeep(380, 0.2, 'triangle', 0.14);
     }
 
@@ -13698,7 +14841,10 @@ export class Game {
             this.deathState = null;
             this._hideDeathOverlay();
             this._stopDeathSound();
-            if (this.deathOverlay) this.deathOverlay.style.opacity = '';
+            if (this.deathOverlay) {
+                this.deathOverlay.style.opacity = '';
+                this.deathOverlay.style.transition = '';
+            }
             return;
         }
 
@@ -13706,7 +14852,10 @@ export class Game {
         this.deathState = null;
         this._hideDeathOverlay();
         this._stopDeathSound();
-        if (this.deathOverlay) this.deathOverlay.style.opacity = '';
+        if (this.deathOverlay) {
+            this.deathOverlay.style.opacity = '';
+            this.deathOverlay.style.transition = '';
+        }
 
         if (kind === 'quit') {
             this._resetSession();
@@ -14530,87 +15679,67 @@ export class Game {
     }
 
     _startOpeningCinematic() {
-        // R11 cinematic-redo: grand opening. The original 4-shot Driftmere
-        // drift (12s, shots 1-4) is preserved. Shots 5-7 (~7s) rise above
-        // the Amberwake Gate portal, hold at a high cosmic vista, and
-        // descend back to the player. Total runtime ~19s. Skip works at
-        // any point. Peak zoom is 7.0 (view 1792×1568 px > Driftmere 1664×1152),
-        // so the island truly reads as small in the cosmic void.
-        //
-        // The previous redo used scale 3.6 — too low; the island filled
-        // the screen. Plus a dim veil + abstract UI realm dots over the
-        // world, which read as a menu. This version replaces both: full
-        // zoom-out and a screen-space cosmic backdrop (deep gradient,
-        // starfield, eastern Frontier-amber glow, southern Sunken-teal
-        // glow) painted BEHIND the world. See _drawCosmicBackdrop.
-        //
-        // Realms are discontiguous (each is its own World coord space),
-        // so we still can NOT pan literally into Frontier or Sunken.
-        // Instead the periphery glows imply them spatially. Zelda /
-        // EarthBound use the same soft-hint approach for "more world."
-        const portalCx = 65 * TILE + 8;
-        const portalCy = 32 * TILE + 8;
-        const playerSpawnCx = 24 * TILE;
-        const playerSpawnCy = 38 * TILE;
-        // Peak scale 8.5 — Driftmere is 1664 px wide; view at scale 8.5 is
-        // 2176 px wide, so 30%+ of the screen is cosmic void around the
-        // island. Anything less and the island still fills the view.
-        const PEAK_SCALE = 8.5;
-        // Shift peak look-target east of the portal so the cosmic void
-        // bias lands on the east side, where the Frontier-amber glow lives.
-        // Tells the story "the warm land is THAT way."
-        const PEAK_LOOK_OFFSET_X = 200;
+        // A concise landmark-led opening. It never exposes the atlas: every
+        // composition is a finished, player-scale location and the entire
+        // sequence resolves in under seven seconds.
+        const playerSpawnCx = this.player?.cx ?? 24 * TILE;
+        const playerSpawnCy = this.player?.cy ?? 38 * TILE;
+        const openingComposition = (key, fallbackX, fallbackY) => {
+            const prop = this.world?.decorProps?.find((candidate) => candidate.key === key);
+            if (!prop) return { cx: fallbackX, cy: fallbackY };
+            const profile = this._landmarkSceneProfile(prop) || {};
+            return {
+                // Horizontal bias deliberately places the subject on a third,
+                // leaving its approach/path as the second half of the image.
+                cx: prop.baseX + (profile.openingBiasX || 0),
+                cy: prop.baseY - prop.h * (profile.focusY ?? 0.46)
+                    + (profile.openingBiasY || 0),
+            };
+        };
+        const shrineShot = openingComposition('starfallCrystalShrine', 28 * TILE, 29 * TILE);
+        const archShot = openingComposition('driftwoodLanternArch', 42 * TILE, 34 * TILE);
 
-        // Reset the overlay alpha gate. Read by _drawOpeningRevealOverlay
-        // for the ZENDORIA title and skip hint.
         this.openingOverlayAlpha = 0;
+        // The direct title-menu keydown handler and Input receive the same
+        // activation event. Consume that edge exactly once here so it cannot
+        // dismiss the opening on its first frame; a new press is immediately
+        // eligible to skip, with no arbitrary grace-period dead zone.
+        if (this.input) this.input.pressed = {};
+        // Begin on the exact first composition.  The old cut started 160 px
+        // west and immediately slid under the title, which made the first
+        // seconds look like a broken camera seek rather than an intentional
+        // establishing shot.
+        this.camera.cutToCenter(shrineShot.cx, shrineShot.cy, 1);
 
         this.cinematic.play({
             id: 'opening',
             shots: [
-                // Shot 1 (0-3s): wide camera above Driftmere waters
-                { cx: 16 * TILE, cy: 48 * TILE, duration: 3.0, hold: 0.0 },
-                // Shot 2 (3-6s): drift toward Starfall Camp
-                { cx: 26 * TILE, cy: 34 * TILE, duration: 3.0, hold: 0.0 },
-                // Shot 3 (6-9s): pan toward warped crystal patch
-                { cx: 17 * TILE, cy: 41 * TILE, duration: 3.0, hold: 0.0 },
-                // Shot 4 (9-12s): settle on Driftwalker at shoreline
-                { cx: playerSpawnCx, cy: playerSpawnCy, duration: 3.0, hold: 0.0 },
-                // Shot 5 (12-15s): ASCEND. Pan from player past portal
-                // (look-target shifted +200 px east) and zoom out 1.0 → 8.5
-                // in parallel. Synth swell triggered here, peaks at start
-                // of hold (shot 6). Cosmic backdrop alpha lerps 0→1.
                 {
-                    cx: portalCx + PEAK_LOOK_OFFSET_X, cy: portalCy,
-                    duration: 3.0, hold: 0.0,
-                    easing: 'easeInOutCubic',
-                    scale: PEAK_SCALE,
-                    onStart: () => { this._playCinematicSwell(5.5); }
+                    cx: shrineShot.cx, cy: shrineShot.cy,
+                    duration: 0.32, hold: 0.92,
+                    easing: 'easeOutQuad',
+                    scale: 1,
                 },
-                // Shot 6 (15-17.5s): HOLD at peak. Driftmere is a small
-                // island in the void with cosmic dark above and east;
-                // backdrop at full alpha; ZENDORIA title fades in.
                 {
-                    cx: portalCx + PEAK_LOOK_OFFSET_X, cy: portalCy,
-                    duration: 0.4, hold: 2.1,
-                    easing: 'linear',
-                    scale: PEAK_SCALE
-                },
-                // Shot 7 (17.5-19.5s): DESCEND. Pan back to player + zoom
-                // back to 1.0 in parallel. Backdrop fades out 1.5× faster
-                // than the camera so cosmic visuals are gone before the
-                // player can move. Runner's _end then releases camera to
-                // follow.
-                {
-                    cx: playerSpawnCx, cy: playerSpawnCy,
-                    duration: 2.0, hold: 0.0,
+                    cx: archShot.cx, cy: archShot.cy,
+                    duration: 1.0, hold: 0.32,
                     easing: 'easeInOutCubic',
-                    scale: 1.0
-                }
+                    scale: 1,
+                    onStart: () => { this._playCinematicSwell(3.6); },
+                },
+                {
+                    // Hero begins on the left third, looking into the road and
+                    // next objective instead of posing dead-centre in a prop
+                    // catalogue. The final release returns to true follow.
+                    cx: playerSpawnCx + 38, cy: playerSpawnCy + 4,
+                    duration: 0.88, hold: 0.82,
+                    easing: 'easeOutQuad',
+                    scale: 1,
+                },
             ],
             skippable: true,
             releaseTarget: this.player,
-            releaseBlend: 0.6,
+            releaseBlend: 0.35,
             onComplete: () => {
                 this.openingOverlayAlpha = 0;
                 this._crossfadeTitleToGameMusic(2200);
@@ -14618,13 +15747,7 @@ export class Game {
         });
     }
 
-    // R11 cinematic-redo: cosmic backdrop alpha for the opening cinematic.
-    // Returns 0 outside the reveal portion (shots 0-4) or when the runner
-    // isn't on the opening cinematic at all. Lerps in across shot 5 (ascend),
-    // holds at 1 across shot 6 (peak), lerps out faster than the camera
-    // across shot 7 (descend) so cosmic visuals are gone before gameplay
-    // resumes. Same shape as the title-overlay alpha — they share a curve
-    // by design (visuals + caption move together).
+    // Title/focus alpha for the landmark-led opening.
     _computeOpeningRevealAlpha() {
         const cin = this.cinematic;
         if (!cin || !cin.active || cin.id !== 'opening') return 0;
@@ -14632,113 +15755,23 @@ export class Game {
         const shot = cin.shots[shotIdx];
         if (!shot) return 0;
         const total = (shot.duration || 0) + (shot.hold || 0);
-        const t = total > 0 ? Math.min(1, cin.shotElapsed / total) : 1;
-        // Shots are 0-indexed. The 4-shot Driftmere drift is indices 0-3;
-        // ascend / hold / descend are 4 / 5 / 6. (The "Shot N" comments
-        // in _startOpeningCinematic use 1-based numbering, so "Shot 5"
-        // is index 4 etc.)
-        if (shotIdx === 4) {
-            // Ascent — ease cubic so the cosmic feel arrives a touch
-            // before the camera reaches peak (matches the 'lift off' sense).
-            const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-            return eased;
-        }
-        if (shotIdx === 5) return 1;
-        if (shotIdx === 6) {
-            // Descent — fade out 1.5× faster than camera so we're back to
-            // gameplay grade well before the player can act.
-            return Math.max(0, 1 - t * 1.5);
+        // One clean title beat only. Subsequent landmark and hero shots are
+        // deliberately unobstructed, preventing stacked translucent graphics
+        // from competing with the world/player reveal.
+        if (shotIdx === 0) {
+            // Fast legible arrival, a proper hold, then a short dissolve.  A
+            // full-shot sine made the title dim at both the regression frame
+            // and the moment most players first looked at the scene.
+            const fadeIn = Math.min(1, cin.shotElapsed / 0.16);
+            const fadeOut = Math.min(1, Math.max(0, total - cin.shotElapsed) / 0.24);
+            return Math.max(0, Math.min(fadeIn, fadeOut));
         }
         return 0;
     }
 
-    // R11 cinematic-redo: screen-space cosmic backdrop. Drawn between the
-    // canvas clear and the world-tile pass. Outside world bounds (visible
-    // at peak zoom 7) the backdrop shows through and Driftmere reads as
-    // an island floating in cosmic dark. Inside world bounds the tiles
-    // overwrite this anyway, so the world stays bright.
-    //
-    // No abstract UI dots, no realm labels — the cosmic feel + soft
-    // periphery glows do all the implying. Composition reference: Zelda
-    // OOT title/credit map screens; EarthBound's overworld pan-outs.
-    _drawCosmicBackdrop(ctx, alpha) {
-        ctx.save();
-
-        // 1. Deep cosmic gradient — navy at top fades to violet at bottom.
-        // The two-color stop gives the void a subtle "horizon glow" so it
-        // doesn't read as flat black.
-        const sky = ctx.createLinearGradient(0, 0, 0, NATIVE_HEIGHT);
-        sky.addColorStop(0,    '#070b22');
-        sky.addColorStop(0.55, '#120c2c');
-        sky.addColorStop(1,    '#1c1238');
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
-
-        // 2. Starfield. Deterministic positions (see OPENING_STARS at top
-        // of file). Each star twinkles independently. Big stars draw a
-        // 3-pixel plus shape; small stars are single dots. Composite is
-        // 'lighter' so stars add through the gradient warmly.
-        ctx.globalCompositeOperation = 'lighter';
-        for (const s of OPENING_STARS) {
-            const tw = 0.5 + Math.sin(this.gameTime * s.tw + s.p) * 0.5;
-            const a = alpha * s.b * (0.55 + tw * 0.45);
-            ctx.fillStyle = `rgba(225, 232, 255, ${a.toFixed(3)})`;
-            if (s.big) {
-                ctx.fillRect(s.x,     s.y - 1, 1, 1);
-                ctx.fillRect(s.x - 1, s.y,     1, 1);
-                ctx.fillRect(s.x,     s.y,     1, 1);
-                ctx.fillRect(s.x + 1, s.y,     1, 1);
-                ctx.fillRect(s.x,     s.y + 1, 1, 1);
-            } else {
-                ctx.fillRect(s.x, s.y, 1, 1);
-            }
-        }
-        ctx.globalCompositeOperation = 'source-over';
-
-        // 3. Eastern Frontier hint — warm amber radial glow off the right
-        // edge of the screen. Implies "another land to the east" without
-        // a label. Bright core sits just off-canvas; falloff covers most
-        // of the eastern void at peak scale 8.5 (~30% of screen is void).
-        const grdE = ctx.createRadialGradient(
-            NATIVE_WIDTH + 30, NATIVE_HEIGHT * 0.42, 6,
-            NATIVE_WIDTH + 30, NATIVE_HEIGHT * 0.42, 170,
-        );
-        grdE.addColorStop(0,    'rgba(255, 196, 110, 0.58)');
-        grdE.addColorStop(0.35, 'rgba(230, 150, 70, 0.32)');
-        grdE.addColorStop(0.65, 'rgba(180, 100, 50, 0.14)');
-        grdE.addColorStop(1,    'rgba(0, 0, 0, 0)');
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = grdE;
-        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
-
-        // 4. Southern Sunken hint — deep teal radial glow off the bottom
-        // edge. Implies "deeps to the south." Smaller than Frontier glow
-        // because the void below the island at peak is narrower than the
-        // east void (Driftmere extends further south than west).
-        const grdS = ctx.createRadialGradient(
-            NATIVE_WIDTH * 0.42, NATIVE_HEIGHT + 30, 6,
-            NATIVE_WIDTH * 0.42, NATIVE_HEIGHT + 30, 140,
-        );
-        grdS.addColorStop(0,    'rgba(110, 210, 220, 0.46)');
-        grdS.addColorStop(0.45, 'rgba(50, 140, 180, 0.22)');
-        grdS.addColorStop(1,    'rgba(0, 0, 0, 0)');
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = grdS;
-        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
-
-        ctx.restore();
-    }
-
-    // R11 cinematic-redo: minimal title + skip hint overlay for the
-    // opening cinematic. The grand visual is carried by the cosmic
-    // backdrop in _drawCosmicBackdrop — this function ONLY paints the
-    // ZENDORIA title block during the peak and the SPACE-SKIP hint.
-    //
-    // No dim veil (was muddying the world), no abstract realm dots, no
-    // realm labels, no dashed-triangle UI. The cosmic feel + the
-    // periphery glows imply the wider world; text says "ZENDORIA" once
-    // and gets out of the way.
+    // Minimal title + skip hint overlay for the bounded landmark opening.
+    // A quiet letterbox and translucent title glass keep typography readable
+    // over trees and rain without hiding the authored world beneath it.
     _drawOpeningRevealOverlay(ctx) {
         const cin = this.cinematic;
         if (!cin || !cin.active || cin.id !== 'opening') return;
@@ -14750,41 +15783,71 @@ export class Game {
 
         ctx.save();
 
-        // Title: ZENDORIA. Only during the reveal shots (5-7); during the
-        // 4-shot Driftmere drift the screen stays uncluttered. Title sits
-        // top-center, scale 2, warm gold-ivory. No subtitle.
-        if (alpha > 0.01) {
-            const title = 'ZENDORIA';
-            const titleScale = 2;
-            const titleW = font.measure(title, titleScale);
-            const titleX = Math.round((NATIVE_WIDTH - titleW) / 2);
-            const titleY = 12;
-            // Looksmaxx (Agent 3, R12): warm glow behind the cinematic
-            // title + a 1px shadow. Reads as the title is luminous (the
-            // word emerges from the world's own light) instead of a flat
-            // text overlay.
-            ctx.globalAlpha = alpha;
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            const haloR = titleW * 0.7;
-            const halo = ctx.createRadialGradient(
-                titleX + titleW / 2, titleY + 8, 4,
-                titleX + titleW / 2, titleY + 8, haloR,
-            );
-            halo.addColorStop(0, `rgba(255, 220, 130, ${0.22 * alpha})`);
-            halo.addColorStop(1, 'rgba(255, 220, 130, 0)');
-            ctx.fillStyle = halo;
-            ctx.fillRect(0, 0, NATIVE_WIDTH, titleY + 24);
-            ctx.restore();
-            font.draw(ctx, title, titleX + 1, titleY + 1, { color: 'rgba(0,0,0,0.6)', scale: titleScale });
-            font.draw(ctx, title, titleX, titleY, { color: '#ffe9a8', scale: titleScale });
+        const barAlpha = 0.34 + alpha * 0.14;
+        const topBar = ctx.createLinearGradient(0, 0, 0, 24);
+        topBar.addColorStop(0, `rgba(3, 10, 18, ${barAlpha})`);
+        topBar.addColorStop(1, 'rgba(3, 10, 18, 0)');
+        ctx.fillStyle = topBar;
+        ctx.fillRect(0, 0, NATIVE_WIDTH, 24);
+        const bottomBar = ctx.createLinearGradient(0, NATIVE_HEIGHT - 16, 0, NATIVE_HEIGHT);
+        bottomBar.addColorStop(0, 'rgba(3, 10, 18, 0)');
+        bottomBar.addColorStop(1, 'rgba(3, 10, 18, 0.64)');
+        ctx.fillStyle = bottomBar;
+        ctx.fillRect(0, NATIVE_HEIGHT - 16, NATIVE_WIDTH, 16);
+
+        // Every beat owns a screen-space focal pool. This binds the three
+        // camera cuts into one cinematic language and gives landmarks/hero a
+        // deliberate value hierarchy without blurring the native pixel art.
+        const focusByShot = [
+            { x: 146, y: 111, tint: '102, 215, 196' },
+            { x: 224, y: 112, tint: '244, 198, 106' },
+            { x: 190, y: 116, tint: '127, 232, 242' },
+        ];
+        const focus = focusByShot[cin.currentShot] || focusByShot[0];
+        const focusPool = ctx.createRadialGradient(focus.x, focus.y, 28, focus.x, focus.y, 230);
+        focusPool.addColorStop(0, `rgba(${focus.tint}, 0.045)`);
+        focusPool.addColorStop(0.42, 'rgba(7, 18, 27, 0)');
+        focusPool.addColorStop(0.72, 'rgba(7, 18, 27, 0.08)');
+        focusPool.addColorStop(1, 'rgba(3, 9, 16, 0.42)');
+        ctx.fillStyle = focusPool;
+        ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
+        // Treat captions as small editorial slugs, not title strips. The title
+        // menu has already named the game; these identify the subject of each
+        // composition and leave the majority of the frame to the world.
+        const shot = cin.shots[cin.currentShot];
+        const shotTotal = (shot?.duration || 0) + (shot?.hold || 0);
+        const captionAlpha = Math.min(
+            cin.currentShot === 0 ? Math.max(0, alpha) : 0.82,
+            cin.shotElapsed / 0.16,
+            Math.max(0, shotTotal - cin.shotElapsed) / 0.24,
+        );
+        const captions = [
+            ['ECHO I', 'STARFALL SHRINE'],
+            ['ECHO II', 'THE OLD ROAD'],
+            ['ECHO III', 'DRIFTWALKER'],
+        ];
+        const [eyebrow, subject] = captions[cin.currentShot] || captions[0];
+        if (captionAlpha > 0.01) {
+            const plaqueW = Math.max(font.measure(eyebrow, 1), font.measure(subject, 1)) + 12;
+            const plaqueX = cin.currentShot === 1 ? NATIVE_WIDTH - plaqueW - 7 : 7;
+            const plaqueY = 5;
+            ctx.globalAlpha = captionAlpha;
+            ctx.fillStyle = 'rgba(5, 17, 25, 0.70)';
+            ctx.fillRect(plaqueX, plaqueY, plaqueW, 18);
+            ctx.fillStyle = cin.currentShot === 1 ? '#f4c66a' : '#66d7c4';
+            ctx.fillRect(plaqueX, plaqueY, 2, 18);
+            ctx.fillRect(plaqueX + 4, plaqueY + 3, 3, 1);
+            font.draw(ctx, eyebrow, plaqueX + 8, plaqueY + 2, { color: '#9ecdc6', scale: 1 });
+            font.draw(ctx, subject, plaqueX + 8, plaqueY + 9, { color: '#d8fff5', scale: 1 });
         }
 
-        // Skip hint sits in the bottom-left across the entire cinematic
-        // (shots 1-7). Same hint the previous build had — players who
-        // want past the opening can read it at any moment.
-        ctx.globalAlpha = 0.55;
-        font.draw(ctx, 'SPACE  SKIP', 6, NATIVE_HEIGHT - 10, { color: '#7fa9c8', scale: 1 });
+        // Skip hint stays in the bottom-left across all three beats.
+        ctx.globalAlpha = 0.48;
+        // Leave two native pixels above the CSS canvas border. At the former
+        // y=NATIVE_HEIGHT-10 position the glyph descenders touched the border
+        // and were visibly clipped after integer upscaling.
+        font.draw(ctx, 'SPACE  SKIP', 7, NATIVE_HEIGHT - 11, { color: '#9fc7df', scale: 1 });
 
         ctx.globalAlpha = 1;
         ctx.restore();

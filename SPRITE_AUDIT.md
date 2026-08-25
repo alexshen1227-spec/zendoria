@@ -12,7 +12,7 @@ them would break that extraction. The `sandworm_sheet.png` 728x144 / 182x96
 frame size is a **deliberate mixed layout** (4 head frames in the top 96px +
 body-segment art in the bottom 48px), not a mismatch.
 
-## Inventory (119 PNGs — 6 extracted, 8 large/other, 104 clean)
+## Inventory (177 PNGs — 6 extracted, 15 large/other, 155 clean)
 
 | File | W | H | Note |
 |------|---|---|------|
@@ -125,6 +125,64 @@ body-segment art in the bottom 48px), not a mismatch.
 | assets/sprites/particles/codex_round11_sunken_coral_motes_strip.png | 96 | 16 |  |
 | assets/sprites/pillars/pillar_sheet.png | 141 | 48 |  |
 | assets/sprites/player/driftwalker_walk_strip.png | 160 | 160 |  |
+| assets/sprites/premium/zendoria_driftmere_landmarks_v1.png | 1448 | 1086 | LARGE — verify it is extracted or intended |
+| assets/sprites/premium/zendoria_driftmere_support_props_v1.png | 1448 | 1086 | LARGE — verify it is extracted or intended |
+| assets/sprites/premium/zendoria_frontier_support_props_v1.png | 1448 | 1086 | LARGE — verify it is extracted or intended |
+| assets/sprites/premium/zendoria_frontier_wind_harp_sanctuary_v1.png | 1448 | 1086 | LARGE — verify it is extracted or intended |
+| assets/sprites/premium/zendoria_submerged_tidelight_orrery_v1.png | 1402 | 1122 | LARGE — verify it is extracted or intended |
+| assets/sprites/premium/zendoria_sunken_tropics_props_v1.png | 1448 | 1086 | LARGE — verify it is extracted or intended |
+| assets/sprites/premium/zendoria_tropics_moon_lotus_sanctuary_v1.png | 1254 | 1254 | LARGE — verify it is extracted or intended |
+| assets/sprites/premium/runtime/aethercap_grove.png | 67 | 64 |  |
+| assets/sprites/premium/runtime/coral_tide_gate.png | 64 | 62 |  |
+| assets/sprites/premium/runtime/crescent_tidepool_shrine.png | 58 | 62 |  |
+| assets/sprites/premium/runtime/driftmere_driftwood_shells.png | 29 | 28 |  |
+| assets/sprites/premium/runtime/driftmere_fisher_crates.png | 33 | 34 |  |
+| assets/sprites/premium/runtime/driftmere_meadow_tufts.png | 26 | 28 |  |
+| assets/sprites/premium/runtime/driftmere_memorial_stake.png | 24 | 25 |  |
+| assets/sprites/premium/runtime/driftmere_rain_puddle.png | 24 | 24 |  |
+| assets/sprites/premium/runtime/driftmere_rope_bait_pot.png | 28 | 28 |  |
+| assets/sprites/premium/runtime/driftmere_rope_fence.png | 26 | 26 |  |
+| assets/sprites/premium/runtime/driftmere_seaglass_waylamp.png | 28 | 27 |  |
+| assets/sprites/premium/runtime/driftmere_skiff_ribs.png | 32 | 32 |  |
+| assets/sprites/premium/runtime/driftmere_star_marker.png | 26 | 27 |  |
+| assets/sprites/premium/runtime/driftmere_stone_edging.png | 19 | 20 |  |
+| assets/sprites/premium/runtime/driftmere_wildflower_verge.png | 27 | 26 |  |
+| assets/sprites/premium/runtime/driftwood_lantern_arch.png | 68 | 62 |  |
+| assets/sprites/premium/runtime/frontier_astrolabe_fragment.png | 34 | 25 |  |
+| assets/sprites/premium/runtime/frontier_chime_tubes.png | 26 | 25 |  |
+| assets/sprites/premium/runtime/frontier_drygrass.png | 29 | 26 |  |
+| assets/sprites/premium/runtime/frontier_emberglass.png | 30 | 32 |  |
+| assets/sprites/premium/runtime/frontier_rib_fence.png | 30 | 26 |  |
+| assets/sprites/premium/runtime/frontier_rock_shelf.png | 33 | 28 |  |
+| assets/sprites/premium/runtime/frontier_saltstone_slabs.png | 31 | 30 |  |
+| assets/sprites/premium/runtime/frontier_seven_spoke_cairn.png | 30 | 28 |  |
+| assets/sprites/premium/runtime/frontier_shade_pennant.png | 30 | 31 |  |
+| assets/sprites/premium/runtime/frontier_thornbrush.png | 28 | 30 |  |
+| assets/sprites/premium/runtime/frontier_travel_pack.png | 29 | 30 |  |
+| assets/sprites/premium/runtime/frontier_windsock_mast.png | 26 | 26 |  |
+| assets/sprites/premium/runtime/keeper_statue.png | 56 | 54 |  |
+| assets/sprites/premium/runtime/lantern_camp.png | 66 | 62 |  |
+| assets/sprites/premium/runtime/lantern_waystone.png | 58 | 58 |  |
+| assets/sprites/premium/runtime/moon_lotus_sanctuary.png | 95 | 96 |  |
+| assets/sprites/premium/runtime/mossy_tide_obelisk.png | 54 | 55 |  |
+| assets/sprites/premium/runtime/sea_glass_cluster.png | 51 | 58 |  |
+| assets/sprites/premium/runtime/sea_stone_gazebo.png | 70 | 72 |  |
+| assets/sprites/premium/runtime/starfall_crystal_shrine.png | 69 | 72 |  |
+| assets/sprites/premium/runtime/sunken_aethercap_mushrooms.png | 46 | 58 |  |
+| assets/sprites/premium/runtime/sunken_broken_compass_plinth.png | 56 | 60 |  |
+| assets/sprites/premium/runtime/sunken_column_fragment.png | 61 | 60 |  |
+| assets/sprites/premium/runtime/sunken_coral_gate_fragment.png | 64 | 66 |  |
+| assets/sprites/premium/runtime/sunken_driftwood_lantern_post.png | 47 | 68 |  |
+| assets/sprites/premium/runtime/sunken_glow_reeds.png | 49 | 64 |  |
+| assets/sprites/premium/runtime/sunken_hanging_vine_clump.png | 60 | 66 |  |
+| assets/sprites/premium/runtime/sunken_mangrove_root_clump.png | 70 | 72 |  |
+| assets/sprites/premium/runtime/sunken_moon_lotus_cluster.png | 55 | 52 |  |
+| assets/sprites/premium/runtime/sunken_mossy_stepping_stone.png | 42 | 34 |  |
+| assets/sprites/premium/runtime/sunken_relic_urn.png | 56 | 51 |  |
+| assets/sprites/premium/runtime/sunken_water_star_flowers.png | 44 | 46 |  |
+| assets/sprites/premium/runtime/tidebreak_fisher_rack.png | 50 | 58 |  |
+| assets/sprites/premium/runtime/tidelight_orrery.png | 112 | 90 |  |
+| assets/sprites/premium/runtime/wind_harp_sanctuary.png | 104 | 79 |  |
 | assets/sprites/weapons/aether_staff_icon.png | 28 | 28 |  |
 | assets/sprites/weapons/aether_staff_item.png | 32 | 56 |  |
 | assets/sprites/weapons/amberwake_spear_icon.png | 28 | 28 |  |

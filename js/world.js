@@ -3,6 +3,86 @@ import { TILE } from './constants.js?v=20260525-r10-codex-echo';
 const SOLID = new Set([0, 1, 6, 7, 8]);
 const SOLID_BOAT = new Set([2, 3, 4, 5, 6, 7, 8]);
 
+// Single source of truth for the traversable stepping-pad route through the
+// Sunken Tropics. Exported so placement QA can prove that large foreground
+// art never hides the route.
+export const TROPICS_ROUTE_WAYPOINTS = Object.freeze([
+    [76, 57],
+    [75, 59],
+    [74, 62],
+    [72, 63],
+    [69, 67],
+    [66, 70],
+    [63, 74],
+]);
+
+// World-authored hero sites. These are deliberately map contracts rather
+// than camera-side decorations: each landmark owns a dry precinct, a readable
+// approach lane and a biome-specific floor motif. Keeping the data here lets
+// placement QA prove that a future prop shuffle cannot turn a sanctuary back
+// into an asset pasted onto arbitrary terrain.
+const freezeSite = (site) => Object.freeze({
+    ...site,
+    center: Object.freeze(site.center),
+    precinct: Object.freeze(site.precinct),
+    approach: Object.freeze({
+        ...site.approach,
+        from: Object.freeze(site.approach.from),
+        to: Object.freeze(site.approach.to),
+    }),
+});
+
+export const AUTHORED_SITE_CONTRACTS = Object.freeze({
+    driftmere: Object.freeze([
+        freezeSite({
+            id: 'starfall-shrine', propKey: 'starfallCrystalShrine',
+            center: [28, 29], motif: 'starfall-court',
+            precinct: { rx: 5.5, ry: 4.2, elevationPolicy: 'inherit', material: 'sea-glass-star-pavers' },
+            approach: { from: [28, 36], to: [28, 33], material: 'keeper-stone', width: 0.82 },
+        }),
+        freezeSite({
+            id: 'driftwood-lantern-arch', propKey: 'driftwoodLanternArch',
+            center: [42, 34], motif: 'driftwood-threshold',
+            precinct: { rx: 5.7, ry: 3.8, elevationPolicy: 'inherit', material: 'tidewood-threshold' },
+            approach: { from: [42, 39], to: [42, 37], material: 'tidewood-planks', width: 0.78 },
+        }),
+    ]),
+    frontier: Object.freeze([
+        freezeSite({
+            id: 'tropics-west-ruins', propKey: 'tropicsRuins',
+            center: [52, 66], motif: 'moss-ruin-court',
+            precinct: { rx: 7.5, ry: 4.6, elevationPolicy: 'inherit', material: 'moss-ruin-pavers' },
+            approach: { from: [47, 59], to: [50, 62], material: 'moss-pavers', width: 1.05 },
+        }),
+        freezeSite({
+            id: 'tropics-east-wall', propKey: 'tropicsRuinWall',
+            center: [88, 66], motif: 'moss-ruin-court',
+            precinct: { rx: 5.8, ry: 4.2, elevationPolicy: 'inherit', material: 'moss-ruin-pavers' },
+            approach: { from: [96, 60], to: [92, 63], material: 'moss-pavers', width: 1.0 },
+        }),
+        freezeSite({
+            id: 'moon-lotus-sanctuary', propKey: 'moonLotusSanctuary',
+            center: [58, 58], motif: 'moon-lotus-court',
+            precinct: { rx: 5.4, ry: 4.0, elevationPolicy: 'inherit', material: 'moon-tide-inlay' },
+            approach: { from: [49, 58], to: [54, 58], material: 'lotus-stones', width: 1.05 },
+        }),
+        freezeSite({
+            id: 'amberwake-wind-harp', propKey: 'windHarpSanctuary',
+            center: [70, 50], motif: 'wind-compass-court',
+            precinct: { rx: 6.2, ry: 4.3, elevationPolicy: 'inherit', material: 'wind-compass-scrape' },
+            approach: { from: [62, 50], to: [66, 50], material: 'windworn-stones', width: 1.0 },
+        }),
+    ]),
+    submerged: Object.freeze([
+        freezeSite({
+            id: 'tidelight-orrery', propKey: 'tidelightOrrery',
+            center: [18, 40], motif: 'orrery-vault-floor',
+            precinct: { rx: 5.2, ry: 3.6, elevationPolicy: 'inherit', material: 'aether-circuit-masonry' },
+            approach: { from: [18, 35], to: [18, 37], material: 'aether-circuit', width: 0.72 },
+        }),
+    ]),
+});
+
 const BIOMES = Object.freeze({
     driftmere: {
         key: 'driftmere',
@@ -184,7 +264,7 @@ export class World {
             { kind: 'blightworm', x: 30 * TILE + 8, y: 58 * TILE + 8, interval: 12, maxAlive: 2, leashRadius: 76, activationRadius: 250 },
             { kind: 'blightworm', x: 52 * TILE + 8, y: 62 * TILE + 8, interval: 11, maxAlive: 3, leashRadius: 80, activationRadius: 260 },
             // Eastern archipelago stragglers
-            { kind: 'blightworm', x: 82 * TILE + 8, y: 40 * TILE + 8, interval: 14, maxAlive: 2, leashRadius: 72, activationRadius: 240 },
+            { kind: 'blightworm', x: 83 * TILE + 8, y: 40 * TILE + 8, interval: 14, maxAlive: 2, leashRadius: 72, activationRadius: 240 },
         ];
 
         this.loreStoneSpawns = [
@@ -358,8 +438,8 @@ export class World {
                 title: 'Wreck Diver',
                 promptLabel: 'EAMON',
                 variant: 'moss-fisher',
-                x: 83 * TILE,
-                y: 38 * TILE,
+                x: 84 * TILE,
+                y: 37 * TILE,
                 effect: {
                     type: 'xp',
                     amount: 40,
@@ -558,8 +638,8 @@ export class World {
                 title: 'Moon Ferrier',
                 promptLabel: 'FENN',
                 variant: 'moss-fisher',
-                x: 89 * TILE,
-                y: 37 * TILE,
+                x: 88 * TILE,
+                y: 36 * TILE,
                 effect: {
                     type: 'quest',
                     once: true,
@@ -605,7 +685,7 @@ export class World {
                 title: 'Cartographer of Echoes',
                 promptLabel: 'ARWEN',
                 variant: 'lantern-keeper',
-                x: 18 * TILE,
+                x: 19 * TILE,
                 y: 14 * TILE,
                 effect: null,
                 dialog: {
@@ -814,15 +894,15 @@ export class World {
             { kind: 'tacticalArcher', x: 20 * TILE + 2, y: 57 * TILE + 2 },
 
             // Goliath — tropics ruins (heavy boss-tier near submerged ruins)
-            { kind: 'goliath', x: 70 * TILE + 2, y: 64 * TILE + 2 },
-            { kind: 'goliath', x: 64 * TILE + 2, y: 70 * TILE + 2 },
+            { kind: 'goliath', x: 57 * TILE + 2, y: 64 * TILE + 2 },
+            { kind: 'goliath', x: 79 * TILE + 2, y: 58 * TILE + 2 },
 
             // Tidereach lagoon picket (fixed introductions for the new
             // coral crawler and deepveil specter; players meeting them
             // for the first time spot a static pair before the spawn
             // nodes start producing waves).
             { kind: 'coralCrawler', x: 115 * TILE + 2, y: 104 * TILE + 2 },
-            { kind: 'deepveilSpecter', x: 122 * TILE + 2, y: 110 * TILE + 2 },
+            { kind: 'deepveilSpecter', x: 121 * TILE + 2, y: 109 * TILE + 2 },
         ];
 
         this.enemySpawnNodes = [
@@ -845,7 +925,7 @@ export class World {
 
             // Goliath guarding the lily-pad descent (was 72,66 — the carved
             // lake center; it spawned in open water)
-            { kind: 'goliath', x: 70 * TILE + 8, y: 64 * TILE + 8, interval: 40, maxAlive: 1, leashRadius: 120, activationRadius: 280 },
+            { kind: 'goliath', x: 57 * TILE + 8, y: 64 * TILE + 8, interval: 40, maxAlive: 1, leashRadius: 120, activationRadius: 280 },
 
             // Expanded frontier — eastern wasteland
             { kind: 'duneWarden', x: 140 * TILE + 8, y: 40 * TILE + 8, interval: 13, maxAlive: 2, leashRadius: 96, activationRadius: 300 },
@@ -1262,8 +1342,8 @@ export class World {
                 title: 'Root Singer',
                 promptLabel: 'NEVE',
                 variant: 'glow-warden',
-                x: 57 * TILE,
-                y: 70 * TILE,
+                x: 56 * TILE,
+                y: 69 * TILE,
                 effect: {
                     type: 'quest',
                     once: true,
@@ -2098,32 +2178,71 @@ export class World {
         if (this.realmId !== 'frontier') return 'driftmere';
         if (this._isInTropicsBasin(col, row)) return 'tropics';
         if (this._isInCanyonBand(col, row)) return 'canyon';
-        if (col <= 33) return 'salt';
+        // Biome borders deliberately wander over several tiles. The old
+        // col<=33 / row>=86 switches made the realm read like four rectangles
+        // filled with different colours in the atlas and produced ruler-
+        // straight seams during play. These low-frequency contours are fully
+        // deterministic, so saves and tests remain stable while neighboring
+        // materials now interlock like natural regions.
+        const saltReach = 32
+            + Math.sin(row * 0.19) * 4.8
+            + Math.sin(row * 0.071 + 1.4) * 2.6;
+        if (col <= saltReach) return 'salt';
         if (this._isInBurntPlains(col, row)) return 'burnt';
         if (this._isInDustSteppe(col, row)) return 'steppe';
         return 'desert';
     }
 
     _isInBurntPlains(col, row) {
-        // Eastern wasteland, south of the canyon band
-        return col >= 130 && row >= 28 && row <= 85;
+        // Eastern wasteland, south of the canyon band. All three edges breathe
+        // independently so the cinder ground fingers into the dunes instead
+        // of forming a burgundy rectangle.
+        const westEdge = 128
+            + Math.sin(row * 0.17 + 0.8) * 6.5
+            + Math.sin(row * 0.061) * 3.5;
+        const northEdge = 28
+            + Math.sin(col * 0.13 + 1.1) * 3.8
+            + Math.sin(col * 0.043) * 2.2;
+        const southEdge = 86
+            + Math.sin(col * 0.11 + 2.4) * 5.0
+            + Math.sin(col * 0.037) * 2.5;
+        return col >= westEdge && row >= northEdge && row <= southEdge;
     }
 
     _isInDustSteppe(col, row) {
-        // Deep south wildlands
-        return row >= 86 && col >= 34;
+        // Deep-south wildlands with an eroded, rolling northern boundary and
+        // a narrow salt intrusion on the west.
+        const northEdge = 86
+            + Math.sin(col * 0.115 + 0.45) * 5.5
+            + Math.sin(col * 0.039 + 2.0) * 3.0;
+        const westEdge = 35 + Math.sin(row * 0.16 + 1.7) * 4.5;
+        return row >= northEdge && col >= westEdge;
     }
 
     _isInCanyonBand(col, row) {
-        // Canyon band across the top of the map; extends with map width/height.
+        // Canyon shelves across the north. A rolling lower rim and broken east
+        // reach keep the mesas from looking like a horizontal banner.
         if (col < 34) return false;
-        const canyonRowMax = Math.max(25, Math.round(this.rows * 0.27));
-        const canyonColMax = Math.max(116, this.cols - 10);
+        const canyonRowMax = Math.max(25, Math.round(this.rows * 0.27))
+            + Math.sin(col * 0.105 + 0.3) * 4.5
+            + Math.sin(col * 0.031 + 2.1) * 2.5;
+        const canyonColMax = Math.max(116, this.cols - 10)
+            + Math.sin(row * 0.23 + 0.6) * 4;
         return row <= canyonRowMax && col <= canyonColMax;
     }
 
     _isInTropicsBasin(col, row) {
-        return this.realmId === 'frontier' && pointInEllipse(col + 0.5, row + 0.5, 70.5, 66.5, 18.5, 13.5);
+        if (this.realmId !== 'frontier') return false;
+        // The carved lagoon remains the compact 18.5 x 13.5 core in the map
+        // builder, but its living wetland mantle reaches farther around the
+        // west/east ruins. A gently warped ellipse keeps both landmark views
+        // inside the emerald biome instead of framing them with a dominant
+        // desert slab, without changing walkability or authored water cells.
+        const warpedCol = col + 0.5
+            + Math.sin((row + 3) * 0.29) * 1.35
+            + Math.sin(row * 0.097 + 1.7) * 0.75;
+        const warpedRow = row + 0.5 + Math.sin(col * 0.13 + 0.4) * 0.65;
+        return pointInEllipse(warpedCol, warpedRow, 70.5, 66.5, 25.0, 17.0);
     }
 
     _buildMap() {
@@ -2224,6 +2343,8 @@ export class World {
             this.boatSpawn = { x: waterPick.col * TILE, y: waterPick.row * TILE };
         }
 
+        this._applyAuthoredSitePrecincts(map);
+        this._strengthenAuthoredElevationBands(map);
         return map;
     }
 
@@ -2378,12 +2499,6 @@ export class World {
         this._paintPathLine(map, 83, 29, 79, 18, 1.0);
 
         this._paintPathLine(map, 88, 46, 84, 52, 1.15);
-        this._paintPathLine(map, 84, 52, 79, 58, 1.05);
-        this._paintPathLine(map, 79, 58, 74, 62, 1.0);
-        this._paintPathLine(map, 74, 62, 69, 67, 0.9);
-        this._paintPathLine(map, 69, 67, 64, 72, 0.95);
-        this._paintPatch(map, 63, 74, 2.4, 1.9, 5);
-        this._paintPatch(map, 70, 72, 2.2, 1.7, 5);
 
         this._paintPatch(map, 88, 46, 2.8, 2.2, 5);
         this._paintPatch(map, 91, 50, 1.8, 1.8, 5);
@@ -2430,38 +2545,88 @@ export class World {
             }
         }
 
-        this._paintPatch(map, 58.8, 73.8, 4.2, 2.6, 5);
-        this._paintPatch(map, 70.8, 72.2, 4.0, 2.2, 5);
-        this._paintPatch(map, 75.2, 61.5, 2.3, 1.7, 5);
-        this._paintPatch(map, 68.4, 67.1, 2.1, 1.7, 5);
-        this._paintPatch(map, 63.8, 71.8, 1.8, 1.5, 5);
+        // Repaint the tropics descent after the basin water pass. This is an
+        // authored chain of cardinally connected stepping leaves, not a wide
+        // path brush: from gameplay height it reads as a winding wetland
+        // crossing instead of several conspicuous rows of green squares.
+        const steppingTrail = [
+            [84, 52], [83, 52], [83, 53], [82, 53], [82, 54],
+            [81, 54], [81, 55], [80, 55], [79, 55], [79, 56],
+            [78, 56], [77, 56], [77, 57],
+            [76, 57], [76, 58], [75, 58], [75, 59], [75, 60],
+            [74, 60], [74, 61], [74, 62], [73, 62], [72, 62],
+            [72, 63], [72, 64], [71, 64], [71, 65], [70, 65],
+            [70, 66], [69, 66], [69, 67], [68, 67], [68, 68],
+            [67, 68], [67, 69], [66, 69], [66, 70], [65, 70],
+            [65, 71], [64, 71], [64, 72], [63, 72], [63, 73],
+            [63, 74],
+        ];
+        const restingLeaves = [
+            [75, 57], [74, 59], [73, 63], [71, 63], [70, 67],
+            [67, 70], [64, 73], [62, 74],
+        ];
+        for (const [col, row] of [...steppingTrail, ...restingLeaves]) {
+            if (row >= 0 && row < this.rows && col >= 0 && col < this.cols) map[row][col] = 5;
+        }
 
-        // Repaint the tropics descent after the basin water pass so the
-        // lily-pad route and relic platform remain traversable.
-        this._paintPathLine(map, 76, 57, 75, 59, 0.95, true);
-        this._paintPathLine(map, 75, 59, 74, 62, 1.0, true);
-        this._paintPathLine(map, 74, 62, 72, 63, 1.05, true);
-        this._paintPatch(map, 75, 59, 1.8, 1.6, 5, true);
-        this._paintPathLine(map, 72, 63, 69, 67, 1.0, true);
-        this._paintPathLine(map, 69, 67, 66, 70, 1.0, true);
-        this._paintPathLine(map, 66, 70, 63, 74, 1.1, true);
-        this._paintPatch(map, 72, 63, 2.2, 1.8, 5, true);
-        this._paintPatch(map, 69, 67, 2.3, 1.9, 5, true);
-        this._paintPatch(map, 66, 70, 2.6, 1.9, 5, true);
-        this._paintPatch(map, 63, 74, 3.0, 2.3, 5, true);
-        this._paintPatch(map, 58.8, 73.8, 4.2, 2.6, 5, true);
-        this._paintPatch(map, 70.8, 72.2, 4.0, 2.2, 5, true);
-        this._paintPatch(map, 75.2, 61.5, 2.3, 1.7, 5, true);
-        this._paintPatch(map, 68.4, 67.1, 2.1, 1.7, 5, true);
-        this._paintPatch(map, 63.8, 71.8, 1.8, 1.5, 5, true);
+        // Small natural banks anchor either end and the relic platform. Keep
+        // them deliberately compact so open water remains the dominant shape.
+        this._paintPatch(map, 76, 57, 1.15, 0.9, 5, true);
+        this._paintPatch(map, 72, 63, 1.15, 0.9, 5, true);
+        this._paintPatch(map, 66, 70, 1.15, 0.9, 5, true);
+        this._paintPatch(map, 63, 74, 1.35, 1.0, 5, true);
+        this._paintPatch(map, 58.8, 73.8, 2.7, 1.8, 5, true);
 
+        this._applyAuthoredSitePrecincts(map);
+        this._strengthenAuthoredElevationBands(map);
         return map;
+    }
+
+    _strengthenAuthoredElevationBands(map) {
+        // The heightfield already supplies low shore, ordinary ground and
+        // high ground. Some broad, low-amplitude regions (most noticeably the
+        // salt flats) never crossed the final threshold, however, and rendered
+        // as a single flat fill. Promote only the enclosed shoulders of those
+        // regions. Tiles 2/3/4 share walkability and collision semantics, so
+        // this adds a visual terrace without changing any route or coastline.
+        const copy = map.map((row) => row.slice());
+        const salts = {
+            driftmere: 1709, desert: 1877, canyon: 2017, salt: 2203,
+            tropics: 2381, burnt: 2549, steppe: 2711,
+        };
+        const thresholds = {
+            salt: -0.18,
+            steppe: 0.48,
+            burnt: 0.56,
+        };
+        for (let row = 1; row < this.rows - 1; row++) {
+            for (let col = 1; col < this.cols - 1; col++) {
+                if (copy[row][col] !== 3) continue;
+                const biomeKey = this.getBiomeKeyAt(col, row);
+                const threshold = thresholds[biomeKey];
+                if (threshold === undefined) continue;
+                const cardinal = [
+                    copy[row - 1][col], copy[row][col + 1],
+                    copy[row + 1][col], copy[row][col - 1],
+                ];
+                // A promoted shelf needs a real 3x3-ish body. Isolated cells
+                // would become decorative dots and revive the beaded cadence.
+                if (cardinal.filter((tile) => tile === 3 || tile === 4).length < 3) continue;
+                const field = this._terrainValueNoise2D(
+                    col * TILE + 8, row * TILE + 8,
+                    salts[biomeKey] || 2903, 104,
+                );
+                if (field > threshold) map[row][col] = 4;
+            }
+        }
     }
 
     // Hand-authored dungeon — walls (tile 7) by default, rooms carved
     // as stone floor (tile 3), aether circuit highlights (tile 5),
-    // a Warden pool (tile 0), and decorative pillars (tile 8) at room
-    // corners. Layout (top → bottom):
+    // a Warden pool (tile 0), and decorative pillars (tile 8). Room edges
+    // are intentionally authored row by row: apses, transepts, recessed
+    // chapels and broken wings make the plan read as a drowned cathedral
+    // rather than a stack of editor rectangles. Layout (top → bottom):
     //   ENTRY HALL → corridor → TIDELIGHT SANCTUM → corridor → DROWNED CHOIR
     //   → corridor → AETHER VAULT → corridor → WARDEN HALL.
     _buildSubmergedMap() {
@@ -2475,19 +2640,63 @@ export class World {
                 }
             }
         };
+        const carveRows = (profile, tile = 3) => {
+            for (const [row, col0, col1] of profile) carve(col0, row, col1, row, tile);
+        };
 
-        // Rooms.
-        carve( 6,  2, 29, 12);          // Entry Hall
-        carve( 8, 15, 27, 23);          // Tidelight Sanctum
-        carve( 6, 26, 29, 36);          // Drowned Choir
-        carve( 9, 39, 26, 47);          // Aether Vault
-        carve( 4, 50, 31, 63);          // Warden Hall
+        // Entry Hall — a narrow gate apse opens through chamfered shoulders
+        // into a broad, buttressed nave before closing around the first arch.
+        carveRows([
+            [ 2, 15, 20], [ 3, 12, 23], [ 4,  9, 26], [ 5,  7, 28],
+            [ 6,  6, 29], [ 7,  6, 29], [ 8,  5, 30], [ 9,  6, 29],
+            [10,  8, 27], [11, 11, 24], [12, 16, 19],
+        ]);
+
+        // Tidelight Sanctum — cruciform side chapels and a shallow southern
+        // apse frame the mirror without moving any shrine or lore placement.
+        carveRows([
+            [14, 16, 20], [15, 13, 22], [16, 10, 25], [17,  8, 27],
+            [18,  8, 27], [19,  6, 29], [20,  7, 28], [21,  8, 27],
+            [22, 10, 25], [23, 12, 23],
+        ]);
+
+        // Drowned Choir — deliberately asymmetrical, with a surviving east
+        // cantor apse and a fractured western transept. The offset edges leave
+        // broad combat lanes but break the old rectangular silhouette.
+        carveRows([
+            [26, 14, 21], [26, 25, 28], [27, 10, 28], [28,  7, 28],
+            [29,  6, 29], [30,  5, 29], [31,  5, 29], [32,  5, 29],
+            [33,  6, 29], [34,  7, 28], [35,  9, 26], [36, 14, 21],
+        ]);
+
+        // Aether Vault — an octagonal reliquary around the Orrery/plinth.
+        carveRows([
+            [39, 15, 20], [40, 12, 23], [41, 10, 25], [42,  8, 27],
+            [43,  7, 28], [44,  8, 27], [45,  8, 27], [46, 10, 25],
+            [47, 12, 23],
+        ]);
+
+        // Warden Hall — a broad broken crossing contracts into a deep south
+        // apse. Alternating shoulders supply alcoves while preserving the
+        // Tidewarden's original arena and post-fight ritual row.
+        carveRows([
+            [50, 13, 22], [51,  8, 27], [52,  5, 30], [53,  4, 31],
+            [54,  3, 32], [55,  4, 31], [56,  4, 31], [57,  5, 30],
+            [58,  5, 30], [59,  4, 31], [60,  4, 31], [61,  5, 30],
+            [62,  7, 30], [63, 10, 29], [64, 14, 25],
+        ]);
+
         // Round 5 — Hidden Chamber (CC-41). A small unfinished room
         // east of Drowned Choir. Lore stone `lore-submerged-15` hints
         // at the Fifth Master who was never born; the room was built
         // but the name was never called. Houses the Void Greatsword.
-        carve(31, 29, 34, 33);          // Hidden Chamber
-        carve(29, 31, 31, 32);          // 2-tile passage from Choir east wall
+        // Its uneven shell and one-tile neck make it feel excavated from a
+        // broken cathedral wing instead of appended as a square side room.
+        carveRows([
+            [29, 32, 33], [30, 31, 34], [31, 30, 34],
+            [32, 30, 34], [33, 31, 34],
+        ]);
+        carve(29, 31, 31, 32);          // recessed passage from Choir east wall
 
         // Connecting corridors — 2-tile-wide centerline.
         carve(17, 12, 18, 16);          // entry → sanctum
@@ -2501,24 +2710,32 @@ export class World {
         // threshold lore stone. The bay is tucked off the main path —
         // a player running straight to the boss will miss it. A player
         // who *looks* sees the opening.
-        carve(8, 48, 16, 49);           // still room — west bay
+        carveRows([
+            [47,  9, 11],
+            [48,  6, 16],
+            [49,  7, 16],
+        ]);                              // still room — recessed west bay
 
-        // Speckle deeper-toned stone tile (4) for visual texture.
-        const speckle = (c0, r0, c1, r1) => {
-            for (let r = r0; r <= r1; r++) {
-                for (let c = c0; c <= c1; c++) {
-                    if (!inBounds(c, r)) continue;
-                    if (map[r][c] !== 3) continue;
-                    if (this._hash(c, r) % 7 === 0) map[r][c] = 4;
-                }
-            }
+        // Raised stone is architectural, never random speckle. Earlier builds
+        // promoted hash-selected single cells to tile 4; once tile 4 gained a
+        // real projected face those cells became dozens of disconnected
+        // plinths. These broad courses instead describe dais shoulders,
+        // collapsed transepts and the outer ring of the Warden nave.
+        const raise = (col, row) => {
+            if (inBounds(col, row) && map[row][col] === 3) map[row][col] = 4;
         };
-        speckle( 6,  2, 29, 12);
-        speckle( 8, 15, 27, 23);
-        speckle( 6, 26, 29, 36);
-        speckle( 9, 39, 26, 47);
-        speckle( 4, 50, 31, 63);
-        speckle(31, 29, 34, 33);        // Hidden Chamber texture
+        for (const [c0, row0, c1, thickness] of [
+            [ 6,  7, 10, 2], [25,  7, 29, 2],
+            [ 8, 18, 11, 2], [25, 18, 29, 2],
+            [ 5, 30,  9, 2], [25, 33, 28, 2], [31, 30, 34, 2],
+            [ 8, 42, 11, 2], [24, 42, 28, 2],
+            [ 4, 53,  8, 2], [27, 53, 31, 2],
+            [ 7, 61, 11, 2], [26, 61, 30, 2],
+        ]) {
+            for (let row = row0; row < row0 + thickness; row++) {
+                for (let col = c0; col <= c1; col++) raise(col, row);
+            }
+        }
 
         // Aether circuit (lit-path tile 5).
         const paint = (c0, r0, c1, r1) => {
@@ -2530,12 +2747,39 @@ export class World {
                 if (inBounds(c, r) && map[r][c] !== 7) map[r][c] = 5;
             }
         };
+        // Entry nave: a gate-axis crossed by the old tide ward.
         paint(17,  2, 17, 12);
-        paint(10, 19, 25, 19);
-        paint(17, 15, 17, 23);
+        paint( 9,  8, 26,  8);
+
+        // Sanctum: a diamond circuit encloses the mirror bar and joins the
+        // north/south processional line.
+        paint(17, 14, 17, 23);
+        paint(17, 16, 25, 19);
+        paint(25, 19, 17, 22);
+        paint(17, 22,  9, 19);
+        paint( 9, 19, 17, 16);
+
+        // Choir: broken ribs converge on the specter's old singing place.
         paint(17, 26, 17, 36);
+        paint( 8, 29, 17, 32);
+        paint(27, 29, 17, 32);
+        paint(17, 32, 11, 35);
+        paint(17, 32, 25, 35);
+        paint(29, 31, 33, 31);          // unfinished Fifth-Master trace
+
+        // Vault: a closed reliquary circuit surrounds the Orrery and staff.
         paint(17, 39, 17, 47);
-        paint(17, 50, 17, 60);
+        paint(12, 42, 23, 42);
+        paint(12, 42, 12, 45);
+        paint(12, 45, 23, 45);
+        paint(23, 45, 23, 42);
+
+        // Warden Hall: converging vows stop at the pool, then resume as the
+        // post-battle memorial line in the southern apse.
+        paint(17, 50, 17, 56);
+        paint( 9, 53, 17, 56);
+        paint(26, 53, 18, 56);
+        paint(10, 62, 28, 62);
         // Round 8 — soft circuit arm peeling west into the still room,
         // so a careful player notices an aether trace leading off-path.
         paint(17, 48, 9, 48);
@@ -2556,23 +2800,39 @@ export class World {
             }
         }
 
-        // Carved pillar accents (tile 8) at every room corner.
+        // Carved pillars establish local bays and buttresses. They are offset
+        // from corners and deliberately asymmetric, avoiding a repeated
+        // four-corner editor stamp while leaving all combat lanes open.
         const setPillar = (c, r) => {
             if (!inBounds(c, r)) return;
             if (map[r][c] === 3 || map[r][c] === 4) map[r][c] = 8;
         };
         for (const [c, r] of [
-            [ 6,  2], [29,  2], [ 6, 12], [29, 12],
-            [ 8, 15], [27, 15], [ 8, 23], [27, 23],
-            [ 6, 26], [29, 26], [ 6, 36], [29, 36],
-            [ 9, 39], [26, 39], [ 9, 47], [26, 47],
-            [ 4, 50], [31, 50], [ 4, 63], [31, 63],
-            // Inner colonnade in the Warden Hall for silhouette
-            [10, 56], [25, 56],
+            [10,  4], [25,  4], [ 6,  7], [29,  8], [12, 10], [23, 11],
+            [11, 16], [24, 16], [ 7, 19], [28, 19], [11, 22], [24, 22],
+            [10, 27], [26, 28], [ 6, 31], [28, 34], [12, 35], [23, 35],
+            [13, 40], [22, 40], [ 8, 43], [27, 43], [11, 46], [24, 46],
+            [ 7, 48], [16, 49],
+            [ 8, 52], [27, 52], [ 5, 55], [30, 55],
+            [10, 57], [25, 57], [ 7, 60], [30, 60], [11, 63], [28, 63],
         ]) {
             setPillar(c, r);
         }
 
+        this._applyAuthoredSitePrecincts(map);
+        return map;
+    }
+
+    _getAuthoredSiteContracts() {
+        return AUTHORED_SITE_CONTRACTS[this.realmId] || [];
+    }
+
+    _applyAuthoredSitePrecincts(map) {
+        // Precinct art intentionally inherits the map's existing elevation
+        // class. Repainting even a visually similar 2/3/4 tile here creates
+        // long one-pixel elevation rails around a hero asset. Authorship is
+        // expressed through clipped, short material clusters below; topology,
+        // shore shape, routes and cliff classes remain byte-for-byte stable.
         return map;
     }
 
@@ -2610,17 +2870,95 @@ export class World {
                 blocking: options.blocking ?? false,
                 footprintW,
                 footprintH,
+                colliderW: options.colliderW ?? null,
+                colliderH: options.colliderH ?? null,
                 wind: options.wind ?? /tree|bush|reeds|vines|palm|foliage/i.test(key),
                 glow: options.glow ?? /lantern|glow|crystal|tropicsPalmGlow/i.test(key),
+                aquatic: options.aquatic ?? false,
+                discovery: options.discovery ?? null,
                 phase: this._hash(Math.round(tileX * 13), Math.round(tileY * 17)) / 0xffffffff * Math.PI * 2,
             });
         };
 
-        // Submerged Ruins has no organic decor — its silhouette is entirely
-        // tile-driven (carved pillars, aether circuits, the Warden's pool).
-        if (this.realmId === 'submerged') return props;
+        // The Tidelight Orrery is the Ruins' hero landmark. Keeping the rest
+        // of this realm architectural preserves its solemn, cathedral-like
+        // silhouette while giving the long central descent a visual climax.
+        if (this.realmId === 'submerged') {
+            pushProp('tidelightOrrery', 18, 40, {
+                blocking: true,
+                footprintW: 68,
+                footprintH: 18,
+                colliderW: 54,
+                colliderH: 12,
+                glow: true,
+                wind: false,
+                discovery: { id: 'tidelight-orrery', name: 'TIDELIGHT ORRERY' },
+            });
+            return props;
+        }
 
         if (this.realmId === 'frontier') {
+            // Signature locations break the Frontier into memorable authored
+            // screens instead of one continuous procedural expanse.
+            pushProp('windHarpSanctuary', 70, 50, {
+                blocking: true,
+                footprintW: 58,
+                footprintH: 16,
+                colliderW: 48,
+                colliderH: 11,
+                glow: true,
+                wind: false,
+                discovery: { id: 'amberwake-wind-harp', name: 'AMBERWAKE WIND HARP' },
+            });
+            // The sanctuary now has an authored wind-road composition: low
+            // silhouettes step the eye toward the harp, while taller pieces
+            // frame it without competing with or blocking the approach lane.
+            pushProp('frontierDrygrass', 64.8, 48.2, { wind: true });
+            pushProp('frontierSevenSpokeCairn', 63.0, 52.0, {
+                blocking: true, footprintW: 24, footprintH: 7,
+                colliderW: 21, colliderH: 6, glow: true, wind: false,
+            });
+            pushProp('frontierWindsockMast', 75.8, 47.5, {
+                blocking: true, footprintW: 13, footprintH: 6,
+                colliderW: 11, colliderH: 5, wind: true,
+            });
+            pushProp('frontierRibFence', 76.4, 52.5, {
+                blocking: true, footprintW: 28, footprintH: 7,
+                colliderW: 25, colliderH: 6, wind: false,
+            });
+            pushProp('frontierTravelPack', 65.7, 53.5, { wind: false });
+            pushProp('frontierRockShelf', 72.8, 47.2, {
+                blocking: true, footprintW: 30, footprintH: 7,
+                colliderW: 27, colliderH: 6, wind: false,
+            });
+            pushProp('frontierShadePennant', 61.5, 48.4, {
+                blocking: true, footprintW: 14, footprintH: 6,
+                colliderW: 12, colliderH: 5, wind: true,
+            });
+            pushProp('frontierChimeTubes', 78.0, 54.0, {
+                blocking: true, footprintW: 14, footprintH: 6,
+                colliderW: 12, colliderH: 5, glow: true, wind: true,
+            });
+            pushProp('moonLotusSanctuary', 58, 58, {
+                blocking: true,
+                footprintW: 64,
+                footprintH: 16,
+                colliderW: 52,
+                colliderH: 11,
+                glow: true,
+                wind: false,
+                discovery: { id: 'moon-lotus-sanctuary', name: 'MOON-LOTUS SANCTUARY' },
+            });
+            pushProp('seaGlassClusterPremium', 24, 58, {
+                blocking: true,
+                footprintW: 40,
+                footprintH: 12,
+                colliderW: 30,
+                colliderH: 8,
+                glow: true,
+                wind: false,
+                discovery: { id: 'glassreach-prism', name: 'GLASSREACH PRISM' },
+            });
             pushProp('deadTree', 64.4, 41.5, { scale: 0.9, blocking: true, footprintW: 12, footprintH: 6 });
             pushProp('deadTree', 101.0, 35.6, { scale: 0.84, blocking: true, footprintW: 12, footprintH: 6 });
             pushProp('carnivalTent', 160.4, 91.2, { scale: 1, sortY: 91 * TILE + 14 });
@@ -2636,10 +2974,27 @@ export class World {
             pushProp('saltCrystalSpire', 21.4, 57.4, { scale: 0.11 });
             pushProp('saltCrystalCluster', 25.4, 49.0, { scale: 0.12 });
 
-            pushProp('tropicsRuins', 58.8, 74.6, { scale: 0.16, sortY: 75 * TILE + 8 });
-            pushProp('tropicsRuinWall', 71.5, 72.5, { scale: 0.18, sortY: 73 * TILE + 8 });
-            pushProp('tropicsLilyCluster', 69.5, 66.5, { scale: 0.12, sortY: 67 * TILE + 4 });
-            pushProp('tropicsLilyCluster', 63.5, 71.0, { scale: 0.1, sortY: 72 * TILE + 4 });
+            // Keep the large tropical composites on the lagoon perimeter.
+            // Their old positions sat directly over the required lily-pad
+            // route, and the ruin wall could be walked through. Ruins now
+            // have honest ground footprints; lily clusters stay decorative
+            // and deliberately off the traversal line.
+            pushProp('tropicsRuins', 52.0, 66.0, {
+                scale: 0.16,
+                blocking: true,
+                footprintW: 96,
+                footprintH: 14,
+                colliderW: 96,
+                colliderH: 14,
+            });
+            pushProp('tropicsRuinWall', 88.0, 66.0, {
+                scale: 0.11,
+                blocking: true,
+                footprintW: 46,
+                footprintH: 12,
+                colliderW: 46,
+                colliderH: 12,
+            });
             pushProp('tropicsPalmGlow', 57.8, 59.2, { scale: 0.14, blocking: true, footprintW: 14, footprintH: 6 });
             pushProp('tropicsPalmGlow', 84.0, 61.2, { scale: 0.14, blocking: true, footprintW: 14, footprintH: 6 });
             pushProp('tropicsPalmGlow', 82.4, 71.9, { scale: 0.13, blocking: true, footprintW: 14, footprintH: 6 });
@@ -2649,7 +3004,97 @@ export class World {
                 offsetY: 0,
                 sortY: 53 * TILE,
             });
+
+            // Premium wetland silhouettes. These sit mostly in water or on
+            // compact banks around the playable chain, so they enrich depth
+            // without hiding a required step or creating invisible walls.
+            pushProp('sunkenMangroveRootClump', 62.0, 62.0, { scale: 0.88, glow: true, aquatic: true });
+            pushProp('sunkenMoonLotusCluster', 78.8, 64.5, { scale: 0.9, glow: true, wind: false, aquatic: true });
+            pushProp('sunkenGlowReeds', 69.0, 59.0, { scale: 0.84, glow: true, aquatic: true });
+            pushProp('sunkenColumnFragment', 55.5, 69.0, { scale: 0.84, wind: false, aquatic: true });
+            pushProp('sunkenDriftwoodLanternPost', 82.5, 57.0, { scale: 0.82, glow: true, aquatic: true });
+            pushProp('sunkenAethercapMushrooms', 60.5, 71.0, { scale: 0.82, glow: true, aquatic: true });
+            pushProp('sunkenMossySteppingStone', 73.4, 66.0, { scale: 0.88, alpha: 0.96, wind: false, aquatic: true });
+            pushProp('sunkenWaterStarFlowers', 79.0, 73.5, { scale: 0.88, glow: true, wind: true, aquatic: true });
+            pushProp('sunkenCoralGateFragment', 85.5, 67.0, { scale: 0.84, glow: true, wind: false, aquatic: true });
+            pushProp('sunkenHangingVineClump', 65.0, 57.5, { scale: 0.82, glow: true, wind: true, aquatic: true });
+            pushProp('sunkenRelicUrn', 56.8, 75.0, { scale: 0.86, glow: true, wind: false, aquatic: true });
+            pushProp('sunkenBrokenCompassPlinth', 62.5, 75.0, {
+                scale: 0.94,
+                blocking: true,
+                footprintW: 24,
+                footprintH: 8,
+                colliderW: 20,
+                colliderH: 8,
+                glow: true,
+                wind: false,
+                discovery: { id: 'seven-spoke-compass', name: 'SEVEN-SPOKE COMPASS' },
+            });
         } else {
+            // Driftmere's opening route is composed around a sequence of
+            // premium story landmarks: shrine -> arch -> distant keepsakes.
+            // Their bottom-center anchors and small honest colliders keep the
+            // roads readable while making ordinary travel screenshot-worthy.
+            pushProp('starfallCrystalShrine', 28, 29, {
+                blocking: true,
+                footprintW: 34,
+                footprintH: 12,
+                colliderW: 30,
+                colliderH: 9,
+                glow: true,
+                wind: false,
+                discovery: { id: 'starfall-shrine', name: 'STARFALL SHRINE' },
+            });
+            pushProp('aethercapGrove', 18, 30, {
+                blocking: true,
+                footprintW: 44,
+                footprintH: 11,
+                colliderW: 34,
+                colliderH: 8,
+                glow: true,
+                wind: false,
+                discovery: { id: 'aethercap-hollow', name: 'AETHERCAP HOLLOW' },
+            });
+            pushProp('driftwoodLanternArch', 42, 34, {
+                blocking: true,
+                footprintW: 54,
+                footprintH: 10,
+                colliderW: 42,
+                colliderH: 8,
+                glow: true,
+                wind: false,
+                discovery: { id: 'driftwood-lantern-arch', name: 'DRIFTWOOD LANTERN ARCH' },
+            });
+            pushProp('mossyTideObelisk', 52, 24, {
+                blocking: true,
+                footprintW: 28,
+                footprintH: 12,
+                colliderW: 24,
+                colliderH: 9,
+                glow: true,
+                wind: false,
+                discovery: { id: 'mossy-tide-obelisk', name: 'MOSSY TIDE OBELISK' },
+            });
+            pushProp('lanternCampPremium', 50, 64, {
+                blocking: true,
+                footprintW: 50,
+                footprintH: 10,
+                colliderW: 40,
+                colliderH: 8,
+                glow: true,
+                wind: false,
+                discovery: { id: 'tidebreak-hearth', name: 'TIDEBREAK HEARTH' },
+            });
+            pushProp('keeperStatuePremium', 86, 36, {
+                blocking: true,
+                footprintW: 28,
+                footprintH: 13,
+                colliderW: 24,
+                colliderH: 10,
+                glow: false,
+                wind: false,
+                discovery: { id: 'northwind-keeper', name: 'NORTHWIND KEEPER' },
+            });
             pushProp('pineTall', 15.5, 26.2, { scale: 0.72, blocking: true, footprintW: 12, footprintH: 6 });
             // (20.0 -> 19.0: trunk stood ON the village road tile)
             pushProp('pineMid', 19.0, 22.8, { scale: 0.72, blocking: true, footprintW: 12, footprintH: 6 });
@@ -2661,17 +3106,49 @@ export class World {
             // (67.6 -> 70.2: trunk stood ON the east road tile)
             pushProp('pineTall', 70.2, 35.0, { scale: 0.68, blocking: true, footprintW: 12, footprintH: 6 });
 
-            pushProp('roundBush', 24.1, 31.8, { scale: 0.9 });
-            pushProp('flowerBush', 32.6, 35.6, { scale: 0.86 });
-            pushProp('berryBush', 34.4, 29.6, { scale: 0.84 });
-            pushProp('blueBush', 56.2, 34.8, { scale: 0.82 });
-            pushProp('glowBush', 58.4, 29.2, { scale: 0.84 });
+            // A cohesive middle-scale prop family bridges hero landmarks and
+            // ground detail. It replaces the old large square-based bushes
+            // around the opening, which looked like unrelated art-pack stamps.
+            pushProp('driftmereRopeFence', 34.2, 27.4, {
+                blocking: true, footprintW: 30, footprintH: 6,
+                colliderW: 28, colliderH: 5, wind: false,
+            });
+            pushProp('driftmereWildflowerVerge', 33.2, 33.4, { wind: true });
+            pushProp('driftmereSeaglassWaylamp', 37.2, 35.8, {
+                blocking: true, footprintW: 14, footprintH: 6,
+                colliderW: 12, colliderH: 5, glow: true, wind: false,
+            });
+            pushProp('driftmereRainPuddle', 31.2, 37.2, { wind: false, alpha: 0.94 });
+            pushProp('driftmereFisherCrates', 44.4, 36.3, {
+                blocking: true, footprintW: 28, footprintH: 8,
+                colliderW: 25, colliderH: 7, wind: false,
+            });
+            pushProp('driftmereDriftwoodShells', 25.2, 36.2, { wind: false });
+            pushProp('driftmereStarMarker', 29.2, 33.1, {
+                blocking: true, footprintW: 16, footprintH: 7,
+                colliderW: 14, colliderH: 6, glow: true, wind: false,
+            });
+            pushProp('driftmereMeadowTufts', 39.3, 29.4, { wind: true });
+            pushProp('driftmereSkiffRibs', 79.0, 51.1, { wind: false });
+            pushProp('driftmereMemorialStake', 57.4, 29.7, {
+                blocking: true, footprintW: 12, footprintH: 6,
+                colliderW: 10, colliderH: 5, wind: true,
+            });
+            pushProp('driftmereRopeBaitPot', 41.2, 37.6, { wind: false });
+            pushProp('driftmereStoneEdging', 46.2, 33.4, { wind: false });
+
+            // Reprise a few motifs on the southern settlement so Driftmere
+            // feels like one culture instead of a collection of one-off props.
+            pushProp('driftmereWildflowerVerge', 29.2, 58.4, { wind: true, scale: 0.92 });
+            pushProp('driftmereMeadowTufts', 40.5, 62.3, { wind: true, scale: 0.9 });
+            pushProp('driftmereRainPuddle', 52.6, 62.0, { wind: false, alpha: 0.9, scale: 0.9 });
+            pushProp('driftmereStoneEdging', 56.0, 60.8, { wind: false, scale: 0.94 });
             pushProp('reeds', 71.4, 34.4, { scale: 0.88 });
             pushProp('reeds', 69.0, 29.4, { scale: 0.84 });
 
-            const aiDecor = this.assets?.aiDecorProps || [];
-            const pushAi = (index, tileX, tileY, opts = {}) => {
-                const image = aiDecor[index % aiDecor.length];
+            const aiDecor = this.assets?.aiDecorProps || {};
+            const pushAi = (key, tileX, tileY, opts = {}) => {
+                const image = aiDecor[key];
                 if (!image) return;
                 const scale = opts.scale ?? 1;
                 const baseX = tileX * TILE + 8;
@@ -2679,7 +3156,7 @@ export class World {
                 const w = Math.round(image.width * scale);
                 const h = Math.round(image.height * scale);
                 props.push({
-                    key: `ai_${index}`,
+                    key: `ai_${key}`,
                     image,
                     x: Math.round(baseX - w / 2),
                     y: Math.round(baseY - h),
@@ -2697,36 +3174,39 @@ export class World {
                 });
             };
 
-            // Scatter a curated mix of AI sheet props across the new isles.
+            // Scatter a curated, semantically named mix of generated props.
+            // The old numeric offsets silently changed meaning whenever the
+            // extractor changed and once placed raw terrain swatches as gray
+            // squares beside NPCs.
             // Blocking props are kept OFF painted path/sandbar tiles so they
             // never narrow a crossing (several previously sat exactly on
             // causeway landings — the user's "prop covering a path" report).
-            pushAi(0, 79.0, 50.5, { blocking: true });
-            pushAi(3, 79.5, 49.0);
-            pushAi(7, 89.0, 42.5, { blocking: true });
-            pushAi(11, 90.0, 41.5);
-            pushAi(15, 97.0, 54.5, { blocking: true });
-            pushAi(18, 97.2, 53.5);
-            pushAi(21, 14.0, 61.5, { blocking: true });
-            pushAi(24, 13.8, 61.0);
-            pushAi(5, 73.0, 66.5, { blocking: true });
-            pushAi(9, 74.0, 65.0);
-            pushAi(12, 91.0, 64.5, { blocking: true });
-            pushAi(17, 91.5, 63.0);
-            pushAi(22, 24.0, 15.5, { blocking: true });
+            pushAi('roundTree', 79.0, 50.5, { blocking: true });
+            pushAi('barrel', 79.5, 49.0);
+            pushAi('orchardTree', 89.0, 42.5, { blocking: true });
+            pushAi('basket', 90.0, 41.5);
+            pushAi('stoneWell', 97.0, 54.5, { blocking: true });
+            pushAi('supplyStand', 97.2, 53.5);
+            pushAi('purpleCrystal', 14.0, 61.5, { blocking: true });
+            pushAi('mushroomCluster', 13.8, 61.0);
+            pushAi('tallMushrooms', 73.0, 66.5, { blocking: true });
+            pushAi('vineSprigA', 74.0, 65.0);
+            pushAi('cyanCrystal', 91.0, 64.5, { blocking: true });
+            pushAi('roseCrystal', 91.5, 63.0);
+            pushAi('handcart', 24.0, 15.5, { blocking: true });
 
             // Sprinkle around the southern peninsula so the boatman's home feels populated.
-            pushAi(2, 42.0, 58.0);
-            pushAi(4, 54.0, 60.0, { blocking: true });
-            pushAi(6, 36.0, 60.0);
-            pushAi(8, 60.0, 62.0);
-            pushAi(13, 50.5, 58.5);
-            pushAi(19, 30.5, 57.5);
+            pushAi('darkBarrel', 42.0, 58.0);
+            pushAi('brokenCart', 54.0, 60.0, { blocking: true });
+            pushAi('wideBarrel', 36.0, 60.0);
+            pushAi('stoneWell', 60.0, 62.0);
+            pushAi('fruitBasket', 50.5, 58.5);
+            pushAi('marketShelf', 30.5, 57.5);
 
             // A couple around Elara's starting camp so the expansion is visible from the get-go.
-            pushAi(1, 27.5, 38.5);
-            pushAi(14, 33.5, 27.5);
-            pushAi(20, 45.5, 36.5);
+            pushAi('cyanCrystal', 27.5, 38.5);
+            pushAi('mushroomCluster', 33.5, 27.5);
+            pushAi('orchardTree', 45.5, 36.5);
         }
 
         return props.sort((a, b) => a.sortY - b.sortY);
@@ -2736,13 +3216,16 @@ export class World {
         const propColliders = this.decorProps
             .filter((prop) => prop.blocking)
             .map((prop) => {
-                const trunkW = Math.max(6, Math.min(prop.footprintW, 12));
-                const trunkH = 4;
+                // Trees use a forgiving trunk-sized collider by default.
+                // Broad structures can opt into an honest ground footprint;
+                // globally clamping them to 12x4 made most ruin art walkable.
+                const colliderW = prop.colliderW ?? Math.max(6, Math.min(prop.footprintW, 12));
+                const colliderH = prop.colliderH ?? 4;
                 return {
-                    x: Math.round(prop.baseX - trunkW / 2),
-                    y: Math.round(prop.baseY - trunkH),
-                    w: trunkW,
-                    h: trunkH,
+                    x: Math.round(prop.baseX - colliderW / 2),
+                    y: Math.round(prop.baseY - colliderH),
+                    w: colliderW,
+                    h: colliderH,
                 };
             });
         for (const structure of this.structures) {
@@ -2990,6 +3473,36 @@ export class World {
             && !this.collides(this.playerSpawn.x + hitboxOffsetX, this.playerSpawn.y + hitboxOffsetY, hitboxW, hitboxH)) {
             return { x: this.playerSpawn.x, y: this.playerSpawn.y };
         }
+
+        // Last-resort exhaustive scan. The local ring can legitimately fail
+        // when an old save points deep into the ocean and playerSpawn can be
+        // temporarily occupied by a blocking entity. Never return the known-
+        // colliding seed: search every tile center, nearest-first, so callers
+        // still receive a provably open full-hitbox position.
+        const seedCol = Math.floor((hitboxX + hitboxW / 2) / TILE);
+        const seedRow = Math.floor((hitboxY + hitboxH / 2) / TILE);
+        const maxTileRadius = Math.max(this.cols, this.rows);
+        for (let tileRadius = 0; tileRadius <= maxTileRadius; tileRadius++) {
+            for (let rowOffset = -tileRadius; rowOffset <= tileRadius; rowOffset++) {
+                for (let colOffset = -tileRadius; colOffset <= tileRadius; colOffset++) {
+                    if (Math.max(Math.abs(colOffset), Math.abs(rowOffset)) !== tileRadius) continue;
+                    const col = seedCol + colOffset;
+                    const row = seedRow + rowOffset;
+                    if (col < 0 || row < 0 || col >= this.cols || row >= this.rows) continue;
+                    const candidateHitboxX = col * TILE + (TILE - hitboxW) / 2;
+                    const candidateHitboxY = row * TILE + (TILE - hitboxH) / 2;
+                    if (this.collides(candidateHitboxX, candidateHitboxY, hitboxW, hitboxH)) continue;
+                    return {
+                        x: candidateHitboxX - hitboxOffsetX,
+                        y: candidateHitboxY - hitboxOffsetY,
+                    };
+                }
+            }
+        }
+
+        // A correctly generated realm always contains walkable ground. Keep
+        // this defensive fallback for malformed custom maps; normal maps are
+        // covered by the exhaustive scan and regression suite below.
         return { x: entityX, y: entityY };
     }
 
@@ -3180,7 +3693,6 @@ export class World {
                     }
                 }
 
-                if (this._isShoreTile(col, row)) this._drawFoam(ctx, x, y, row, col, time, biomeKey);
                 if (!SOLID.has(tile) && n % 29 === 0) {
                     if (biomeKey === 'ruins') this._drawRuinsGlow(ctx, x, y, n, time);
                     else if (biomeKey === 'salt') this._drawSaltSpark(ctx, x, y, n, time);
@@ -3190,6 +3702,1326 @@ export class World {
                 }
             }
         }
+
+        // A second, sparse material pass composes across tile boundaries.
+        // Include two extra source columns to the left: a 40 px macro mark
+        // whose anchor just left the camera must not pop out while its tail is
+        // still visible. The base pass already clips the final canvas output.
+        const materialC0 = Math.max(0, c0 - 2);
+        for (let row = r0; row <= r1; row++) {
+            for (let col = materialC0; col <= c1; col++) {
+                const tile = this.tileAt(col, row);
+                if (tile > 5) continue;
+                // A quiet world-space field binds the individual 16 px cells
+                // into broad material families before the rarer authored
+                // clusters are laid over them. The field is deterministic,
+                // crosses logical tile seams, and never changes topology.
+                this._drawSurfaceField(
+                    ctx, col, row, tile,
+                    this.getBiomeKeyAt(col, row),
+                );
+                this._drawMaterialCluster(
+                    ctx, col, row, this.noise[row][col],
+                    this.getBiomeKeyAt(col, row), time,
+                );
+            }
+        }
+
+        // Site floors belong beneath the edge/elevation pass and all actors.
+        // They are drawn as native 1-2 px masonry, tide-inlay and wind marks,
+        // so a hero prop visibly belongs to its biome before its sprite or
+        // contact shadow is added later in the frame.
+        this._drawAuthoredSitePrecincts(ctx, c0, r0, c1, r1, time);
+
+        // Edge passes stay tile-local and only need the ordinary one-cell
+        // camera pad. They are presentation-only: map and collision data are
+        // never rewritten to make a boundary look organic.
+        for (let row = r0; row <= r1; row++) {
+            for (let col = c0; col <= c1; col++) {
+                const tile = this.tileAt(col, row);
+                const biomeKey = this.getBiomeKeyAt(col, row);
+                const n = this.noise[row][col];
+                if (tile <= 1) {
+                    this._drawWaterTransition(ctx, col, row, tile, biomeKey, n, time);
+                    continue;
+                }
+                this._drawTerrainTransition(ctx, col, row, tile, biomeKey, n);
+                this._drawBiomeSeam(ctx, col, row, tile, biomeKey, n);
+                this._drawElevationFace(ctx, col, row, tile, biomeKey, n);
+                if (this._isShoreTile(col, row)) {
+                    this._drawFoam(ctx, col * TILE, row * TILE, row, col, time, biomeKey);
+                }
+            }
+        }
+    }
+
+    _sitePixelLine(ctx, x0, y0, x1, y1, style, thickness = 1, dash = 1) {
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const steps = Math.max(Math.abs(dx), Math.abs(dy));
+        ctx.fillStyle = style;
+        for (let step = 0; step <= steps; step++) {
+            if (dash > 1 && Math.floor(step / dash) % 2 === 1) continue;
+            const t = step / Math.max(1, steps);
+            const x = Math.round(x0 + dx * t);
+            const y = Math.round(y0 + dy * t);
+            const tile = this.tileAt(Math.floor(x / TILE), Math.floor(y / TILE));
+            if (tile < 2 || tile > 5) continue;
+            ctx.fillRect(x, y, thickness, thickness);
+        }
+    }
+
+    _siteGroundRect(ctx, x, y, w, h, style) {
+        // Break the rectangle into dry one-pixel scan runs. This is slightly
+        // more work than a canvas clip but remains headless-testable and makes
+        // it impossible for a floor motif to float over lagoon/ocean pixels.
+        ctx.fillStyle = style;
+        for (let rowOffset = 0; rowOffset < h; rowOffset++) {
+            let runStart = -1;
+            for (let colOffset = 0; colOffset <= w; colOffset++) {
+                const px = x + colOffset;
+                const py = y + rowOffset;
+                const tile = this.tileAt(Math.floor(px / TILE), Math.floor(py / TILE));
+                const dry = colOffset < w && tile >= 2 && tile <= 5;
+                if (dry && runStart < 0) runStart = px;
+                if ((!dry || colOffset === w) && runStart >= 0) {
+                    ctx.fillRect(runStart, py, px - runStart, 1);
+                    runStart = -1;
+                }
+            }
+        }
+    }
+
+    _drawAuthoredSiteApproach(ctx, site) {
+        const [fromCol, fromRow] = site.approach.from;
+        const [toCol, toRow] = site.approach.to;
+        const dx = toCol - fromCol;
+        const dy = toRow - fromRow;
+        const steps = Math.max(3, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 1.5));
+        const style = site.motif === 'moss-ruin-court'
+            ? ['rgba(216, 199, 162, 0.36)', 'rgba(62, 124, 114, 0.38)']
+            : site.motif === 'moon-lotus-court'
+                ? ['rgba(216, 255, 245, 0.42)', 'rgba(102, 215, 196, 0.40)']
+                : site.motif === 'wind-compass-court'
+                    ? ['rgba(244, 198, 106, 0.39)', 'rgba(140, 79, 61, 0.35)']
+                    : site.motif === 'orrery-vault-floor'
+                        ? ['rgba(95, 154, 163, 0.46)', 'rgba(127, 232, 242, 0.42)']
+                        : ['rgba(216, 199, 162, 0.34)', 'rgba(102, 215, 196, 0.34)'];
+        const length = Math.max(0.01, Math.hypot(dx, dy));
+        const normalX = -dy / length;
+        const normalY = dx / length;
+        for (let step = 0; step <= steps; step++) {
+            const t = step / steps;
+            const stagger = (step % 3) - 1;
+            const x = Math.round((fromCol + dx * t) * TILE + 8 + normalX * stagger * 2);
+            const y = Math.round((fromRow + dy * t) * TILE + 8 + normalY * stagger * 2);
+            const width = 3 + (step % 3);
+            this._siteGroundRect(ctx, x - Math.floor(width / 2), y - 1, width, 2, style[step & 1]);
+            if (step % 3 === 0) {
+                this._siteGroundRect(ctx, x + Math.round(normalX * 4), y + Math.round(normalY * 4), 2, 2, style[1]);
+            }
+        }
+    }
+
+    _drawAuthoredSitePrecincts(ctx, c0, r0, c1, r1, time = 0) {
+        for (const site of this._getAuthoredSiteContracts()) {
+            const [col, row] = site.center;
+            const p = site.precinct;
+            if (col + p.rx + 2 < c0 || col - p.rx - 2 > c1
+                || row + p.ry + 2 < r0 || row - p.ry - 2 > r1) continue;
+
+            const cx = col * TILE + 8;
+            const cy = row * TILE + 8;
+            ctx.save();
+            this._drawAuthoredSiteApproach(ctx, site);
+            if (site.motif === 'moss-ruin-court') {
+                const halfW = Math.round(p.rx * TILE - 10);
+                const halfH = Math.round(p.ry * TILE - 9);
+                // A broken drowned-masonry court: the south lip is heavier,
+                // side wings are incomplete, and moss interrupts every band.
+                for (const [ox, oy, w] of [
+                    [-halfW + 8, -halfH, 7], [-halfW + 29, -halfH + 1, 6], [halfW - 17, -halfH, 8],
+                    [-halfW + 13, halfH, 8], [-5, halfH + 1, 7], [halfW - 22, halfH, 9],
+                ]) {
+                    this._siteGroundRect(ctx, cx + ox, cy + oy, w, 2, '#214d3d');
+                    this._siteGroundRect(ctx, cx + ox + 2, cy + oy, Math.max(2, w - 4), 1, '#78a96b');
+                }
+                // No perimeter rulers: a few mossy pavers imply the drowned
+                // court while keeping its outer silhouette broken and soft.
+                for (const [ox, oy, w] of [[-43, -19, 7], [-21, -27, 8], [15, -23, 8], [33, 14, 7], [-36, 20, 9], [-8, 27, 7]]) {
+                    this._siteGroundRect(ctx, cx + ox, cy + oy, w, 3, 'rgba(216, 199, 162, 0.30)');
+                    this._siteGroundRect(ctx, cx + ox + 2, cy + oy + 3, Math.max(2, w - 4), 1, 'rgba(7, 18, 27, 0.30)');
+                }
+            } else if (site.motif === 'moon-lotus-court') {
+                // Offset crescents leave the west approach empty and make the
+                // sanctuary read as a moon-tide basin rather than a shrub.
+                for (const [x0, y0, x1, y1] of [
+                    [cx - 50, cy - 24, cx - 26, cy - 37],
+                    [cx - 49, cy + 22, cx - 22, cy + 34],
+                    [cx + 22, cy - 36, cx + 49, cy - 20],
+                    [cx + 27, cy + 33, cx + 52, cy + 14],
+                ]) this._sitePixelLine(ctx, x0, y0, x1, y1, 'rgba(127, 232, 242, 0.52)', 1, 3);
+                for (const [ox, oy] of [[-38, -17], [-29, 23], [25, -25], [39, 12], [13, 31]]) {
+                    this._siteGroundRect(ctx, cx + ox - 2, cy + oy, 5, 2, '#285a3d');
+                    this._siteGroundRect(ctx, cx + ox, cy + oy - 2, 2, 2,
+                        (ox + oy) & 1 ? '#e86a8d' : '#d8fff5');
+                }
+            } else if (site.motif === 'wind-compass-court') {
+                // Seven-spoke Echo Compass. The north-east spoke is absent
+                // by design; its open quadrant also preserves approach space.
+                const spokes = [[0, -35], [34, 0], [25, 24], [0, 34], [-25, 24], [-35, 0], [-25, -24]];
+                for (const [dx, dy] of spokes) {
+                    this._sitePixelLine(ctx, cx, cy, cx + dx, cy + dy, 'rgba(140, 79, 61, 0.48)', 1, 2);
+                }
+                for (const [ox, oy, w] of [[-58, -31, 9], [-24, -41, 8], [18, 39, 11], [40, 27, 9], [-55, 30, 10]]) {
+                    this._siteGroundRect(ctx, cx + ox, cy + oy, w, 2, 'rgba(244, 198, 106, 0.42)');
+                    this._siteGroundRect(ctx, cx + ox + 2, cy + oy + 2, Math.max(2, w - 5), 1,
+                        'rgba(7, 18, 27, 0.28)');
+                }
+            } else if (site.motif === 'starfall-court') {
+                const rays = [[0, -34], [31, 0], [22, 24], [0, 32], [-24, 22], [-33, 0], [-22, -23]];
+                for (const [dx, dy] of rays) {
+                    this._sitePixelLine(ctx, cx, cy, cx + dx, cy + dy, 'rgba(102, 215, 196, 0.42)', 1, 2);
+                }
+                for (const [ox, oy] of [[-42, -25], [38, -18], [-35, 26], [31, 28]]) {
+                    this._siteGroundRect(ctx, cx + ox - 3, cy + oy, 7, 2, '#07121b');
+                    this._siteGroundRect(ctx, cx + ox, cy + oy - 1, 2, 2, '#d8fff5');
+                }
+            } else if (site.motif === 'driftwood-threshold') {
+                // Uneven tide-planks visually continue the south approach
+                // beneath the arch, with paired sea-glass mooring studs.
+                for (const [oy, inset] of [[-25, 9], [-16, 2], [-7, 12], [3, 5], [13, 15], [23, 7]]) {
+                    for (const [ox, w] of [[-43 + inset, 11], [-14 + (inset % 4), 10], [16 + (inset % 6), 12]]) {
+                        this._siteGroundRect(ctx, cx + ox, cy + oy, w, 2, 'rgba(62, 49, 39, 0.46)');
+                        this._siteGroundRect(ctx, cx + ox + 3, cy + oy, Math.max(4, w - 8), 1, 'rgba(216, 199, 162, 0.27)');
+                    }
+                }
+                for (const ox of [-48, 47]) {
+                    this._siteGroundRect(ctx, cx + ox - 2, cy + 19, 5, 4, '#07121b');
+                    this._siteGroundRect(ctx, cx + ox, cy + 18, 2, 2, '#66d7c4');
+                }
+            } else if (site.motif === 'orrery-vault-floor') {
+                // Octagonal reliquary floor plus the signature missing-NE
+                // spoke. Hard 1 px circuitry keeps it native to the dungeon.
+                const corners = [
+                    [cx - 52, cy - 22], [cx - 32, cy - 38], [cx + 30, cy - 38], [cx + 52, cy - 20],
+                    [cx + 52, cy + 20], [cx + 31, cy + 37], [cx - 31, cy + 37], [cx - 52, cy + 21],
+                ];
+                for (let index = 0; index < corners.length; index++) {
+                    const [x0, y0] = corners[index];
+                    const [x1, y1] = corners[(index + 1) % corners.length];
+                    this._sitePixelLine(ctx, x0, y0, x1, y1, 'rgba(95, 154, 163, 0.52)', 1, 3);
+                }
+                for (const [dx, dy] of [[0, -32], [31, 0], [23, 24], [0, 31], [-23, 23], [-31, 0], [-22, -23]]) {
+                    this._sitePixelLine(ctx, cx, cy, cx + dx, cy + dy, 'rgba(127, 232, 242, 0.46)', 1, 2);
+                }
+                const pulse = Math.sin(time * 1.6) > 0 ? '#d8fff5' : '#66d7c4';
+                this._siteGroundRect(ctx, cx - 1, cy - 1, 3, 3, pulse);
+            }
+            ctx.restore();
+        }
+    }
+
+    _surfacePalette(biomeKey, tile) {
+        const path = tile === 5;
+        const raised = tile === 4;
+        const palettes = {
+            driftmere: path
+                ? ['rgba(60, 81, 62, 0.19)', 'rgba(187, 174, 133, 0.18)']
+                : raised
+                    ? ['rgba(29, 78, 57, 0.20)', 'rgba(126, 190, 128, 0.17)']
+                    : ['rgba(38, 101, 69, 0.18)', 'rgba(151, 218, 146, 0.16)'],
+            desert: path
+                ? ['rgba(101, 67, 43, 0.18)', 'rgba(225, 189, 128, 0.16)']
+                : ['rgba(167, 122, 62, 0.14)', 'rgba(255, 239, 180, 0.18)'],
+            canyon: path
+                ? ['rgba(79, 32, 35, 0.22)', 'rgba(239, 149, 94, 0.15)']
+                : ['rgba(74, 27, 37, 0.20)', 'rgba(239, 132, 76, 0.14)'],
+            salt: path
+                ? ['rgba(88, 139, 159, 0.16)', 'rgba(255, 255, 255, 0.20)']
+                : ['rgba(94, 142, 160, 0.13)', 'rgba(255, 255, 255, 0.19)'],
+            tropics: path
+                ? ['rgba(25, 84, 55, 0.22)', 'rgba(172, 210, 139, 0.13)']
+                : ['rgba(11, 92, 57, 0.21)', 'rgba(145, 226, 116, 0.16)'],
+            burnt: path
+                ? ['rgba(24, 6, 8, 0.27)', 'rgba(178, 69, 35, 0.15)']
+                : ['rgba(27, 6, 9, 0.24)', 'rgba(201, 64, 31, 0.13)'],
+            steppe: path
+                ? ['rgba(64, 54, 34, 0.20)', 'rgba(200, 183, 111, 0.15)']
+                : ['rgba(78, 75, 41, 0.18)', 'rgba(205, 192, 112, 0.16)'],
+            ruins: path
+                ? ['rgba(3, 16, 22, 0.31)', 'rgba(71, 131, 143, 0.14)']
+                : ['rgba(3, 18, 24, 0.25)', 'rgba(72, 130, 139, 0.13)'],
+        };
+        return palettes[biomeKey] || palettes.desert;
+    }
+
+    _terrainValueNoise2D(pixelX, pixelY, salt = 0, period = 48) {
+        const cellX = Math.floor(pixelX / period);
+        const cellY = Math.floor(pixelY / period);
+        const localX = ((pixelX % period) + period) % period / period;
+        const localY = ((pixelY % period) + period) % period / period;
+        const ease = (value) => value * value * (3 - 2 * value);
+        const tx = ease(localX);
+        const ty = ease(localY);
+        const sample = (x, y) => {
+            const value = this._hash(x + salt * 17, y - salt * 29);
+            return ((value >>> 8) & 0xffff) / 32767.5 - 1;
+        };
+        const north = sample(cellX, cellY)
+            + (sample(cellX + 1, cellY) - sample(cellX, cellY)) * tx;
+        const south = sample(cellX, cellY + 1)
+            + (sample(cellX + 1, cellY + 1) - sample(cellX, cellY + 1)) * tx;
+        return north + (south - north) * ty;
+    }
+
+    _drawSurfaceField(ctx, col, row, tile, biomeKey) {
+        if (tile <= 1 || tile > 5) return;
+        const x = col * TILE;
+        const y = row * TILE;
+        const palette = this._surfacePalette(biomeKey, tile);
+        const salt = {
+            driftmere: 13, desert: 29, canyon: 43, salt: 61,
+            tropics: 79, burnt: 97, steppe: 113, ruins: 137,
+        }[biomeKey] || 151;
+
+        // A quiet two-dimensional field binds neighboring cells, but every
+        // visible phrase is capped at 2-8 native pixels. The old uncapped scan
+        // runs could become ruler-like bands across dunes and dungeon floors.
+        // World-pixel sampling and irregular omissions keep these fragments
+        // continuous without advertising the 16 px source grid.
+        ctx.save();
+        for (let localY = 0; localY < TILE; localY += 2) {
+            let runStart = -1;
+            let runStyle = -1;
+            const flush = (endX) => {
+                if (runStart < 0) return;
+                ctx.fillStyle = palette[runStyle];
+                ctx.fillRect(x + runStart, y + localY, endX - runStart, 2);
+                runStart = -1;
+                runStyle = -1;
+            };
+            for (let localX = 0; localX <= TILE; localX += 2) {
+                let style = -1;
+                if (localX < TILE) {
+                    const wx = x + localX + 2;
+                    const wy = y + localY + 2;
+                    const broad = this._terrainValueNoise2D(wx, wy, salt, 58);
+                    const detail = this._terrainValueNoise2D(wx, wy, salt + 19, 27);
+                    const field = broad * 0.70 + detail * 0.30;
+                    const grain = this._hash(wx + salt * 5, wy - salt * 3);
+                    if (grain % 11 !== 0) {
+                        if (field < -0.38) style = 0;
+                        else if (field > 0.50) style = 1;
+                    }
+                }
+                const reachedPhraseLimit = runStart >= 0 && localX - runStart >= 8;
+                if (style !== runStyle || reachedPhraseLimit) {
+                    flush(localX);
+                    if (style >= 0) {
+                        runStart = localX;
+                        runStyle = style;
+                    }
+                }
+            }
+            flush(TILE);
+        }
+
+        // The same field produces one unobtrusive material-owned mark. These
+        // are deliberately different geometries, not a palette swap: living
+        // ground rises, wind ground lies down, salt fractures, hot ground
+        // cracks, and drowned masonry keeps a broken joint.
+        const mark = this._hash(x + salt * 13, y - salt * 7);
+        if (mark % 17 === 0) {
+            const ox = 2 + ((mark >>> 7) % 10);
+            const oy = 3 + ((mark >>> 13) % 8);
+            ctx.fillStyle = palette[(mark >>> 19) & 1];
+            if (biomeKey === 'driftmere' || biomeKey === 'tropics') {
+                ctx.fillRect(x + ox, y + oy - 2, 1, 3);
+                ctx.fillRect(x + ox + ((mark & 1) ? 1 : -1), y + oy - 1, 1, 1);
+            } else if (biomeKey === 'desert' || biomeKey === 'steppe') {
+                ctx.fillRect(x + ox - 2, y + oy, 5, 1);
+                ctx.fillRect(x + ox + 2, y + oy + 1, 2, 1);
+            } else if (biomeKey === 'salt') {
+                ctx.fillRect(x + ox - 2, y + oy, 3, 1);
+                ctx.fillRect(x + ox, y + oy - 2, 1, 3);
+                ctx.fillRect(x + ox + 1, y + oy - 2, 2, 1);
+            } else if (biomeKey === 'canyon' || biomeKey === 'burnt') {
+                ctx.fillRect(x + ox, y + oy - 2, 1, 3);
+                ctx.fillRect(x + ox + 1, y + oy, 3, 1);
+                ctx.fillRect(x + ox + 3, y + oy + 1, 1, 2);
+            } else if (biomeKey === 'ruins') {
+                ctx.fillRect(x + ox - 2, y + oy, 5, 1);
+                ctx.fillRect(x + ox - 2, y + oy + 1, 1, 2);
+            }
+        }
+
+        ctx.restore();
+    }
+
+    _drawMaterialCluster(ctx, col, row, noise, biomeKey, time) {
+        const x = col * TILE;
+        const y = row * TILE;
+        const tile = this.tileAt(col, row);
+        if (tile === 5 && biomeKey !== 'ruins' && !(biomeKey === 'tropics' && this._isInTropicsBasin(col, row))) {
+            this._drawPathContour(ctx, col, row, noise, biomeKey);
+        }
+        // Lagoon route cells already render as leaf clusters over animated
+        // water. Treating them as ordinary land in the macro pass used to
+        // paste rectangular turf formations over the stepping route.
+        if (tile === 5 && biomeKey === 'tropics' && this._isInTropicsBasin(col, row)) return;
+        const sameSurface = (cx, cy) => {
+            const other = this.tileAt(cx, cy);
+            if (tile <= 1) return other <= 1 && this.getBiomeKeyAt(cx, cy) === biomeKey;
+            return other >= 2 && other <= 5 && this.getBiomeKeyAt(cx, cy) === biomeKey;
+        };
+
+        // Meso formations land every few cells and carry most of each
+        // biome's identity at gameplay scale. They are deliberately authored
+        // silhouettes rather than a generic palette-swapped noise decal.
+        const formationGate = biomeKey === 'ruins'
+            ? ((noise >>> 15) & 1) === 0
+            : ((noise >>> 15) & 3) !== 3;
+        if (tile > 1 && tile < 5
+            && formationGate
+            && this._isLocalMaterialAnchor(col, row, sameSurface, 1)
+            && sameSurface(col + 1, row)
+            && sameSurface(col, row + 1)) {
+            this._drawBiomeFormation(ctx, x, y, col, row, noise, biomeKey);
+        }
+
+        // Select local hash minima instead of using col/row modulo bands.
+        // This gives every material an irregular 3-5 tile spacing while
+        // remaining deterministic and stable between frames.
+        if (!this._isMacroMaterialAnchor(col, row, sameSurface)) return;
+
+        if (tile <= 1) {
+            this._drawWaterMaterialCluster(ctx, x, y, col, row, noise, biomeKey, time);
+            return;
+        }
+
+        if (!sameSurface(col + 1, row) || !sameSurface(col, row + 1)) return;
+
+        ctx.save();
+        if (biomeKey === 'driftmere') {
+            ctx.fillStyle = 'rgba(15, 61, 48, 0.18)';
+            ctx.fillRect(x + 3, y + 9, 11, 4);
+            ctx.fillRect(x + 8, y + 6, 9, 3);
+            ctx.fillRect(x + 17, y + 11, 8, 4);
+            ctx.fillRect(x + 23, y + 8, 7, 3);
+            ctx.fillRect(x + 29, y + 12, 5, 2);
+            ctx.fillStyle = 'rgba(120, 210, 135, 0.42)';
+            for (const [ox, oy] of [[5, 6], [9, 4], [18, 7], [25, 9], [33, 8], [14, 13]]) {
+                ctx.fillRect(x + ox, y + oy, 1, 3);
+            }
+        } else if (biomeKey === 'desert' || biomeKey === 'steppe') {
+            ctx.fillStyle = biomeKey === 'desert'
+                ? 'rgba(255, 236, 184, 0.30)'
+                : 'rgba(220, 202, 132, 0.24)';
+            ctx.fillRect(x + 2, y + 5, 19, 1);
+            ctx.fillRect(x + 8, y + 7, 30, 1);
+            ctx.fillRect(x + 17, y + 9, 18, 1);
+            ctx.fillRect(x + 29, y + 10, 5, 1);
+            ctx.fillStyle = 'rgba(74, 55, 38, 0.18)';
+            ctx.fillRect(x + 10, y + 8, 23, 1);
+        } else if (biomeKey === 'canyon' || biomeKey === 'burnt') {
+            ctx.fillStyle = biomeKey === 'canyon'
+                ? 'rgba(39, 16, 35, 0.48)'
+                : 'rgba(24, 6, 8, 0.52)';
+            const ox = noise % 6;
+            ctx.fillRect(x + 5 + ox, y + 2, 1, 7);
+            ctx.fillRect(x + 6 + ox, y + 8, 6, 1);
+            ctx.fillRect(x + 11 + ox, y + 9, 1, 5);
+            ctx.fillRect(x + 12 + ox, y + 13, 14, 1);
+            ctx.fillRect(x + 25 + ox, y + 10, 1, 4);
+            ctx.fillRect(x + 26 + ox, y + 9, 9, 1);
+        } else if (biomeKey === 'salt') {
+            // Low-value blue-gray veining keeps the flats luminous without
+            // blowing them out into featureless white rectangles.
+            ctx.fillStyle = 'rgba(94, 139, 174, 0.32)';
+            ctx.fillRect(x + 1, y + 10, 8, 1);
+            ctx.fillRect(x + 8, y + 9, 1, 1);
+            ctx.fillRect(x + 9, y + 7, 1, 3);
+            ctx.fillRect(x + 10, y + 6, 9, 1);
+            ctx.fillRect(x + 18, y + 5, 1, 1);
+            ctx.fillRect(x + 19, y + 3, 12, 1);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.54)';
+            ctx.fillRect(x + 9, y + 6, 2, 1);
+            ctx.fillRect(x + 19, y + 2, 2, 1);
+        } else if (biomeKey === 'tropics') {
+            ctx.fillStyle = 'rgba(13, 83, 69, 0.32)';
+            ctx.fillRect(x + 3, y + 7, 28, 6);
+            ctx.fillRect(x + 7, y + 4, 9, 3);
+            ctx.fillRect(x + 20, y + 5, 7, 3);
+            ctx.fillStyle = 'rgba(134, 224, 123, 0.62)';
+            ctx.fillRect(x + 8, y + 6, 5, 2);
+            ctx.fillRect(x + 21, y + 7, 4, 2);
+            ctx.fillStyle = noise & 1 ? '#e86a8d' : '#f4c66a';
+            ctx.fillRect(x + 15, y + 5, 2, 2);
+        } else if (biomeKey === 'ruins') {
+            const pulse = Math.sin(time * 1.8 + noise * 0.05) * 0.5 + 0.5;
+            const cx = x + 16;
+            const cy = y + 8;
+            ctx.strokeStyle = `rgba(102, 215, 196, ${(0.13 + pulse * 0.09).toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = `rgba(127, 232, 242, ${(0.20 + pulse * 0.14).toFixed(3)})`;
+            ctx.fillRect(cx - 1, cy - 8, 2, 4);
+            ctx.fillRect(cx - 1, cy + 4, 2, 4);
+            ctx.fillRect(cx - 8, cy - 1, 4, 2);
+            // Missing north-east spoke is the Echo Compass signature.
+        }
+        ctx.restore();
+    }
+
+    _drawBiomeFormation(ctx, x, y, col, row, noise, biomeKey) {
+        const variant = (noise >>> 6) & 3;
+        ctx.save();
+        if (biomeKey === 'driftmere') {
+            // Tide meadow hummock: a low, asymmetrical bed of sod with reeds
+            // emerging at different heights. It reads as one 28 px landform,
+            // not two decorated grass tiles.
+            ctx.fillStyle = 'rgba(20, 66, 48, 0.30)';
+            ctx.fillRect(x + 3, y + 9, 20, 8);
+            ctx.fillRect(x + 7, y + 6, 18, 12);
+            ctx.fillRect(x + 12, y + 4, 10, 15);
+            ctx.fillRect(x + 23, y + 10, 5, 7);
+            ctx.fillStyle = 'rgba(113, 193, 117, 0.48)';
+            ctx.fillRect(x + 5, y + 9, 12, 2);
+            ctx.fillRect(x + 10, y + 6, 11, 2);
+            ctx.fillRect(x + 21, y + 11, 5, 2);
+            ctx.fillStyle = '#a7e0a6';
+            for (const [ox, oy, h] of [[5, 7, 4], [9, 5, 5], [15, 4, 4], [22, 7, 5], [26, 10, 3]]) {
+                ctx.fillRect(x + ox, y + oy, 1, h);
+                if (((noise + ox) & 1) === 0) ctx.fillRect(x + ox + 1, y + oy + 1, 1, 1);
+            }
+            if (variant === 2) {
+                ctx.fillStyle = '#e86a8d';
+                ctx.fillRect(x + 17, y + 4, 2, 2);
+            }
+        } else if (biomeKey === 'desert') {
+            // Wind-carved crescent: highlight, body and lee shadow share the
+            // same staggered contour over almost two logical cells.
+            ctx.fillStyle = 'rgba(245, 221, 163, 0.34)';
+            ctx.fillRect(x + 2, y + 5, 15, 2);
+            ctx.fillRect(x + 5, y + 7, 20, 2);
+            ctx.fillRect(x + 10, y + 9, 18, 2);
+            ctx.fillStyle = 'rgba(137, 91, 48, 0.22)';
+            ctx.fillRect(x + 13, y + 11, 16, 2);
+            ctx.fillRect(x + 18, y + 13, 8, 1);
+            ctx.fillStyle = 'rgba(255, 241, 196, 0.42)';
+            ctx.fillRect(x + 4, y + 5, 9 + variant * 2, 1);
+        } else if (biomeKey === 'canyon') {
+            // Layered ironstone shelf with a broken dark fissure underneath.
+            ctx.fillStyle = 'rgba(82, 32, 40, 0.34)';
+            ctx.fillRect(x + 3, y + 6, 24, 12);
+            ctx.fillRect(x + 7, y + 3, 15, 16);
+            ctx.fillStyle = 'rgba(244, 143, 82, 0.42)';
+            ctx.fillRect(x + 5, y + 5, 18, 2);
+            ctx.fillRect(x + 3, y + 9, 11, 2);
+            ctx.fillRect(x + 17, y + 10, 10, 2);
+            ctx.fillStyle = 'rgba(38, 13, 26, 0.54)';
+            ctx.fillRect(x + 9 + variant, y + 7, 2, 6);
+            ctx.fillRect(x + 10 + variant, y + 12, 7, 2);
+            ctx.fillRect(x + 16 + variant, y + 13, 2, 5);
+        } else if (biomeKey === 'salt') {
+            // Joined evaporation polygons. Long shared veins and offset bright
+            // plates make the salt read as crust, not white grass.
+            ctx.fillStyle = 'rgba(111, 163, 181, 0.36)';
+            ctx.fillRect(x + 2, y + 7, 8, 1);
+            ctx.fillRect(x + 9, y + 5, 1, 3);
+            ctx.fillRect(x + 10, y + 4, 10, 1);
+            ctx.fillRect(x + 19, y + 4, 1, 6);
+            ctx.fillRect(x + 19, y + 9, 8, 1);
+            ctx.fillRect(x + 6, y + 13, 11, 1);
+            ctx.fillRect(x + 6, y + 8, 1, 6);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.fillRect(x + 10, y + 5, 8 + variant, 2);
+            ctx.fillRect(x + 8, y + 9, 10, 3);
+            ctx.fillRect(x + 20, y + 10, 5, 2);
+        } else if (biomeKey === 'tropics') {
+            if (variant === 0) {
+                // Fern-shadow bed.
+                ctx.fillStyle = 'rgba(5, 69, 48, 0.34)';
+                ctx.fillRect(x + 2, y + 10, 27, 7);
+                ctx.fillRect(x + 7, y + 7, 17, 11);
+                ctx.fillStyle = '#78d873';
+                for (const [ox, oy, dir] of [[6, 9, -1], [12, 6, 1], [19, 8, -1], [25, 10, 1]]) {
+                    ctx.fillRect(x + ox, y + oy, 1, 6);
+                    ctx.fillRect(x + ox + dir, y + oy + 1, 2, 1);
+                    ctx.fillRect(x + ox - dir, y + oy + 3, 2, 1);
+                }
+            } else if (variant === 1) {
+                // Exposed mangrove root curling through bright moss.
+                ctx.fillStyle = 'rgba(15, 79, 49, 0.30)';
+                ctx.fillRect(x + 3, y + 8, 25, 8);
+                ctx.fillRect(x + 8, y + 5, 12, 12);
+                ctx.fillStyle = '#285a3d';
+                ctx.fillRect(x + 4, y + 7, 15, 2);
+                ctx.fillRect(x + 17, y + 8, 2, 6);
+                ctx.fillRect(x + 18, y + 13, 10, 2);
+                ctx.fillStyle = '#75ce6d';
+                ctx.fillRect(x + 7, y + 10, 7, 2);
+                ctx.fillRect(x + 21, y + 10, 5, 2);
+            } else if (variant === 2) {
+                // A damp, crescent-shaped moss hollow with three pale stones.
+                ctx.fillStyle = 'rgba(5, 82, 64, 0.36)';
+                ctx.fillRect(x + 4, y + 7, 23, 9);
+                ctx.fillRect(x + 9, y + 4, 13, 14);
+                ctx.fillStyle = 'rgba(57, 152, 91, 0.55)';
+                ctx.fillRect(x + 7, y + 6, 15, 2);
+                ctx.fillRect(x + 5, y + 9, 7, 2);
+                ctx.fillStyle = '#a2d694';
+                ctx.fillRect(x + 8, y + 11, 3, 2);
+                ctx.fillRect(x + 15, y + 7, 2, 2);
+                ctx.fillRect(x + 22, y + 12, 3, 2);
+            } else {
+                // Bent reed fan with an open center; mostly vertical shapes
+                // break up the broader horizontal fern/root formations.
+                ctx.fillStyle = 'rgba(12, 78, 48, 0.28)';
+                ctx.fillRect(x + 2, y + 12, 27, 5);
+                ctx.fillStyle = '#62c86b';
+                for (const [ox, oy, lean] of [[5, 6, -1], [9, 4, 1], [14, 7, -1], [21, 3, 1], [26, 7, -1]]) {
+                    ctx.fillRect(x + ox, y + oy, 1, 10);
+                    ctx.fillRect(x + ox + lean, y + oy, 2, 1);
+                }
+                ctx.fillStyle = '#1e6849';
+                ctx.fillRect(x + 10, y + 13, 11, 2);
+            }
+            ctx.fillStyle = variant & 1 ? '#e86a8d' : '#f4c66a';
+            ctx.fillRect(x + 14 + (variant === 3 ? 4 : 0), y + 5, 2, 2);
+        } else if (biomeKey === 'burnt') {
+            // Cooling basalt plate with one coherent ember fault.
+            ctx.fillStyle = 'rgba(24, 6, 8, 0.48)';
+            ctx.fillRect(x + 3, y + 4, 20, 14);
+            ctx.fillRect(x + 21, y + 8, 8, 9);
+            ctx.fillStyle = 'rgba(97, 30, 20, 0.70)';
+            ctx.fillRect(x + 5, y + 5, 15, 2);
+            ctx.fillRect(x + 4, y + 8, 9, 1);
+            ctx.fillRect(x + 17, y + 10, 10, 1);
+            ctx.fillStyle = '#d75d2b';
+            ctx.fillRect(x + 9, y + 6, 2, 5);
+            ctx.fillRect(x + 10, y + 10, 8, 2);
+            ctx.fillRect(x + 17, y + 11, 2, 5);
+            ctx.fillStyle = '#f4a14e';
+            ctx.fillRect(x + 10, y + 8, 1, 3);
+            ctx.fillRect(x + 13, y + 11, 4, 1);
+        } else if (biomeKey === 'steppe') {
+            // Wind swale: long ochre grass shadows, bent seed heads and bare
+            // earth run across the cell seam in one direction.
+            ctx.fillStyle = 'rgba(76, 70, 41, 0.27)';
+            ctx.fillRect(x + 2, y + 10, 27, 5);
+            ctx.fillRect(x + 7, y + 7, 18, 4);
+            ctx.fillStyle = 'rgba(210, 193, 111, 0.44)';
+            ctx.fillRect(x + 4, y + 8, 10, 1);
+            ctx.fillRect(x + 12, y + 6, 12, 1);
+            ctx.fillRect(x + 20, y + 9, 8, 1);
+            ctx.fillStyle = '#6b7438';
+            for (const [ox, oy] of [[5, 6], [10, 5], [16, 4], [22, 6], [26, 8]]) {
+                ctx.fillRect(x + ox, y + oy, 1, 6);
+                ctx.fillRect(x + ox + 1, y + oy, 2, 1);
+            }
+        } else if (biomeKey === 'ruins') {
+            // One drowned floor medallion assembled across four cells. Broken
+            // rings and the missing NE spoke echo the world motif while the
+            // heavy south shadow preserves the top-down projection.
+            ctx.fillStyle = 'rgba(4, 19, 25, 0.58)';
+            ctx.fillRect(x + 3, y + 5, 24, 15);
+            ctx.fillRect(x + 7, y + 2, 16, 21);
+            ctx.fillStyle = 'rgba(59, 105, 115, 0.48)';
+            ctx.fillRect(x + 5, y + 5, 18, 2);
+            ctx.fillRect(x + 3, y + 8, 2, 8);
+            ctx.fillRect(x + 5, y + 16, 19, 2);
+            ctx.fillRect(x + 24, y + 11, 2, 6);
+            ctx.fillStyle = 'rgba(115, 207, 207, 0.45)';
+            ctx.fillRect(x + 13, y + 7, 2, 10);
+            ctx.fillRect(x + 7, y + 11, 7, 2);
+            ctx.fillRect(x + 15, y + 11, 8, 2);
+            ctx.fillStyle = 'rgba(2, 12, 17, 0.70)';
+            ctx.fillRect(x + 6, y + 18, 18, 3);
+        }
+        ctx.restore();
+    }
+
+    _isMacroMaterialAnchor(col, row, sameSurface) {
+        return this._isLocalMaterialAnchor(col, row, sameSurface, 2);
+    }
+
+    _isLocalMaterialAnchor(col, row, sameSurface, radius) {
+        if (!sameSurface(col, row)) return false;
+        const rank = this._hash(col, row);
+        for (let dy = -radius; dy <= radius; dy++) {
+            for (let dx = -radius; dx <= radius; dx++) {
+                if (dx === 0 && dy === 0) continue;
+                const nx = col + dx;
+                const ny = row + dy;
+                if (!sameSurface(nx, ny)) continue;
+                if (this._hash(nx, ny) < rank) return false;
+            }
+        }
+        return true;
+    }
+
+    _drawWaterMaterialCluster(ctx, x, y, col, row, noise, biomeKey, time) {
+        // A current/shoal formation is authored once for a broad local water
+        // surface rather than stamped into every tile. Each biome gets its
+        // own silhouette so lagoons, open sea and drowned chambers remain
+        // distinguishable even with actors and landmarks hidden.
+        if (this.tileAt(col + 1, row) > 1 || this.tileAt(col + 2, row) > 1) return;
+        const lagoon = biomeKey === 'tropics' && this._isInTropicsBasin(col, row);
+        const ruins = biomeKey === 'ruins';
+        const pulse = Math.sin(time * 1.7 + noise * 0.000001) * 0.5 + 0.5;
+        const alpha = 0.12 + pulse * 0.12;
+        ctx.save();
+        ctx.fillStyle = lagoon
+            ? `rgba(174, 255, 238, ${alpha.toFixed(3)})`
+            : ruins
+                ? `rgba(127, 229, 255, ${(alpha * 0.72).toFixed(3)})`
+                : `rgba(198, 240, 255, ${(alpha * 0.8).toFixed(3)})`;
+        const drift = (noise >>> 7) % 5;
+        ctx.fillRect(x + 2, y + 3 + drift, 11, 1);
+        ctx.fillRect(x + 15, y + 4 + drift, 18, 1);
+        ctx.fillRect(x + 36, y + 5 + drift, 8, 1);
+        ctx.fillRect(x + 8, y + 6 + drift, 16, 1);
+        ctx.fillRect(x + 27, y + 7 + drift, 12, 1);
+        if ((noise & 1) === 0) {
+            ctx.fillStyle = lagoon
+                ? 'rgba(255, 210, 236, 0.12)'
+                : 'rgba(115, 186, 220, 0.14)';
+            ctx.fillRect(x + 9, y + 10 + (drift >> 1), 8, 1);
+            ctx.fillRect(x + 20, y + 9 + (drift >> 1), 13, 1);
+        }
+        if (lagoon) {
+            // A shallow turquoise shoal with a darker mangrove-current tail.
+            ctx.fillStyle = 'rgba(99, 231, 207, 0.14)';
+            ctx.fillRect(x + 4, y + 8, 22, 7);
+            ctx.fillRect(x + 9, y + 6, 14, 11);
+            ctx.fillRect(x + 24, y + 10, 11, 4);
+            ctx.fillStyle = 'rgba(4, 84, 83, 0.22)';
+            ctx.fillRect(x + 7, y + 14, 23, 2);
+            ctx.fillRect(x + 30, y + 13, 8, 1);
+            ctx.fillStyle = 'rgba(220, 255, 241, 0.25)';
+            ctx.fillRect(x + 9, y + 8, 9, 1);
+            ctx.fillRect(x + 20, y + 10, 8, 1);
+        } else if (ruins) {
+            // Rectilinear reflection of a drowned gallery below the pool.
+            ctx.fillStyle = 'rgba(34, 92, 105, 0.20)';
+            ctx.fillRect(x + 4, y + 8, 31, 7);
+            ctx.fillRect(x + 9, y + 5, 21, 3);
+            ctx.fillStyle = 'rgba(94, 190, 202, 0.18)';
+            ctx.fillRect(x + 7, y + 7, 1, 7);
+            ctx.fillRect(x + 8, y + 7, 10, 1);
+            ctx.fillRect(x + 22, y + 7, 10, 1);
+            ctx.fillRect(x + 32, y + 7, 1, 7);
+        } else {
+            // Broad dark current gives the ocean a readable flow direction.
+            ctx.fillStyle = biomeKey === 'driftmere'
+                ? 'rgba(4, 39, 55, 0.18)'
+                : 'rgba(4, 28, 53, 0.18)';
+            ctx.fillRect(x + 6, y + 11, 28, 4);
+            ctx.fillRect(x + 13, y + 9, 27, 3);
+            ctx.fillStyle = biomeKey === 'driftmere'
+                ? 'rgba(126, 230, 213, 0.15)'
+                : 'rgba(121, 200, 231, 0.14)';
+            ctx.fillRect(x + 16, y + 9, 16, 1);
+            ctx.fillRect(x + 35, y + 10, 8, 1);
+        }
+        ctx.restore();
+    }
+
+    _drawPathContour(ctx, col, row, noise, biomeKey) {
+        const x = col * TILE;
+        const y = row * TILE;
+        const shoulder = {
+            driftmere: ['#5daa73', '#376f54'],
+            desert: ['#d4ab66', '#9f7745'],
+            canyon: ['#c26c49', '#71363a'],
+            salt: ['#c7e1e8', '#779ca9'],
+            tropics: ['#4fb767', '#246d45'],
+            burnt: ['#8c3a22', '#3b1510'],
+            steppe: ['#a69864', '#67603e'],
+        }[biomeKey] || ['#8d7c63', '#51483c'];
+        const routeInk = {
+            driftmere: ['rgba(54, 44, 38, 0.35)', 'rgba(210, 197, 158, 0.22)'],
+            desert: ['rgba(95, 63, 39, 0.32)', 'rgba(244, 210, 151, 0.24)'],
+            canyon: ['rgba(70, 28, 31, 0.38)', 'rgba(245, 168, 104, 0.22)'],
+            salt: ['rgba(75, 123, 143, 0.30)', 'rgba(255, 255, 255, 0.34)'],
+            tropics: ['rgba(28, 64, 47, 0.36)', 'rgba(178, 217, 151, 0.20)'],
+            burnt: ['rgba(18, 5, 6, 0.46)', 'rgba(225, 91, 44, 0.24)'],
+            steppe: ['rgba(66, 56, 34, 0.34)', 'rgba(221, 204, 126, 0.21)'],
+        }[biomeKey] || ['rgba(45, 38, 31, 0.32)', 'rgba(220, 205, 170, 0.18)'];
+        const isPath = (cx, cy) => this.tileAt(cx, cy) === 5;
+        const isLand = (cx, cy) => {
+            const value = this.tileAt(cx, cy);
+            return value >= 2 && value <= 5;
+        };
+
+        // Pull the neighboring land material several pixels into the road.
+        // Each shoulder follows a continuous world-space profile, turning a
+        // row of path cells into one winding travelled surface.
+        if (!isPath(col - 1, row) && isLand(col - 1, row)) {
+            for (let along = 0; along < TILE; along++) {
+                const depth = 2 + Math.max(0, Math.round(
+                    this._boundaryNoise1D(y + along, col, 1703, 23) * 1.6,
+                ));
+                ctx.fillStyle = shoulder[0];
+                ctx.fillRect(x, y + along, depth, 1);
+                if ((this._hash(y + along, col + 1703) & 3) !== 0) {
+                    ctx.fillStyle = shoulder[1];
+                    ctx.fillRect(x + depth, y + along, 1, 1);
+                }
+            }
+        }
+        if (!isPath(col + 1, row) && isLand(col + 1, row)) {
+            for (let along = 0; along < TILE; along++) {
+                const depth = 2 + Math.max(0, Math.round(
+                    this._boundaryNoise1D(y + along, col + 1, 1871, 29) * 1.6,
+                ));
+                ctx.fillStyle = shoulder[0];
+                ctx.fillRect(x + TILE - depth, y + along, depth, 1);
+                if ((this._hash(y + along, col + 1871) & 3) !== 0) {
+                    ctx.fillStyle = shoulder[1];
+                    ctx.fillRect(x + TILE - depth - 1, y + along, 1, 1);
+                }
+            }
+        }
+        if (!isPath(col, row - 1) && isLand(col, row - 1)) {
+            for (let along = 0; along < TILE; along++) {
+                const depth = 2 + Math.max(0, Math.round(
+                    this._boundaryNoise1D(x + along, row, 2011, 31) * 1.6,
+                ));
+                ctx.fillStyle = shoulder[0];
+                ctx.fillRect(x + along, y, 1, depth);
+                if ((this._hash(x + along, row + 2011) & 3) !== 0) {
+                    ctx.fillStyle = shoulder[1];
+                    ctx.fillRect(x + along, y + depth, 1, 1);
+                }
+            }
+        }
+        if (!isPath(col, row + 1) && isLand(col, row + 1)) {
+            for (let along = 0; along < TILE; along++) {
+                const depth = 2 + Math.max(0, Math.round(
+                    this._boundaryNoise1D(x + along, row + 1, 2179, 19) * 1.6,
+                ));
+                ctx.fillStyle = shoulder[0];
+                ctx.fillRect(x + along, y + TILE - depth, 1, depth);
+                if ((this._hash(x + along, row + 2179) & 3) !== 0) {
+                    ctx.fillStyle = shoulder[1];
+                    ctx.fillRect(x + along, y + TILE - depth - 1, 1, 1);
+                }
+            }
+        }
+
+        const north = isPath(col, row - 1);
+        const east = isPath(col + 1, row);
+        const south = isPath(col, row + 1);
+        const west = isPath(col - 1, row);
+        const vertical = north || south;
+        const horizontal = east || west;
+        const degree = Number(north) + Number(east) + Number(south) + Number(west);
+
+        // Two short wear phrases follow the route direction. Earlier these
+        // were full-cell 1 px strokes; neighboring path tiles joined them
+        // into near-black ruler lines across grass and water-edge courts.
+        // Keeping a 2+ px margin at every cell edge makes the rhythm readable
+        // without ever exposing the logical grid.
+        if (vertical && degree < 3) {
+            const bend = Math.round(this._boundaryNoise1D(y + 8, col, 2341, 37) * 1.5);
+            ctx.fillStyle = routeInk[0];
+            if ((noise & 3) !== 0) ctx.fillRect(x + 5 + bend, y + 2 + ((noise >>> 3) & 1), 1, 5);
+            if ((noise & 5) !== 1) ctx.fillRect(x + 10 + bend, y + 9 - ((noise >>> 4) & 1), 1, 4);
+            ctx.fillStyle = routeInk[1];
+            ctx.fillRect(x + 6 + bend, y + 5 + ((noise >>> 5) & 3), 1, 4);
+        }
+        if (horizontal && degree < 3) {
+            const bend = Math.round(this._boundaryNoise1D(x + 8, row, 2521, 41) * 1.5);
+            ctx.fillStyle = routeInk[0];
+            if ((noise & 3) !== 1) ctx.fillRect(x + 2 + ((noise >>> 3) & 1), y + 5 + bend, 5, 1);
+            if ((noise & 6) !== 2) ctx.fillRect(x + 9 - ((noise >>> 4) & 1), y + 10 + bend, 4, 1);
+            ctx.fillStyle = routeInk[1];
+            ctx.fillRect(x + 5 + ((noise >>> 7) & 3), y + 6 + bend, 4, 1);
+        }
+        if (vertical && horizontal && degree < 3) {
+            ctx.fillStyle = routeInk[0];
+            ctx.fillRect(x + 6, y + 6, 4, 4);
+            ctx.fillStyle = routeInk[1];
+            ctx.fillRect(x + 7, y + 7, 2, 2);
+        } else if (degree >= 3 && (noise & 3) === 0) {
+            // Broad junctions and plazas receive only a compact worn phrase;
+            // extending every connection through them creates a square grid.
+            ctx.fillStyle = routeInk[0];
+            ctx.fillRect(x + 3 + ((noise >>> 6) & 3), y + 7, 7, 1);
+            ctx.fillRect(x + 9, y + 8, 1, 3);
+            ctx.fillStyle = routeInk[1];
+            ctx.fillRect(x + 5 + ((noise >>> 9) & 3), y + 6, 4, 1);
+        }
+    }
+
+    _terrainPalette(biomeKey, tile) {
+        const palettes = {
+            driftmere: { 2: '#5daa73', 3: '#5daa73', 4: '#579d70', 5: '#8d7c63' },
+            desert: { 2: '#e4d399', 3: '#d4ab66', 4: '#c49a56', 5: '#9f7c5b' },
+            canyon: { 2: '#c26c49', 3: '#c26c49', 4: '#ad6041', 5: '#cb7a51' },
+            salt: { 2: '#dce8e8', 3: '#c7e1e8', 4: '#d8dfda', 5: '#d8e8e9' },
+            tropics: { 2: '#4fb767', 3: '#4fb767', 4: '#3f9957', 5: '#789b70' },
+            burnt: { 2: '#8c3a22', 3: '#8c3a22', 4: '#6d2b1b', 5: '#5a2a1c' },
+            steppe: { 2: '#a69864', 3: '#a69864', 4: '#8d8053', 5: '#8a7748' },
+            ruins: { 2: '#13262e', 3: '#13262e', 4: '#18323b', 5: '#0e2129' },
+        };
+        return palettes[biomeKey]?.[tile] || palettes[biomeKey]?.[3] || '#8d7c63';
+    }
+
+    _drawElevationFace(ctx, col, row, tile, biomeKey, noise) {
+        const rank = tile === 4 ? 2 : tile === 3 ? 1 : 0;
+        if (rank === 0) return;
+        const belowTile = this.tileAt(col, row + 1);
+        const belowBiome = this.getBiomeKeyAt(col, row + 1);
+        // Shore shelves have their own cove-aware bank renderer.
+        if (belowTile <= 1) return;
+        const belowRank = belowTile === 4 ? 2 : belowTile === 3 ? 1 : 0;
+        if (belowBiome === biomeKey && belowRank >= rank) return;
+
+        // Mid terraces are useful only where the heightfield describes a
+        // coherent shelf. Requiring backing ground and a horizontal shoulder
+        // prevents isolated tile-3 paint from becoming thousands of false
+        // mini-cliffs around roads or speckle.
+        if (rank === 1) {
+            if (belowBiome !== biomeKey || belowTile !== 2) return;
+            const supported = (testCol, testRow) => {
+                const other = this.tileAt(testCol, testRow);
+                return this.getBiomeKeyAt(testCol, testRow) === biomeKey
+                    && (other === 3 || other === 4);
+            };
+            if (!supported(col, row - 1)
+                || (!supported(col - 1, row) && !supported(col + 1, row))) return;
+        }
+
+        const face = {
+            driftmere: ['#35684f', '#244a3b', '#79b77f', '#4d8c66'],
+            desert: ['#ad8548', '#775634', '#e6c474', '#c99a56'],
+            canyon: ['#7a3b38', '#4b222d', '#db754b', '#a64f3c'],
+            salt: ['#8eabb2', '#607985', '#eef7f4', '#bed4d4'],
+            tropics: ['#286f45', '#194a36', '#6fcf70', '#3c9457'],
+            burnt: ['#4a1812', '#210809', '#b74728', '#772719'],
+            steppe: ['#6f6543', '#47422f', '#b6a76a', '#8e8254'],
+            ruins: ['#23454f', '#0a2028', '#5f9aa3', '#315e68'],
+        }[biomeKey] || ['#735f49', '#44392e', '#b69a6d', '#8f7654'];
+        const x = col * TILE;
+        const y = row * TILE;
+        const height = rank === 2
+            ? ((biomeKey === 'canyon' || biomeKey === 'burnt' || biomeKey === 'ruins') ? 7 : 6)
+            : 3;
+        const top = TILE - height;
+
+        // The south face is the primary projection cue. It is sampled in
+        // world-space, so a many-cell cliff shares one cap profile and one
+        // bottom occlusion silhouette instead of restarting every 16 pixels.
+        for (let localX = 0; localX < TILE; localX++) {
+            const worldX = x + localX;
+            const rankSalt = rank === 2 ? 3463 : 3833;
+            const offset = Math.round(this._boundaryNoise1D(worldX, row, rankSalt, 37) * (rank === 2 ? 1.4 : 0.8));
+            const columnTop = Math.max(top - 1, Math.min(TILE - 3, top + offset));
+            const bottomOffset = Math.max(0, Math.min(3, Math.round(
+                (this._boundaryNoise1D(worldX, row, rankSalt + 228, 29) + 1) * (rank === 2 ? 1.35 : 0.65),
+            )));
+            ctx.fillStyle = face[0];
+            ctx.fillRect(worldX, y + columnTop, 1, TILE + bottomOffset - columnTop);
+            const phrase = this._hash(worldX, row * 53 + rankSalt);
+            if (phrase % 5 !== 0) {
+                ctx.fillStyle = face[2];
+                ctx.fillRect(worldX, y + columnTop, 1, 1);
+            }
+            if (phrase % 4 !== 1) {
+                ctx.fillStyle = face[1];
+                ctx.fillRect(worldX, y + TILE + bottomOffset - 1, 1, 1);
+            }
+            // Biome-owned face structure: sod roots, sediment courses, salt
+            // inclusions and masonry joints turn height into material rather
+            // than a generic palette-swapped wall.
+            if (localX > 1 && phrase % (rank === 2 ? 11 : 17) === 0) {
+                ctx.fillStyle = face[3];
+                const cutHeight = 1 + ((phrase >>> 6) % Math.max(2, height - 1));
+                if (biomeKey === 'desert' || biomeKey === 'canyon' || biomeKey === 'steppe') {
+                    ctx.fillRect(worldX, y + columnTop + cutHeight, 3, 1);
+                } else if (biomeKey === 'salt') {
+                    ctx.fillRect(worldX, y + columnTop + 1, 1, cutHeight);
+                    ctx.fillRect(worldX + 1, y + columnTop + cutHeight, 2, 1);
+                } else if (biomeKey === 'ruins') {
+                    ctx.fillRect(worldX, y + columnTop + cutHeight, 4, 1);
+                    ctx.fillRect(worldX + 3, y + columnTop + cutHeight - 1, 1, 2);
+                } else {
+                    ctx.fillRect(worldX, y + columnTop + 1, 1, cutHeight);
+                }
+            }
+        }
+
+        const neighborRank = (testCol) => {
+            if (this.getBiomeKeyAt(testCol, row) !== biomeKey) return 0;
+            const neighborTile = this.tileAt(testCol, row);
+            return neighborTile === 4 ? 2 : neighborTile === 3 ? 1 : 0;
+        };
+        const leftRank = neighborRank(col - 1);
+        const rightRank = neighborRank(col + 1);
+        ctx.fillStyle = face[1];
+        if (leftRank < rank) {
+            ctx.fillRect(x, y + top + 1, 2, Math.max(1, height - 1));
+            ctx.fillStyle = face[2];
+            ctx.fillRect(x + 2, y + top + 1, 1, 1);
+        }
+        ctx.fillStyle = face[1];
+        if (rightRank < rank) {
+            ctx.fillRect(x + TILE - 2, y + top + 1, 2, Math.max(1, height - 1));
+            ctx.fillStyle = face[0];
+            ctx.fillRect(x + TILE - 3, y + top + 1, 1, 1);
+        }
+    }
+
+    _drawTerrainTransition(ctx, col, row, tile, biomeKey, noise) {
+        if (tile < 2 || tile > 5) return;
+        const eastTile = this.tileAt(col + 1, row);
+        const southTile = this.tileAt(col, row + 1);
+        const eastBiome = this.getBiomeKeyAt(col + 1, row);
+        const southBiome = this.getBiomeKeyAt(col, row + 1);
+
+        // Biome borders get a wider pass below. This layer is for paths,
+        // dunes, high ground, and sand meeting within one authored biome.
+        if (eastBiome === biomeKey && eastTile >= 2 && eastTile <= 5 && eastTile !== tile) {
+            this._drawMixedMaterialEdge(
+                ctx, col * TILE + TILE, row * TILE, 'vertical',
+                this._terrainPalette(biomeKey, tile),
+                this._terrainPalette(eastBiome, eastTile),
+                noise,
+            );
+        }
+        if (southBiome === biomeKey && southTile >= 2 && southTile <= 5 && southTile !== tile) {
+            this._drawMixedMaterialEdge(
+                ctx, col * TILE, row * TILE + TILE, 'horizontal',
+                this._terrainPalette(biomeKey, tile),
+                this._terrainPalette(southBiome, southTile),
+                noise >>> 3,
+            );
+        }
+        this._drawLandCornerTransition(ctx, col, row, tile, biomeKey, noise);
+    }
+
+    _drawMixedMaterialEdge(ctx, seamX, seamY, orientation, colorA, colorB, noise, wide = false) {
+        // A full logical cell is 16 px.  A sub-half-cell biome reach still
+        // exposes the map's staircase whenever a border turns, so ecological
+        // seams are allowed to interlock across three quarters of a cell.
+        // Same-biome material changes remain deliberately tighter.
+        const reach = wide ? 12 : 4;
+        const vertical = orientation === 'vertical';
+        const alongOrigin = vertical ? seamY : seamX;
+        const normal = Math.floor((vertical ? seamX : seamY) / TILE);
+        const salt = wide ? 911 : 463;
+        ctx.save();
+        // Sample a low-frequency, world-space profile one native pixel at a
+        // time. Because the profile is keyed by absolute position, it flows
+        // through neighboring tiles instead of restarting as four identical
+        // chunks at every 16 px seam.
+        for (let along = 0; along < TILE; along++) {
+            const worldAlong = alongOrigin + along;
+            const offset = this._smoothBoundaryOffset(worldAlong, normal, salt, reach);
+            if (offset > 0) {
+                ctx.fillStyle = colorA;
+                if (vertical) ctx.fillRect(seamX, seamY + along, offset, 1);
+                else ctx.fillRect(seamX + along, seamY, 1, offset);
+            } else if (offset < 0) {
+                ctx.fillStyle = colorB;
+                if (vertical) ctx.fillRect(seamX + offset, seamY + along, -offset, 1);
+                else ctx.fillRect(seamX + along, seamY + offset, 1, -offset);
+            }
+
+            // A few opposite-material grains soften the contour without
+            // outlining it. Their world-space hash also avoids tile rhythm.
+            const grain = this._hash(worldAlong + salt, normal * 29 + (noise & 31));
+            if (grain % 7 === 0) {
+                ctx.fillStyle = offset >= 0 ? colorB : colorA;
+                if (vertical) {
+                    const gx = seamX + offset + (offset >= 0 ? -1 : 0);
+                    ctx.fillRect(gx, seamY + along, 1, 1);
+                } else {
+                    const gy = seamY + offset + (offset >= 0 ? -1 : 0);
+                    ctx.fillRect(seamX + along, gy, 1, 1);
+                }
+            }
+        }
+        ctx.restore();
+    }
+
+    _smoothBoundaryOffset(alongPixel, normal, salt, reach) {
+        // Two unequally sized value-noise fields replace the former fixed
+        // six-pixel wave. Their interference makes long coves, short shelves,
+        // and quiet runs without an equally spaced sawtooth cadence.
+        const broad = this._boundaryNoise1D(alongPixel, normal, salt, 31);
+        const detail = this._boundaryNoise1D(alongPixel, normal, salt + 157, 13);
+        return Math.round((broad * 0.62 + detail * 0.38) * reach);
+    }
+
+    _boundaryNoise1D(alongPixel, normal, salt, period) {
+        const knot = Math.floor(alongPixel / period);
+        const local = ((alongPixel % period) + period) % period;
+        const t = local / period;
+        const eased = t * t * (3 - 2 * t);
+        const sample = (sampleKnot) => {
+            const hashed = this._hash(sampleKnot + salt, normal * 37 + salt);
+            return ((hashed >>> 8) & 0xffff) / 32767.5 - 1;
+        };
+        const a = sample(knot);
+        const b = sample(knot + 1);
+        return a + (b - a) * eased;
+    }
+
+    _drawLandCornerTransition(ctx, col, row, tile, biomeKey, noise) {
+        const x = col * TILE;
+        const y = row * TILE;
+        const same = (testCol, testRow) => (
+            this.tileAt(testCol, testRow) === tile
+            && this.getBiomeKeyAt(testCol, testRow) === biomeKey
+        );
+        const corners = [
+            { dx: -1, dy: -1, ax: -1, ay: 0, bx: 0, by: -1, sx: 0, sy: 0, ix: 1, iy: 1 },
+            { dx: 1, dy: -1, ax: 1, ay: 0, bx: 0, by: -1, sx: TILE - 1, sy: 0, ix: -1, iy: 1 },
+            { dx: 1, dy: 1, ax: 1, ay: 0, bx: 0, by: 1, sx: TILE - 1, sy: TILE - 1, ix: -1, iy: -1 },
+            { dx: -1, dy: 1, ax: -1, ay: 0, bx: 0, by: 1, sx: 0, sy: TILE - 1, ix: 1, iy: -1 },
+        ];
+        for (const corner of corners) {
+            const diagonalTile = this.tileAt(col + corner.dx, row + corner.dy);
+            if (diagonalTile < 2 || diagonalTile > 5) continue;
+            const diagonalBiome = this.getBiomeKeyAt(col + corner.dx, row + corner.dy);
+            if (diagonalTile === tile && diagonalBiome === biomeKey) continue;
+            const axialAIsSource = same(col + corner.ax, row + corner.ay);
+            const axialBIsSource = same(col + corner.bx, row + corner.by);
+
+            // Only true convex/concave turns receive a rounded lobe. When
+            // exactly one axial cell matches the source this corner belongs
+            // to an ordinary straight boundary; painting it here stamps the
+            // same quarter-circle once per tile and turns roads/fields into a
+            // conspicuous string of beads. Straight runs are already shaped
+            // by _drawMixedMaterialEdge's continuous world-space profile.
+            const diagonalColor = this._terrainPalette(diagonalBiome, diagonalTile);
+            const biomeTurn = diagonalBiome !== biomeKey;
+            const sourceAxes = Number(axialAIsSource) + Number(axialBIsSource);
+            if (sourceAxes === 1) continue;
+
+            // A compact 3-5 px turn softens the 16 px grid without becoming
+            // a foreground motif of its own. Convex isolated corners can use
+            // one extra pixel; diagonal inlets remain deliberately smaller.
+            const baseDepth = sourceAxes === 0 ? 4 : 3;
+            const depth = Math.min(5, baseDepth + (biomeTurn ? 1 : 0)
+                + (this._hash(col + corner.dx, row + corner.dy + noise) & 1));
+            ctx.fillStyle = diagonalColor;
+            for (let stepX = 0; stepX < depth; stepX++) {
+                for (let stepY = 0; stepY < depth; stepY++) {
+                    // A clipped quarter-circle has a softer silhouette than
+                    // the former right triangle and still lands on native
+                    // integer pixels.
+                    const radiusSq = (stepX + 0.5) ** 2 + (stepY + 0.5) ** 2;
+                    if (radiusSq > depth * depth) continue;
+                    ctx.fillRect(
+                        x + corner.sx + corner.ix * stepX,
+                        y + corner.sy + corner.iy * stepY,
+                        1, 1,
+                    );
+                }
+            }
+        }
+    }
+
+    _drawBiomeSeam(ctx, col, row, tile, biomeKey, noise) {
+        if (tile < 2 || tile > 5) return;
+        const eastTile = this.tileAt(col + 1, row);
+        const southTile = this.tileAt(col, row + 1);
+        const eastBiome = this.getBiomeKeyAt(col + 1, row);
+        const southBiome = this.getBiomeKeyAt(col, row + 1);
+        const drawVertical = eastBiome !== biomeKey && eastTile >= 2 && eastTile <= 5;
+        const drawHorizontal = southBiome !== biomeKey && southTile >= 2 && southTile <= 5;
+        if (!drawVertical && !drawHorizontal) return;
+
+        // Mix the actual neighboring materials across both sides of the seam.
+        // Five unequal pixel islands read as a transition band at 384x216;
+        // they also conceal the mathematical one-tile biome cut.
+        if (drawVertical) {
+            this._drawMixedMaterialEdge(
+                ctx, col * TILE + TILE, row * TILE, 'vertical',
+                this._terrainPalette(biomeKey, tile),
+                this._terrainPalette(eastBiome, eastTile),
+                noise,
+                true,
+            );
+            this._drawBiomeEcotone(
+                ctx, col * TILE + TILE, row * TILE, 'vertical',
+                biomeKey, eastBiome, noise,
+            );
+        }
+        if (drawHorizontal) {
+            this._drawMixedMaterialEdge(
+                ctx, col * TILE, row * TILE + TILE, 'horizontal',
+                this._terrainPalette(biomeKey, tile),
+                this._terrainPalette(southBiome, southTile),
+                noise >>> 5,
+                true,
+            );
+            this._drawBiomeEcotone(
+                ctx, col * TILE, row * TILE + TILE, 'horizontal',
+                biomeKey, southBiome, noise >>> 5,
+            );
+        }
+    }
+
+    _biomeEcotonePalette(biomeA, biomeB) {
+        const tones = {
+            driftmere: ['#457f5f', '#79b77f'],
+            desert: ['#bd985c', '#e3c985'],
+            canyon: ['#8b443d', '#d17a50'],
+            salt: ['#8eafb4', '#d8e8df'],
+            tropics: ['#347f50', '#79c970'],
+            burnt: ['#5d2117', '#a64529'],
+            steppe: ['#756c45', '#b2a66b'],
+            ruins: ['#17343d', '#4f8b8d'],
+        };
+        const a = tones[biomeA] || tones.desert;
+        const b = tones[biomeB] || tones.desert;
+        // Keep both identities present.  Pair ordering is intentionally not
+        // sorted: the darker tone belongs on the A side of the seam and the
+        // lighter/local accent on the B side, matching draw traversal.
+        return [a[0], a[1], b[0], b[1]];
+    }
+
+    _drawBiomeEcotone(ctx, seamX, seamY, orientation, biomeA, biomeB, noise) {
+        const vertical = orientation === 'vertical';
+        const alongOrigin = vertical ? seamY : seamX;
+        const normal = Math.floor((vertical ? seamX : seamY) / TILE);
+        const biomeSalt = {
+            driftmere: 11, desert: 23, canyon: 37, salt: 53,
+            tropics: 71, burnt: 89, steppe: 107, ruins: 131,
+        };
+        const salt = 4211
+            + (biomeSalt[biomeA] || 149) * 7
+            + (biomeSalt[biomeB] || 163) * 13;
+        const palette = this._biomeEcotonePalette(biomeA, biomeB);
+
+        ctx.save();
+        for (let along = 0; along < TILE; along++) {
+            const worldAlong = alongOrigin + along;
+            const center = this._smoothBoundaryOffset(worldAlong, normal, salt, 10);
+            const phrase = this._hash(worldAlong + salt, normal * 61 + salt + (noise & 31));
+
+            // A broken, two-tone soil/root/crust apron straddles the displaced
+            // border. Small gaps are important: an unbroken pair of pixels at
+            // every sample reads as a contour stroke, even when the underlying
+            // profile is irregular.
+            if (phrase % 5 !== 0) {
+                ctx.fillStyle = palette[(phrase >>> 5) & 1];
+                const widthA = phrase & 1 ? 2 : 1;
+                if (vertical) ctx.fillRect(seamX + center - 2, seamY + along, widthA, 1);
+                else ctx.fillRect(seamX + along, seamY + center - 2, 1, widthA);
+            }
+            if (phrase % 4 !== 1) {
+                ctx.fillStyle = palette[2 + ((phrase >>> 7) & 1)];
+                const widthB = phrase & 2 ? 2 : 1;
+                if (vertical) ctx.fillRect(seamX + center, seamY + along, widthB, 1);
+                else ctx.fillRect(seamX + along, seamY + center, 1, widthB);
+            }
+            if (phrase % 11 === 0) {
+                const reachA = 4 + ((phrase >>> 9) % 5);
+                ctx.fillStyle = palette[1];
+                if (vertical) ctx.fillRect(seamX + center - reachA, seamY + along, 1, 1);
+                else ctx.fillRect(seamX + along, seamY + center - reachA, 1, 1);
+            }
+            if (phrase % 13 === 0) {
+                const reachB = 4 + ((phrase >>> 12) % 6);
+                ctx.fillStyle = palette[3];
+                if (vertical) ctx.fillRect(seamX + center + reachB, seamY + along, 1, 1);
+                else ctx.fillRect(seamX + along, seamY + center + reachB, 1, 1);
+            }
+
+            // Biome-specific transition dressing: reed/grass stems for living
+            // ground, salt glints for Glassreach, and cracks for hot stone.
+            if (phrase % 29 === 0) {
+                const living = biomeA === 'tropics' || biomeB === 'tropics'
+                    || biomeA === 'driftmere' || biomeB === 'driftmere'
+                    || biomeA === 'steppe' || biomeB === 'steppe';
+                const crystal = biomeA === 'salt' || biomeB === 'salt';
+                const hot = biomeA === 'canyon' || biomeB === 'canyon'
+                    || biomeA === 'burnt' || biomeB === 'burnt';
+                const px = vertical ? seamX + center + (((phrase >>> 16) % 9) - 4) : seamX + along;
+                const py = vertical ? seamY + along : seamY + center + (((phrase >>> 16) % 9) - 4);
+                if (living) {
+                    ctx.fillStyle = biomeA === 'tropics' || biomeB === 'tropics' ? '#78d873' : '#a7c77f';
+                    ctx.fillRect(px, py - 2, 1, 3);
+                    ctx.fillRect(px + 1, py - 1, 1, 1);
+                } else if (crystal) {
+                    ctx.fillStyle = '#f1ffff';
+                    ctx.fillRect(px, py - 1, 1, 2);
+                    ctx.fillRect(px - 1, py, 3, 1);
+                } else if (hot) {
+                    ctx.fillStyle = '#3b1518';
+                    ctx.fillRect(px, py, 2, 1);
+                    ctx.fillRect(px + 1, py + 1, 1, 2);
+                }
+            }
+
+            if (this._isBoundaryClusterAnchor(worldAlong, normal, salt)) {
+                this._drawEcotoneCluster(
+                    ctx,
+                    vertical ? seamX + center : seamX + along,
+                    vertical ? seamY + along : seamY + center,
+                    vertical,
+                    phrase,
+                    palette,
+                );
+            }
+        }
+        ctx.restore();
+    }
+
+    _isBoundaryClusterAnchor(worldAlong, normal, salt) {
+        const rank = this._hash(worldAlong + salt * 3, normal * 79 + salt);
+        // A 55-pixel local-minimum window yields one punctuation mark every
+        // three-to-five tiles, with naturally unequal gaps. The old 17-pixel
+        // window was effectively one scallop per cell at gameplay scale.
+        for (let offset = -27; offset <= 27; offset++) {
+            if (offset === 0) continue;
+            const other = this._hash(worldAlong + offset + salt * 3, normal * 79 + salt);
+            if (other < rank) return false;
+        }
+        return true;
+    }
+
+    _drawEcotoneCluster(ctx, centerX, centerY, vertical, noise, palette) {
+        // Small stepped islands of intermediate material are the authored
+        // punctuation along a seam.  They mask mathematical join corners and
+        // give grass/sand, salt/dune, or ash/stone borders an actual material
+        // vocabulary without a blurred gradient.
+        const rows = [1, 3, 5, 7, 5, 3, 1];
+        for (let index = 0; index < rows.length; index++) {
+            const width = rows[index] + Number(
+                rows[index] < 7 && ((noise >>> (index + 3)) & 1),
+            );
+            const drift = ((noise >>> (index + 11)) % 3) - 1;
+            ctx.fillStyle = palette[index < 3 ? 1 : index > 3 ? 3 : 2];
+            if (vertical) {
+                ctx.fillRect(
+                    Math.round(centerX - width / 2) + drift,
+                    centerY + index - 3,
+                    width,
+                    1,
+                );
+            } else {
+                ctx.fillRect(
+                    centerX + index - 3,
+                    Math.round(centerY - width / 2) + drift,
+                    1,
+                    width,
+                );
+            }
+        }
+        ctx.fillStyle = palette[0];
+        if (vertical) ctx.fillRect(centerX - 2, centerY - 2, 2, 1);
+        else ctx.fillRect(centerX - 2, centerY - 2, 1, 2);
     }
 
     drawLandmarks(ctx, time) {
@@ -3401,7 +5233,31 @@ export class World {
 
     drawStructure(ctx, structure, time) {
         if (!structure || typeof structure.draw !== 'function') return;
+        this._drawStructureGrounding(ctx, structure, time);
         structure.draw(ctx, time);
+    }
+
+    _drawStructureGrounding(ctx, structure, time) {
+        const sizes = {
+            campfire: [16, 3], signpost: [8, 2], signalFire: [20, 4],
+            saltMonolith: [16, 4], obelisk: [18, 4], lighthouse: [22, 5],
+            watchtower: [20, 5], standingStones: [25, 5], ancientWell: [18, 4],
+            windmill: [22, 5], shipwreck: [28, 4], brokenArch: [26, 5],
+        };
+        const [width, height] = sizes[structure.type] || [16, 4];
+        const seed = this._hash(Math.floor(structure.x), Math.floor(structure.y));
+        const col = Math.floor(structure.x / TILE);
+        const row = Math.floor((structure.y + 7) / TILE);
+        if (this.isWaterTile(col, row)) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(195, 242, 255, 0.18)';
+            ctx.fillRect(Math.round(structure.x - width / 2), Math.round(structure.y + 7), Math.max(4, width - 5), 1);
+            ctx.fillRect(Math.round(structure.x - width / 4 + 2), Math.round(structure.y + 9), Math.max(3, Math.floor(width / 2)), 1);
+            ctx.restore();
+            return;
+        }
+        this._drawPixelContactShadow(ctx, structure.x, structure.y + 8, width, height, 0.26, seed);
+        this._drawGroundingScatter(ctx, structure.x, structure.y + 7, width, seed, time);
     }
 
     getVisibleProps(camX, camY, viewW, viewH) {
@@ -3413,7 +5269,7 @@ export class World {
         ));
     }
 
-    drawProp(ctx, prop) {
+    drawProp(ctx, prop, { alphaMultiplier = 1 } = {}) {
         const time = this._lastDrawTime || 0;
         const sway = prop.wind ? Math.sin(time * 1.7 + prop.phase) : 0;
         const bob = prop.wind ? Math.sin(time * 2.1 + prop.phase * 0.7) : 0;
@@ -3423,15 +5279,22 @@ export class World {
         const shadowH = Math.max(2, Math.min(5, Math.round(prop.footprintH * 0.55)));
 
         ctx.save();
-        ctx.globalAlpha *= prop.alpha;
+        ctx.globalAlpha *= prop.alpha * Math.max(0, Math.min(1, alphaMultiplier));
 
-        ctx.fillStyle = `rgba(0, 0, 0, ${prop.blocking ? 0.24 : 0.16})`;
-        ctx.fillRect(
-            Math.round(prop.baseX - shadowW / 2),
-            Math.round(prop.baseY - shadowH + 1),
-            shadowW,
-            shadowH,
-        );
+        const contactSeed = this._hash(Math.floor(prop.baseX), Math.floor(prop.baseY));
+        if (prop.aquatic) {
+            ctx.fillStyle = 'rgba(177, 255, 239, 0.18)';
+            ctx.fillRect(Math.round(prop.baseX - shadowW / 2), Math.round(prop.baseY), Math.max(3, shadowW - 5), 1);
+            ctx.fillRect(Math.round(prop.baseX - shadowW / 4 + 1), Math.round(prop.baseY + 2), Math.max(2, Math.floor(shadowW / 2)), 1);
+        } else {
+            this._drawPixelContactShadow(
+                ctx, prop.baseX, prop.baseY + 1, shadowW, shadowH,
+                prop.blocking ? 0.27 : 0.18, contactSeed,
+            );
+            if (prop.blocking || prop.footprintW >= 18) {
+                this._drawGroundingScatter(ctx, prop.baseX, prop.baseY, shadowW, contactSeed, time);
+            }
+        }
 
         if (prop.glow) {
             const glowPulse = Math.sin(time * 2.4 + prop.phase) * 0.5 + 0.5;
@@ -3478,10 +5341,149 @@ export class World {
         ctx.restore();
     }
 
+    _drawPixelContactShadow(ctx, centerX, baseY, width, height, alpha, seed) {
+        // A three-step pixel ellipse hugs the footprint without the pasted-on
+        // look of one rectangular shadow. All coordinates stay integral so
+        // native 384x216 rendering remains crisp.
+        const w = Math.max(5, Math.round(width));
+        const h = Math.max(2, Math.round(height));
+        const cx = Math.round(centerX + ((seed & 1) ? 1 : 0));
+        const y = Math.round(baseY - h);
+        ctx.save();
+        for (let row = 0; row < h; row++) {
+            const taper = Math.abs(row - (h - 1) / 2) / Math.max(1, h / 2);
+            const rowW = Math.max(3, Math.round(w * (1 - taper * 0.34)));
+            ctx.fillStyle = `rgba(3, 9, 12, ${(alpha * (0.68 + (1 - taper) * 0.32)).toFixed(3)})`;
+            ctx.fillRect(Math.round(cx - rowW / 2), y + row, rowW, 1);
+        }
+        ctx.restore();
+    }
+
+    _drawGroundingScatter(ctx, centerX, baseY, width, seed, time = 0) {
+        const col = Math.floor(centerX / TILE);
+        const row = Math.floor(baseY / TILE);
+        const biomeKey = this.getBiomeKeyAt(col, row);
+        const palette = {
+            driftmere: ['#315e47', '#7fbd83'], desert: ['#8c6a42', '#d9bb79'],
+            canyon: ['#5c2d2f', '#d27b52'], salt: ['#789eaa', '#e3f1ef'],
+            tropics: ['#216b44', '#75ce6d'], burnt: ['#35130e', '#a84329'],
+            steppe: ['#595039', '#b2a363'], ruins: ['#0b2028', '#407181'],
+        }[biomeKey] || ['#40382f', '#8d7c63'];
+        const radius = Math.max(5, Math.round(width / 2) + 3);
+        ctx.save();
+        for (let i = 0; i < 6; i++) {
+            const bits = this._hash(seed + i * 29, i * 47);
+            const side = i & 1 ? 1 : -1;
+            const ox = side * (Math.floor(radius * 0.55) + (bits % Math.max(2, Math.floor(radius * 0.45))));
+            const oy = ((bits >>> 7) % 7) - 2;
+            ctx.fillStyle = palette[i % 2];
+            const px = Math.round(centerX + ox);
+            const py = Math.round(baseY + oy);
+            if ((i + seed) % 3 === 0 && biomeKey !== 'salt' && biomeKey !== 'ruins') {
+                ctx.fillRect(px, py - 2, 1, 3);
+                ctx.fillRect(px + side, py - 1, 1, 2);
+            } else {
+                ctx.fillRect(px, py, 2, 1);
+                if ((bits & 3) === 0) ctx.fillRect(px + side, py + 1, 1, 1);
+            }
+        }
+        // A very sparse live fleck ties magical landmarks into the local
+        // material without turning every footprint into a glowing decal.
+        if ((seed & 7) === 0) {
+            const pulse = Math.sin(time * 2 + seed * 0.001) * 0.5 + 0.5;
+            ctx.fillStyle = `rgba(190, 248, 230, ${(0.08 + pulse * 0.08).toFixed(3)})`;
+            ctx.fillRect(Math.round(centerX + radius - 2), Math.round(baseY - 4), 1, 1);
+        }
+        ctx.restore();
+    }
+
     _isShoreTile(col, row) {
         const tile = this.tileAt(col, row);
         if (tile <= 1 || tile === 7 || tile === 8) return false;
-        return this.tileAt(col - 1, row) <= 1 || this.tileAt(col + 1, row) <= 1 || this.tileAt(col, row - 1) <= 1 || this.tileAt(col, row + 1) <= 1;
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                if ((dx || dy) && this.tileAt(col + dx, row + dy) <= 1) return true;
+            }
+        }
+        return false;
+    }
+
+    _waterBaseColor(biomeKey, shallow, col, row) {
+        if (biomeKey === 'ruins') return shallow ? '#0d2c34' : '#04121a';
+        if (biomeKey === 'tropics' && this._isInTropicsBasin(col, row)) {
+            return shallow ? '#18a7af' : '#0b6f82';
+        }
+        if (biomeKey === 'salt') return shallow ? '#3d90c2' : '#173b67';
+        if (biomeKey === 'driftmere') return shallow ? '#2f7ea2' : '#10233f';
+        return shallow ? '#2b6f9e' : '#102848';
+    }
+
+    _drawWaterTransition(ctx, col, row, tile, biomeKey, noise, time) {
+        if (tile > 1) return;
+        const neighbors = [
+            { col: col + 1, row, orientation: 'vertical', seamX: (col + 1) * TILE, seamY: row * TILE },
+            { col, row: row + 1, orientation: 'horizontal', seamX: col * TILE, seamY: (row + 1) * TILE },
+        ];
+        for (const neighbor of neighbors) {
+            const otherTile = this.tileAt(neighbor.col, neighbor.row);
+            if (otherTile > 1) continue;
+            const otherBiome = this.getBiomeKeyAt(neighbor.col, neighbor.row);
+            if (otherTile === tile && otherBiome === biomeKey) continue;
+            const colorA = this._waterBaseColor(biomeKey, tile === 1, col, row);
+            const colorB = this._waterBaseColor(
+                otherBiome, otherTile === 1, neighbor.col, neighbor.row,
+            );
+            if (colorA === colorB) continue;
+            this._drawWaterBoundaryProfile(
+                ctx,
+                neighbor.seamX, neighbor.seamY, neighbor.orientation,
+                colorA, colorB,
+                tile === 1, otherTile === 1,
+                noise, time,
+            );
+        }
+    }
+
+    _drawWaterBoundaryProfile(
+        ctx, seamX, seamY, orientation,
+        colorA, colorB, shallowA, shallowB, noise, time,
+    ) {
+        const vertical = orientation === 'vertical';
+        const alongOrigin = vertical ? seamY : seamX;
+        const normal = Math.floor((vertical ? seamX : seamY) / TILE);
+        const salt = 1297 + (shallowA ? 71 : 0) + (shallowB ? 193 : 0);
+        const pulse = Math.sin(time * 1.7 + normal * 0.31 + noise * 0.000001) * 0.5 + 0.5;
+        const contour = `rgba(164, 230, 239, ${(0.10 + pulse * 0.10).toFixed(3)})`;
+
+        ctx.save();
+        for (let along = 0; along < TILE; along++) {
+            const worldAlong = alongOrigin + along;
+            const offset = this._smoothBoundaryOffset(worldAlong, normal, salt, 5);
+            if (offset > 0) {
+                ctx.fillStyle = colorA;
+                if (vertical) ctx.fillRect(seamX, seamY + along, offset, 1);
+                else ctx.fillRect(seamX + along, seamY, 1, offset);
+            } else if (offset < 0) {
+                ctx.fillStyle = colorB;
+                if (vertical) ctx.fillRect(seamX + offset, seamY + along, -offset, 1);
+                else ctx.fillRect(seamX + along, seamY + offset, 1, -offset);
+            }
+
+            // A broken depth contour makes shoals legible but never produces
+            // another full-width tile rule. It hugs the displaced boundary,
+            // so the highlight describes a cove rather than the source grid.
+            if (this._hash(worldAlong + salt, normal * 41 + salt) % 5 < 2) {
+                ctx.fillStyle = contour;
+                if (vertical) {
+                    const contourX = seamX + offset + (offset > 0 ? -1 : 0);
+                    ctx.fillRect(contourX, seamY + along, 1, 1);
+                } else {
+                    const contourY = seamY + offset + (offset > 0 ? -1 : 0);
+                    ctx.fillRect(seamX + along, contourY, 1, 1);
+                }
+            }
+        }
+        ctx.restore();
     }
 
     _drawOceanWater(ctx, x, y, row, col, time, shallow, biomeKey) {
@@ -3500,16 +5502,20 @@ export class World {
                 : `rgba(122, 220, 255, ${0.06 + wave * 0.1})`;
         ctx.fillStyle = base;
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = shallow ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.12)';
-        ctx.fillRect(x, y + 14, TILE, 2);
-        ctx.fillStyle = shimmer;
-        ctx.fillRect(x + 1, y + 4 + Math.round(wave * 2), TILE - 2, 2);
-        ctx.fillRect(x + 3, y + 10 + Math.round(wave), TILE - 6, 1);
-        if (n % 5 === 0) {
+        // Per-cell work is deliberately limited to small flecks. Longer
+        // animated ribbons are drawn by _drawWaterMaterialCluster so the
+        // ocean never resolves into rows of identical sixteen-pixel bars.
+        if (n % 3 === 0) {
+            ctx.fillStyle = shimmer;
+            const sx = 2 + ((n >>> 5) % 8);
+            const sy = 3 + ((n >>> 9) % 9);
+            ctx.fillRect(x + sx, y + sy, 3 + (n % 4), 1);
+        }
+        if (n % 7 === 0) {
             ctx.fillStyle = biomeKey === 'driftmere'
                 ? `rgba(210, 255, 242, ${(0.08 + wave * 0.08).toFixed(3)})`
                 : `rgba(215, 242, 255, ${(0.07 + wave * 0.07).toFixed(3)})`;
-            ctx.fillRect(x + 2 + flow, y + 6, 5, 1);
+            ctx.fillRect(x + 2 + flow, y + 6 + ((n >>> 12) % 5), 4, 1);
         }
         if (biomeKey === 'driftmere' && this.assets.driftmereWaterFlowStrip && n % 4 === 0) {
             const colsCount = this.assets.driftmereWaterFlowStrip.cols || 4;
@@ -3526,22 +5532,52 @@ export class World {
         const n = this._hash(col, row);
         ctx.fillStyle = shallow ? '#18a7af' : '#0b6f82';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = `rgba(127, 255, 238, ${0.1 + wave * 0.16})`;
-        ctx.fillRect(x + 1, y + 3 + Math.round(wave * 2), TILE - 2, 2);
-        ctx.fillRect(x + 3, y + 9, TILE - 6, 1);
-        if (n % 4 === 1) {
+        if (n % 3 === 1) {
+            ctx.fillStyle = `rgba(127, 255, 238, ${0.1 + wave * 0.16})`;
+            const sx = 1 + ((n >>> 5) % 9);
+            ctx.fillRect(x + sx, y + 3 + ((n >>> 9) % 8), 3 + (n % 4), 1);
+        }
+        if (n % 6 === 1) {
             const drift = Math.floor(time * 4 + n) % 6;
             ctx.fillStyle = `rgba(255, 210, 236, ${(0.06 + wave * 0.08).toFixed(3)})`;
-            ctx.fillRect(x + 2 + drift, y + 12, 4, 1);
+            ctx.fillRect(x + 2 + drift, y + 11 + ((n >>> 11) & 1), 4, 1);
             ctx.fillStyle = `rgba(180, 255, 236, ${(0.08 + wave * 0.08).toFixed(3)})`;
-            ctx.fillRect(x + 8 - drift, y + 5, 3, 1);
+            ctx.fillRect(x + 8 - drift, y + 4 + ((n >>> 13) % 3), 3, 1);
         }
+    }
+
+    _drawOrganicLowerEdge(ctx, x, y, top, height, color, noise) {
+        // This is only local material breakup; true projection belongs to
+        // _drawElevationFace.  The former four tall fragments joined into a
+        // pseudo-cliff at every tile/material change and exposed the 16 px
+        // grid.  Three short, uneven flecks preserve grounding without a bar.
+        ctx.fillStyle = color;
+        for (let i = 0; i < 3; i++) {
+            const bits = this._hash(x + noise + i * 41, y - noise + i * 67);
+            const start = 1 + ((bits >>> 3) % (TILE - 3));
+            const width = 1 + ((bits >>> 9) & 1);
+            const inset = (bits >>> 12) % Math.max(1, height);
+            const fragmentHeight = 1 + Number(((bits >>> 16) & 7) === 0 && height > 2);
+            ctx.fillRect(
+                x + start,
+                y + top + Math.min(height - 1, inset),
+                Math.min(width, TILE - start),
+                Math.min(fragmentHeight, Math.max(1, height - inset)),
+            );
+        }
+    }
+
+    _drawShortTerrainGrain(ctx, x, y, noise, color, yBase = 3) {
+        ctx.fillStyle = color;
+        const sx = 2 + ((noise >>> 5) % 8);
+        const sy = yBase + ((noise >>> 11) % 8);
+        ctx.fillRect(x + sx, y + sy, 3 + (noise % 5), 1);
     }
 
     _drawDriftmereGround(ctx, x, y, noise, dark, time) {
         const col = x / TILE, row = y / TILE;
         const glint = Math.sin(time * 1.8 + x * 0.05 + y * 0.03) * 0.5 + 0.5;
-        ctx.fillStyle = dark ? '#43745a' : '#5daa73';
+        ctx.fillStyle = dark ? '#579d70' : '#5daa73';
         ctx.fillRect(x, y, TILE, TILE);
         // Edge-aware ledge shading. The old uniform 3px band on EVERY tile
         // produced 16px horizontal striping across all grass (the "debug
@@ -3549,23 +5585,22 @@ export class World {
         // interior tiles get a faint, noise-jittered tuft shadow instead.
         const selfTile = this.tileAt(col, row);
         if (this.tileAt(col, row + 1) !== selfTile) {
-            ctx.fillStyle = dark ? 'rgba(40, 70, 58, 0.48)' : 'rgba(53, 101, 75, 0.36)';
-            ctx.fillRect(x, y + 13, TILE, 3);
-        } else {
-            ctx.fillStyle = dark ? 'rgba(40, 70, 58, 0.14)' : 'rgba(53, 101, 75, 0.11)';
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 13, 3,
+                dark ? 'rgba(51, 91, 68, 0.42)' : 'rgba(53, 101, 75, 0.36)', noise);
         }
-        ctx.fillStyle = dark ? 'rgba(28, 52, 42, 0.22)' : 'rgba(36, 88, 64, 0.18)';
-        ctx.fillRect(x + (noise & 1), y + 10 + (noise % 3), TILE - 2, 1);
-        if (noise % 2 === 0) {
+        if (noise % 7 === 1) {
+            this._drawShortTerrainGrain(ctx, x, y, noise,
+                dark ? 'rgba(28, 52, 42, 0.22)' : 'rgba(36, 88, 64, 0.18)', 5);
+        }
+        if (noise % 5 === 0) {
             ctx.fillStyle = dark ? '#6aa57d' : '#92d69f';
             ctx.fillRect(x + (noise % 11) + 1, y + ((noise >> 2) % 8) + 4, 1, 3);
         }
         // Glint line: jittered + skipped on a third of tiles so it stops
         // reading as a ruled line on every 16px row.
-        if (noise % 3 !== 2) {
+        if (noise % 7 === 2) {
             ctx.fillStyle = `rgba(195, 255, 214, ${0.06 + glint * 0.07})`;
-            ctx.fillRect(x + 2 + (noise % 4), y + 2 + (noise % 3), TILE - 6 - (noise % 4), 1);
+            ctx.fillRect(x + 2 + (noise % 8), y + 2 + (noise % 5), 3 + ((noise >>> 5) % 5), 1);
         }
         // Dither blend at light/dark terrain seams: light tiles scatter a
         // few pixels of the dark tone along edges shared with highland (and
@@ -3573,7 +5608,7 @@ export class World {
         const blendInto = (nx, ny, edge) => {
             const nt = this.tileAt(nx, ny);
             if (nt !== selfTile && (nt === 3 || nt === 4)) {
-                ctx.fillStyle = dark ? '#5daa73' : '#43745a';
+                ctx.fillStyle = dark ? '#5daa73' : '#4f8e68';
                 for (let i = 0; i < 5; i++) {
                     const j = (noise >> (i * 3)) & 15;
                     if (edge === 'e') ctx.fillRect(x + TILE - 1 - (j & 1), y + (j % 14) + 1, 1, 1);
@@ -3612,15 +5647,12 @@ export class World {
         // interior tiles get a faint noise-jittered sliver to break the
         // uniform 16px horizontal striping ("debug grid" look).
         const selfTile = this.tileAt(col, row);
-        ctx.fillStyle = '#c8b16f';
         if (this.tileAt(col, row + 1) !== selfTile) {
-            ctx.fillRect(x, y + 9, TILE, 7);
-        } else {
-            ctx.fillStyle = 'rgba(200, 177, 111, 0.30)';
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 9, 7, '#c8b16f', noise);
         }
         if (noise % 3 === 0) ctx.fillRect(x + ((noise >> 1) % 10) + 2, y + ((noise >> 5) % 10) + 2, 2, 1);
-        if ((row + col) % 4 === 0) {
+        // World-hash selection avoids diagonal every-four-cell dot bands.
+        if (this._hash(col + 311, row - 197) % 7 === 0) {
             ctx.fillStyle = '#b38e51';
             ctx.fillRect(x + (noise % 12) + 1, y + ((noise >> 3) % 10) + 4, 1, 1);
         }
@@ -3641,44 +5673,38 @@ export class World {
     _drawDesertDune(ctx, x, y, noise, dark, time) {
         const col = x / TILE, row = y / TILE;
         const crest = Math.sin(time * 1.7 + x * 0.06 + y * 0.03) * 0.5 + 0.5;
-        ctx.fillStyle = dark ? '#b0844b' : '#d4ab66';
+        ctx.fillStyle = dark ? '#c49a56' : '#d4ab66';
         ctx.fillRect(x, y, TILE, TILE);
         // Edge-aware ledge shadow: full band only at terrain step edges;
         // interior tiles get a faint jittered sliver to prevent 16px striping.
         const selfTile = this.tileAt(col, row);
         if (this.tileAt(col, row + 1) !== selfTile) {
-            ctx.fillStyle = dark ? '#8a6738' : '#c5974f';
-            ctx.fillRect(x, y + 10, TILE, 6);
-        } else {
-            ctx.fillStyle = dark ? 'rgba(138, 103, 56, 0.28)' : 'rgba(197, 151, 79, 0.28)';
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 10, 6,
+                dark ? '#a47d43' : '#c5974f', noise);
         }
         // Crest highlight: jittered + skipped on a third of tiles so it
         // doesn't form a ruled line across every dune row.
-        if (noise % 3 !== 2) {
+        if (noise % 6 === 1) {
             ctx.fillStyle = `rgba(248, 223, 162, ${0.12 + crest * 0.1})`;
-            ctx.fillRect(x + 1 + (noise % 3), y + 3 + (noise % 3), TILE - 4 - (noise % 3), 1);
+            ctx.fillRect(x + 2 + (noise % 7), y + 2 + ((noise >>> 4) % 6), 3 + ((noise >>> 8) % 5), 1);
         }
     }
 
     _drawCanyonGround(ctx, x, y, noise, dark) {
         const col = x / TILE, row = y / TILE;
-        ctx.fillStyle = dark ? '#8d4b34' : '#c26c49';
+        ctx.fillStyle = dark ? '#ad6041' : '#c26c49';
         ctx.fillRect(x, y, TILE, TILE);
         // Edge-aware ledge shadow: full band only at terrain step edges;
         // interior tiles get a faint jittered sliver to prevent 16px striping.
         const selfTile = this.tileAt(col, row);
         if (this.tileAt(col, row + 1) !== selfTile) {
-            ctx.fillStyle = dark ? '#412446' : '#6a3256';
-            ctx.fillRect(x, y + 10, TILE, 6);
-        } else {
-            ctx.fillStyle = dark ? 'rgba(65, 36, 70, 0.28)' : 'rgba(106, 50, 86, 0.28)';
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 10, 6,
+                dark ? '#7b3f36' : '#8d4e3f', noise);
         }
         // Top highlight: jittered + skipped on a third of tiles.
-        if (noise % 3 !== 2) {
+        if (noise % 6 === 2) {
             ctx.fillStyle = dark ? '#f0a162' : '#ffbb73';
-            ctx.fillRect(x + 1 + (noise % 3), y + 3, TILE - 3 - (noise % 3), 1);
+            ctx.fillRect(x + 2 + (noise % 7), y + 2 + ((noise >>> 4) % 5), 3 + ((noise >>> 8) % 5), 1);
         }
         if (noise % 17 === 0) {
             ctx.fillStyle = 'rgba(36, 18, 49, 0.25)';
@@ -3710,27 +5736,24 @@ export class World {
 
     _drawSaltGround(ctx, x, y, noise, variant) {
         const col = x / TILE, row = y / TILE;
-        const top = variant === 0 ? '#f7fbff' : (variant === 1 ? '#d9f2ff' : '#f3ece1');
-        const low = variant === 0 ? '#d4dae9' : (variant === 1 ? '#9bcfff' : '#ddb17a');
+        const top = variant === 0 ? '#dce8e8' : (variant === 1 ? '#c7e1e8' : '#d8dfda');
+        const low = variant === 0 ? '#aabcc4' : (variant === 1 ? '#7fbbcf' : '#a7bbc1');
         ctx.fillStyle = top;
         ctx.fillRect(x, y, TILE, TILE);
         // Edge-aware ledge shadow: full band only at terrain step edges;
         // interior tiles get a faint jittered sliver to prevent 16px striping.
         const selfTile = this.tileAt(col, row);
         if (this.tileAt(col, row + 1) !== selfTile) {
-            ctx.fillStyle = low;
-            ctx.fillRect(x, y + 11, TILE, 5);
-        } else {
-            ctx.fillStyle = variant === 0 ? 'rgba(212, 218, 233, 0.28)' : (variant === 1 ? 'rgba(155, 207, 255, 0.28)' : 'rgba(221, 177, 122, 0.28)');
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 11, 5, low, noise);
         }
         // Top shimmer: jittered + skipped on a third of tiles.
-        if (noise % 3 !== 2) {
+        if (noise % 6 === 3) {
             ctx.fillStyle = variant === 2 ? 'rgba(255, 214, 160, 0.28)' : 'rgba(215, 243, 255, 0.28)';
-            ctx.fillRect(x + 1 + (noise % 3), y + 3, TILE - 2 - (noise % 3), 1);
+            ctx.fillRect(x + 2 + (noise % 7), y + 2 + ((noise >>> 4) % 6), 3 + ((noise >>> 8) % 5), 1);
         }
-        // Salt sparkle scatter — every other tile gets a small bright fleck.
-        if (noise % 2 === 0) {
+        // Salt sparkle scatter stays sparse enough to avoid exposing the tile
+        // lattice while still selling the crystalline material.
+        if (noise % 5 === 0) {
             ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
             ctx.fillRect(x + (noise % 9) + 1, y + ((noise >> 2) % 6) + 2, 3, 1);
         }
@@ -3758,19 +5781,16 @@ export class World {
 
     _drawTropicsGround(ctx, x, y, noise, dark, time) {
         const col = x / TILE, row = y / TILE;
-        ctx.fillStyle = dark ? '#2b7645' : '#4fb767';
+        ctx.fillStyle = dark ? '#3f9957' : '#4fb767';
         ctx.fillRect(x, y, TILE, TILE);
         // Edge-aware ledge shadow: full band only at terrain step edges;
         // interior tiles get a faint jittered sliver to prevent 16px striping.
         const selfTile = this.tileAt(col, row);
         if (this.tileAt(col, row + 1) !== selfTile) {
-            ctx.fillStyle = dark ? '#1c5235' : '#2d7d49';
-            ctx.fillRect(x, y + 10, TILE, 6);
-        } else {
-            ctx.fillStyle = dark ? 'rgba(28, 82, 53, 0.28)' : 'rgba(45, 125, 73, 0.28)';
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 10, 6,
+                dark ? '#2d7042' : '#2d7d49', noise);
         }
-        if (noise % 2 === 0) {
+        if (noise % 5 === 0) {
             ctx.fillStyle = dark ? '#3e9657' : '#86e07b';
             ctx.fillRect(x + (noise % 11) + 1, y + ((noise >> 2) % 8) + 4, 1, 3);
         }
@@ -3804,23 +5824,20 @@ export class World {
         // Edge-aware: strong rut shadow only where the path ends below;
         // interior tiles get scattered wear instead of a ruled stripe.
         if (this.tileAt(col, row + 1) !== 5) {
-            ctx.fillStyle = 'rgba(91, 76, 61, 0.52)';
-            ctx.fillRect(x, y + 13, TILE, 3);
-        } else {
-            ctx.fillStyle = 'rgba(91, 76, 61, 0.18)';
-            ctx.fillRect(x + (noise % 6), y + 12 + (noise % 3), TILE - 5 - (noise % 4), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 13, 3, 'rgba(91, 76, 61, 0.52)', noise);
         }
-        ctx.fillStyle = 'rgba(62, 51, 42, 0.22)';
-        ctx.fillRect(x + (noise % 3), y + 10 + (noise & 1), TILE - 4, 1);
+        if (noise % 8 === 1) {
+            this._drawShortTerrainGrain(ctx, x, y, noise, 'rgba(62, 51, 42, 0.22)', 4);
+        }
         // Top highlight: jittered + skipped on a third of tiles (was a
         // full-width line on every tile -> horizontal banding on roads).
-        if (noise % 3 !== 1) {
+        if (noise % 8 === 3) {
             ctx.fillStyle = `rgba(212, 201, 170, ${0.12 + shimmer * 0.07})`;
-            ctx.fillRect(x + 1 + (noise % 4), y + 2 + (noise % 3), TILE - 4 - (noise % 4), 1);
+            ctx.fillRect(x + 2 + (noise % 7), y + 2 + ((noise >>> 4) % 5), 3 + ((noise >>> 8) % 5), 1);
         }
-        if (noise % 3 === 0) {
+        if (noise % 9 === 0) {
             ctx.fillStyle = `rgba(212, 201, 170, ${0.12 + shimmer * 0.07})`;
-            ctx.fillRect(x + 4, y + 7, TILE - 7, 1);
+            ctx.fillRect(x + 4 + ((noise >>> 3) % 4), y + 7, 4 + ((noise >>> 7) % 4), 1);
         }
         // Grass creep: path tiles bordering grass get a few green pixels
         // along that edge so roads sit IN the meadow, not on top of it.
@@ -3850,16 +5867,12 @@ export class World {
         // Edge-aware rut shadow: full band only where path ends below;
         // interior tiles get a faint jittered sliver to prevent 16px striping.
         if (this.tileAt(col, row + 1) !== 5) {
-            ctx.fillStyle = '#7a573d';
-            ctx.fillRect(x, y + 9, TILE, 7);
-        } else {
-            ctx.fillStyle = 'rgba(122, 87, 61, 0.28)';
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 9, 7, '#7a573d', noise);
         }
         // Top highlight: jittered + skipped on a third of tiles.
         if (noise % 3 !== 2) {
             ctx.fillStyle = '#c59a76';
-            ctx.fillRect(x + 1 + (noise % 4), y + 2 + (noise % 3), TILE - 4 - (noise % 4), 1);
+            ctx.fillRect(x + 2 + (noise % 7), y + 2 + ((noise >>> 4) % 6), 3 + ((noise >>> 8) % 5), 1);
         }
         if (noise % 2 === 0) {
             ctx.fillStyle = '#c59a76';
@@ -3870,22 +5883,19 @@ export class World {
     _drawBurntGround(ctx, x, y, noise, dark, time) {
         const col = x / TILE, row = y / TILE;
         const ember = Math.sin(time * 2.6 + x * 0.05 + y * 0.04) * 0.5 + 0.5;
-        ctx.fillStyle = dark ? '#4a1d14' : '#8c3a22';
+        ctx.fillStyle = dark ? '#6d2b1b' : '#8c3a22';
         ctx.fillRect(x, y, TILE, TILE);
         // Edge-aware ledge shadow: full band only at terrain step edges;
         // interior tiles get a faint jittered sliver to prevent 16px striping.
         const selfTile = this.tileAt(col, row);
         if (this.tileAt(col, row + 1) !== selfTile) {
-            ctx.fillStyle = dark ? '#2a0e08' : '#5a2016';
-            ctx.fillRect(x, y + 10, TILE, 6);
-        } else {
-            ctx.fillStyle = dark ? 'rgba(42, 14, 8, 0.28)' : 'rgba(90, 32, 22, 0.28)';
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 10, 6,
+                dark ? '#4c1b12' : '#5a2016', noise);
         }
         // Top ember-glow line: jittered + skipped on a third of tiles.
         if (noise % 3 !== 2) {
             ctx.fillStyle = dark ? '#b8482a' : '#ff7a4a';
-            ctx.fillRect(x + 1 + (noise % 3), y + 3, TILE - 3 - (noise % 3), 1);
+            ctx.fillRect(x + 2 + (noise % 7), y + 2 + ((noise >>> 4) % 5), 3 + ((noise >>> 8) % 5), 1);
         }
         if (noise % 11 === 0) {
             ctx.fillStyle = `rgba(255, 120, 50, ${0.25 + ember * 0.35})`;
@@ -3904,16 +5914,12 @@ export class World {
         // Edge-aware rut shadow: full band only where path ends below;
         // interior tiles get a faint jittered sliver to prevent 16px striping.
         if (this.tileAt(col, row + 1) !== 5) {
-            ctx.fillStyle = '#3a1a10';
-            ctx.fillRect(x, y + 10, TILE, 6);
-        } else {
-            ctx.fillStyle = 'rgba(58, 26, 16, 0.28)';
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 10, 6, '#3a1a10', noise);
         }
         // Top highlight: jittered + skipped on a third of tiles.
         if (noise % 3 !== 2) {
             ctx.fillStyle = '#c25538';
-            ctx.fillRect(x + 2 + (noise % 3), y + 3, TILE - 5 - (noise % 3), 1);
+            ctx.fillRect(x + 2 + (noise % 7), y + 2 + ((noise >>> 4) % 5), 3 + ((noise >>> 8) % 5), 1);
         }
         if (noise % 3 === 0) {
             ctx.fillStyle = '#ffaa6a';
@@ -3923,17 +5929,14 @@ export class World {
 
     _drawSteppeGround(ctx, x, y, noise, dark) {
         const col = x / TILE, row = y / TILE;
-        ctx.fillStyle = dark ? '#6e6240' : '#a69864';
+        ctx.fillStyle = dark ? '#8d8053' : '#a69864';
         ctx.fillRect(x, y, TILE, TILE);
         // Edge-aware ledge shadow: full band only at terrain step edges;
         // interior tiles get a faint jittered sliver to prevent 16px striping.
         const selfTile = this.tileAt(col, row);
         if (this.tileAt(col, row + 1) !== selfTile) {
-            ctx.fillStyle = dark ? '#4c4530' : '#7e734a';
-            ctx.fillRect(x, y + 10, TILE, 6);
-        } else {
-            ctx.fillStyle = dark ? 'rgba(76, 69, 48, 0.28)' : 'rgba(126, 115, 74, 0.28)';
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 10, 6,
+                dark ? '#6f6644' : '#7e734a', noise);
         }
         // sparse scrub grass
         if (noise % 4 === 0) {
@@ -3953,16 +5956,12 @@ export class World {
         // Edge-aware rut shadow: full band only where path ends below;
         // interior tiles get a faint jittered sliver to prevent 16px striping.
         if (this.tileAt(col, row + 1) !== 5) {
-            ctx.fillStyle = '#5e4f30';
-            ctx.fillRect(x, y + 10, TILE, 6);
-        } else {
-            ctx.fillStyle = 'rgba(94, 79, 48, 0.28)';
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 10, 6, '#5e4f30', noise);
         }
         // Top highlight: jittered + skipped on a third of tiles.
         if (noise % 3 !== 2) {
             ctx.fillStyle = '#b9a668';
-            ctx.fillRect(x + 2 + (noise % 3), y + 3, TILE - 5 - (noise % 3), 1);
+            ctx.fillRect(x + 2 + (noise % 7), y + 2 + ((noise >>> 4) % 5), 3 + ((noise >>> 8) % 5), 1);
         }
         if (noise % 2 === 0) {
             ctx.fillStyle = '#d8c784';
@@ -3977,65 +5976,127 @@ export class World {
         // Edge-aware rut shadow: full band only where path ends below;
         // interior tiles get a faint jittered sliver to prevent 16px striping.
         if (this.tileAt(col, row + 1) !== 5) {
-            ctx.fillStyle = '#8d4e34';
-            ctx.fillRect(x, y + 10, TILE, 6);
-        } else {
-            ctx.fillStyle = 'rgba(141, 78, 52, 0.28)';
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 10, 6, '#8d4e34', noise);
         }
         // Top highlight: jittered + skipped on a third of tiles.
         if (noise % 3 !== 2) {
             ctx.fillStyle = '#f7b879';
-            ctx.fillRect(x + 2 + (noise % 3), y + 3, TILE - 5 - (noise % 3), 1);
+            ctx.fillRect(x + 2 + (noise % 7), y + 2 + ((noise >>> 4) % 5), 3 + ((noise >>> 8) % 5), 1);
         }
     }
 
     _drawSaltPath(ctx, x, y, noise, time) {
         const col = x / TILE, row = y / TILE;
         const pulse = Math.sin(time * 2.2 + x * 0.05 + y * 0.03) * 0.5 + 0.5;
-        ctx.fillStyle = '#ebf7ff';
+        ctx.fillStyle = '#d8e8e9';
         ctx.fillRect(x, y, TILE, TILE);
         // Edge-aware rut shadow: full band only where path ends below;
         // interior tiles get a faint jittered sliver to prevent 16px striping.
         if (this.tileAt(col, row + 1) !== 5) {
-            ctx.fillStyle = '#a9d6ff';
-            ctx.fillRect(x, y + 11, TILE, 5);
-        } else {
-            ctx.fillStyle = 'rgba(169, 214, 255, 0.28)';
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 11, 5, '#8fbfce', noise);
         }
         // Top shimmer highlight: jittered + skipped on a third of tiles.
         if (noise % 3 !== 2) {
             ctx.fillStyle = `rgba(255, 255, 255, ${0.2 + pulse * 0.24})`;
-            ctx.fillRect(x + 1 + (noise % 3), y + 2, TILE - 2 - (noise % 3), 2);
+            ctx.fillRect(x + 2 + (noise % 7), y + 2 + ((noise >>> 4) % 5), 3 + ((noise >>> 8) % 5), 1);
         }
         if (noise % 3 === 0) {
             ctx.fillStyle = `rgba(255, 255, 255, ${0.2 + pulse * 0.24})`;
-            ctx.fillRect(x + 3, y + 7, TILE - 6, 1);
+            ctx.fillRect(x + 3 + ((noise >>> 3) % 5), y + 7, 3 + ((noise >>> 7) % 5), 1);
         }
     }
 
-    _drawTropicsPath(ctx, x, y) {
+    _drawTropicsPath(ctx, x, y, noise) {
+        const col = x / TILE;
+        const row = y / TILE;
         ctx.fillStyle = '#789b70';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = '#536c54';
-        ctx.fillRect(x, y + 10, TILE, 6);
-        ctx.fillStyle = '#a5c29f';
-        ctx.fillRect(x + 1, y + 2, TILE - 3, 1);
+        if (this.tileAt(col, row + 1) !== 5) {
+            this._drawOrganicLowerEdge(ctx, x, y, 10, 6, '#536c54', noise);
+        }
+        if (noise % 3 !== 2) {
+            this._drawShortTerrainGrain(ctx, x, y, noise, '#a5c29f', 2);
+        }
     }
 
     _drawLilyPadTile(ctx, x, y, noise, time) {
         const bob = Math.sin(time * 3 + noise * 0.2) * 0.5 + 0.5;
-        ctx.fillStyle = '#0f7b86';
-        ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = '#2e9f52';
-        ctx.fillRect(x + 1, y + 2, TILE - 3, TILE - 5);
-        ctx.fillStyle = '#ff69cb';
-        ctx.fillRect(x + 2, y + TILE - 5, TILE - 6, 2);
-        ctx.fillStyle = '#76d96d';
-        ctx.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
-        ctx.fillStyle = `rgba(255, 255, 255, ${0.12 + bob * 0.08})`;
-        ctx.fillRect(x + 3, y + 4, 4, 1);
+        const col = x / TILE;
+        const row = y / TILE;
+        // Walkable lagoon routes are irregular leaf clusters over real water.
+        // Four silhouettes, a world-space meander and occasional twin leaves
+        // remove the old one-large-square-per-cell cadence while preserving a
+        // strong readable green route through the lagoon.
+        this._drawLagoonWater(ctx, x, y, row, col, time, true);
+        const variant = noise % 4;
+        const horizontal = this.tileAt(col - 1, row) === 5 || this.tileAt(col + 1, row) === 5;
+        const vertical = this.tileAt(col, row - 1) === 5 || this.tileAt(col, row + 1) === 5;
+        const meanderX = horizontal && !vertical ? 0 : ((noise >>> 5) % 3) - 1;
+        const meanderY = vertical && !horizontal ? 0 : ((noise >>> 8) % 3) - 1;
+
+        // A submerged seaglass footing runs through the centre of every
+        // traversable route cell. Connections reach the appropriate cell
+        // edges, so actors always stand on an unmistakable continuous path
+        // even when the decorative leaf above meanders toward one side.
+        ctx.fillStyle = 'rgba(4, 61, 61, 0.70)';
+        if (horizontal) ctx.fillRect(x, y + 6, TILE, 6);
+        if (vertical) ctx.fillRect(x + 5, y, 6, TILE);
+        ctx.fillRect(x + 3, y + 4, 10, 9);
+        ctx.fillRect(x + 2, y + 6, 12, 5);
+        ctx.fillStyle = '#347d66';
+        if (horizontal) ctx.fillRect(x, y + 7, TILE, 3);
+        if (vertical) ctx.fillRect(x + 6, y, 3, TILE);
+        ctx.fillRect(x + 4, y + 5, 8, 7);
+        ctx.fillRect(x + 3, y + 7, 10, 3);
+        ctx.fillStyle = '#6ab58a';
+        if (horizontal) ctx.fillRect(x + ((noise >>> 4) & 3), y + 7, 6, 1);
+        if (vertical) ctx.fillRect(x + 6, y + ((noise >>> 7) & 3), 1, 6);
+        ctx.fillRect(x + 5, y + 5, 4, 1);
+
+        const drawLeaf = (centerX, centerY, width, height, light = false, notchSide = 1) => {
+            const leafX = Math.round(centerX - width / 2);
+            const leafY = Math.round(centerY - height / 2);
+            const innerW = Math.max(3, width - 4);
+            ctx.fillStyle = 'rgba(3, 42, 46, 0.68)';
+            ctx.fillRect(leafX + 2, leafY + 2, innerW, height);
+            ctx.fillRect(leafX + 1, leafY + 4, width - 2, Math.max(2, height - 4));
+            ctx.fillStyle = light ? '#286f4d' : '#1d6848';
+            ctx.fillRect(leafX + 2, leafY, innerW, height);
+            ctx.fillRect(leafX, leafY + 2, width, Math.max(2, height - 4));
+            ctx.fillRect(leafX + 1, leafY + 1, width - 2, Math.max(2, height - 2));
+            ctx.fillStyle = light ? '#50be69' : '#39a85d';
+            ctx.fillRect(leafX + 3, leafY + 1, Math.max(2, width - 6), Math.max(2, height - 3));
+            ctx.fillRect(leafX + 2, leafY + 3, Math.max(2, width - 4), Math.max(1, height - 5));
+            ctx.fillStyle = '#78d873';
+            ctx.fillRect(leafX + 3, leafY + 2, Math.max(2, Math.floor(width / 3)), 1);
+            const notchX = notchSide > 0 ? leafX + width - 3 : leafX;
+            ctx.fillStyle = '#18a7af';
+            ctx.fillRect(notchX, leafY, 3, 2);
+            ctx.fillRect(notchX + (notchSide > 0 ? 1 : 0), leafY + 2, 2, 1);
+            ctx.fillStyle = 'rgba(213, 255, 231, 0.36)';
+            ctx.fillRect(leafX + 3, leafY + 1, 2, 1);
+        };
+
+        if (variant === 0) {
+            drawLeaf(x + 8 + meanderX, y + 8 + meanderY, 13, 10, false, 1);
+        } else if (variant === 1) {
+            drawLeaf(x + 5 + meanderX, y + 6 + meanderY, 8, 7, true, -1);
+            drawLeaf(x + 11 + meanderX, y + 11 + meanderY, 9, 7, false, 1);
+        } else if (variant === 2) {
+            drawLeaf(x + 7 + meanderX, y + 8 + meanderY, 10, 12, false, -1);
+            ctx.fillStyle = `rgba(199, 255, 238, ${0.10 + bob * 0.08})`;
+            ctx.fillRect(x + 11, y + 3, 3, 1);
+        } else {
+            drawLeaf(x + 8 + meanderX, y + 8 + meanderY, 14, 8, true, 1);
+            ctx.fillStyle = '#1c5a44';
+            ctx.fillRect(x + 2, y + 12 + meanderY, 8, 1);
+        }
+        if (noise % 7 === 1) {
+            ctx.fillStyle = '#e86a8d';
+            ctx.fillRect(x + 6 + meanderX, y + 2 + meanderY, 3, 2);
+            ctx.fillStyle = '#ffe5f7';
+            ctx.fillRect(x + 7 + meanderX, y + 2 + meanderY, 1, 1);
+        }
     }
 
     _drawBiomeRock(ctx, x, y, noise, biomeKey) {
@@ -4082,19 +6143,113 @@ export class World {
             ctx.fillStyle = '#b9a86a';
             ctx.fillRect(x + 6, y + 6, 4, 3);
         } else if (biomeKey === 'ruins') {
-            // Drowned-cathedral wall — wet teal stone with cyan moss.
-            ctx.fillStyle = '#152932';
+            // Edge-aware cathedral masonry. Consecutive perimeter cells share
+            // a three-tile bay treatment, so the wall reads as joined arches,
+            // recessed panels and broken buttresses rather than one stamped
+            // 16px block repeated around every room.
+            const col = x / TILE;
+            const row = y / TILE;
+            const opensIntoRoom = (testCol, testRow) => (
+                testCol >= 0 && testRow >= 0 && testCol < this.cols && testRow < this.rows
+                && this.tileAt(testCol, testRow) !== 7
+            );
+            const northOpen = opensIntoRoom(col, row - 1);
+            const eastOpen = opensIntoRoom(col + 1, row);
+            const southOpen = opensIntoRoom(col, row + 1);
+            const westOpen = opensIntoRoom(col - 1, row);
+            const horizontalFace = northOpen || southOpen;
+            const verticalFace = eastOpen || westOpen;
+
+            ctx.fillStyle = '#091920';
             ctx.fillRect(x, y, TILE, TILE);
-            ctx.fillStyle = '#2d4d57';
-            ctx.fillRect(x + 1, y + 2, TILE - 2, TILE - 4);
-            ctx.fillStyle = '#4c7886';
-            ctx.fillRect(x + 2, y + 3, TILE - 4, 3);
-            ctx.fillStyle = '#7fe5ff';
-            ctx.fillRect(x + 4, y + 6, 2, 1);
-            ctx.fillRect(x + TILE - 6, y + 9, 2, 1);
-            if (noise % 5 === 0) {
-                ctx.fillStyle = '#0d1a1f';
-                ctx.fillRect(x + 5, y + 11, 2, 2);
+
+            if (!horizontalFace && !verticalFace) {
+                // Wall mass behind the visible perimeter stays quiet. Broad
+                // two-cell courses prevent it becoming a field of tiny bricks.
+                if (((Math.floor(col / 2) + Math.floor(row / 2)) & 3) === 0) {
+                    ctx.fillStyle = '#10252d';
+                    ctx.fillRect(x + 1, y + 3, TILE - 2, 9);
+                    ctx.fillStyle = '#18333d';
+                    ctx.fillRect(x + 3, y + 4, 8, 1);
+                }
+            } else {
+                const axis = horizontalFace ? col : row;
+                const bayOffset = ((axis % 3) + 3) % 3;
+                const bay = Math.floor(axis / 3);
+                const variant = ((bay % 4) + 4) % 4;
+
+                ctx.fillStyle = '#203b45';
+                ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
+
+                if (variant === 0) {
+                    // Three-cell arch bay: piers on the outer cells, a dark
+                    // drowned opening in the centre, and one continuous crown.
+                    ctx.fillStyle = '#416976';
+                    ctx.fillRect(x + 1, y + 2, TILE - 2, 3);
+                    if (bayOffset === 1) {
+                        ctx.fillStyle = '#0a2028';
+                        ctx.fillRect(x + 3, y + 6, 10, 9);
+                        ctx.fillStyle = '#315763';
+                        ctx.fillRect(x + 3, y + 6, 2, 9);
+                        ctx.fillRect(x + 11, y + 6, 2, 9);
+                    } else {
+                        const pierX = bayOffset === 0 ? x + 10 : x + 2;
+                        ctx.fillStyle = '#527d89';
+                        ctx.fillRect(pierX, y + 4, 4, 12);
+                        ctx.fillStyle = '#76b5bd';
+                        ctx.fillRect(pierX + 1, y + 5, 1, 8);
+                    }
+                } else if (variant === 1) {
+                    // Eroded choir wall: missing courses expose ink-dark gaps.
+                    ctx.fillStyle = '#355c68';
+                    ctx.fillRect(x + 2, y + 3, 11 - bayOffset * 2, 3);
+                    ctx.fillRect(x + 4 + bayOffset, y + 8, 10 - bayOffset, 3);
+                    ctx.fillRect(x + 1, y + 13, 7 + bayOffset * 2, 2);
+                    ctx.fillStyle = '#78c3c9';
+                    ctx.fillRect(x + 3 + bayOffset * 3, y + 4, 2, 1);
+                } else if (variant === 2) {
+                    // Dressed vault course with a buttress only at each bay's
+                    // leading edge; intermediate cells share long, calm bands.
+                    ctx.fillStyle = '#345966';
+                    ctx.fillRect(x + 1, y + 3, TILE - 2, 4);
+                    ctx.fillStyle = '#4c7b87';
+                    ctx.fillRect(x + 1, y + 4, TILE - 2, 1);
+                    ctx.fillStyle = '#19313a';
+                    ctx.fillRect(x + 2, y + 10, TILE - 4, 4);
+                    if (bayOffset === 0) {
+                        ctx.fillStyle = '#5a8d97';
+                        ctx.fillRect(x + 1, y + 2, 4, 14);
+                    }
+                } else {
+                    // Recessed memorial panels alternate shallow niches and
+                    // tide-worn stone, grouping the south hall into chapels.
+                    ctx.fillStyle = '#2b505c';
+                    ctx.fillRect(x + 2, y + 2, 12, 12);
+                    ctx.fillStyle = bayOffset === 1 ? '#102b34' : '#3c6873';
+                    ctx.fillRect(x + 4, y + 5, 8, 7);
+                    ctx.fillStyle = '#6097a0';
+                    ctx.fillRect(x + 5, y + 4, 6, 1);
+                }
+
+                // Side-facing returns and corners get narrow quoins instead of
+                // another full wall module, clarifying each alcove silhouette.
+                if (verticalFace) {
+                    ctx.fillStyle = '#4b7883';
+                    if (eastOpen) ctx.fillRect(x + 12, y + 2, 3, TILE - 3);
+                    if (westOpen) ctx.fillRect(x + 1, y + 2, 3, TILE - 3);
+                }
+                if (southOpen) {
+                    ctx.fillStyle = '#0b1e25';
+                    ctx.fillRect(x + 1, y + 14, TILE - 2, 2);
+                } else if (northOpen) {
+                    ctx.fillStyle = '#6a9ca5';
+                    ctx.fillRect(x + 2, y + 1, TILE - 4, 1);
+                }
+
+                if (noise % 7 === 0) {
+                    ctx.fillStyle = '#77d7df';
+                    ctx.fillRect(x + 5 + (noise % 5), y + 7, 2, 1);
+                }
             }
         } else {
             ctx.fillStyle = '#5b4b40';
@@ -4104,7 +6259,7 @@ export class World {
             ctx.fillStyle = '#d2b186';
             ctx.fillRect(x + 6, y + 6, 4, 3);
         }
-        if (noise % 4 === 0) {
+        if (noise % 4 === 0 && biomeKey !== 'ruins') {
             ctx.fillStyle = biomeKey === 'tropics'
                 ? '#87cf78'
                 : biomeKey === 'driftmere'
@@ -4119,22 +6274,36 @@ export class World {
     // water pools. All drawn at native res so the dungeon reads crisp.
     _drawRuinsGround(ctx, x, y, noise, raised, time) {
         const col = x / TILE, row = y / TILE;
-        ctx.fillStyle = raised ? '#1c3a44' : '#13262e';
+        const palette = row < 14
+            ? { floor: '#142b34', raised: '#1d3b45', seam: '#315965', inlay: '#65b8bd' }
+            : row < 25
+                ? { floor: '#153039', raised: '#20414a', seam: '#376671', inlay: '#78cdd0' }
+                : row < 38
+                    ? { floor: '#10262f', raised: '#19343e', seam: '#294d59', inlay: '#4fa5ae' }
+                    : row < 50
+                        ? { floor: '#132a31', raised: '#1d3940', seam: '#356069', inlay: '#73c8c4' }
+                        : { floor: '#0e222a', raised: '#183139', seam: '#294d56', inlay: '#5aaeb3' };
+        ctx.fillStyle = raised ? palette.raised : palette.floor;
         ctx.fillRect(x, y, TILE, TILE);
         // Edge-aware ledge shadow: full band only at terrain step edges;
         // interior tiles get a faint jittered sliver to prevent 16px striping.
         const selfTile = this.tileAt(col, row);
         if (this.tileAt(col, row + 1) !== selfTile) {
-            ctx.fillStyle = raised ? '#2c5563' : '#1e3a45';
-            ctx.fillRect(x, y + 11, TILE, 5);
-        } else {
-            ctx.fillStyle = raised ? 'rgba(44, 85, 99, 0.28)' : 'rgba(30, 58, 69, 0.28)';
-            ctx.fillRect(x + (noise % 5), y + 12 + (noise % 3), TILE - 4 - (noise % 5), 2);
+            this._drawOrganicLowerEdge(ctx, x, y, 11, 5,
+                raised ? '#254652' : '#1e3a45', noise);
         }
         // Inlay seam top: jittered + skipped on a third of tiles.
         if (noise % 3 !== 2) {
-            ctx.fillStyle = raised ? '#4b7a8a' : '#284b58';
-            ctx.fillRect(x + 1 + (noise % 3), y + 2, TILE - 2 - (noise % 3), 1);
+            ctx.fillStyle = palette.seam;
+            ctx.fillRect(x + 2 + (noise % 7), y + 2 + ((noise >>> 4) % 5), 3 + ((noise >>> 8) % 5), 1);
+        }
+        // Raised courses receive an L-shaped metal inlay. Together, adjacent
+        // tile-4 runs read as authored floor borders rather than random noise.
+        if (raised) {
+            ctx.fillStyle = palette.inlay;
+            const flip = (noise & 1) === 0;
+            ctx.fillRect(x + (flip ? 2 : 11), y + 3, 3, 1);
+            ctx.fillRect(x + (flip ? 2 : 13), y + 3, 1, 4);
         }
         if (noise % 4 === 0) {
             // Cyan moss flecks
@@ -4150,17 +6319,42 @@ export class World {
     }
 
     _drawRuinsPath(ctx, x, y, noise, time) {
-        // Aether circuit — pulsing cyan inlay over wet stone.
+        // Aether circuit — edge-aware cyan inlay over wet stone. Connections
+        // now follow the authored circuit through straights, bends and forks;
+        // the previous horizontal stripe in every path tile read as a ladder.
+        const col = x / TILE;
+        const row = y / TILE;
+        const connects = (testCol, testRow) => this.tileAt(testCol, testRow) === 5;
+        const north = connects(col, row - 1);
+        const east = connects(col + 1, row);
+        const south = connects(col, row + 1);
+        const west = connects(col - 1, row);
         const pulse = Math.sin(time * 3.2 + x * 0.04 + y * 0.05) * 0.5 + 0.5;
         ctx.fillStyle = '#0e2129';
         ctx.fillRect(x, y, TILE, TILE);
         ctx.fillStyle = '#1e3f4b';
         ctx.fillRect(x, y + 11, TILE, 5);
-        // The central glowing rune-line
+
+        const glow = `rgba(127, 229, 255, ${0.55 + pulse * 0.35})`;
+        const core = `rgba(220, 250, 255, ${0.25 + pulse * 0.45})`;
+        ctx.fillStyle = glow;
+        if (west) ctx.fillRect(x, y + 7, 8, 2);
+        if (east) ctx.fillRect(x + 8, y + 7, 8, 2);
+        if (north) ctx.fillRect(x + 7, y, 2, 8);
+        if (south) ctx.fillRect(x + 7, y + 8, 2, 8);
+        if (!north && !east && !south && !west) ctx.fillRect(x + 4, y + 7, 8, 2);
+
+        ctx.fillStyle = core;
+        if (west) ctx.fillRect(x, y + 7, 8, 1);
+        if (east) ctx.fillRect(x + 8, y + 7, 8, 1);
+        if (north) ctx.fillRect(x + 7, y, 1, 8);
+        if (south) ctx.fillRect(x + 7, y + 8, 1, 8);
+
+        // A compact knot hides joins and gives intersections a rune-like hub.
         ctx.fillStyle = `rgba(127, 229, 255, ${0.55 + pulse * 0.35})`;
-        ctx.fillRect(x + 2, y + 7, TILE - 4, 2);
-        ctx.fillStyle = `rgba(220, 250, 255, ${0.25 + pulse * 0.45})`;
-        ctx.fillRect(x + 4, y + 7, TILE - 8, 1);
+        ctx.fillRect(x + 6, y + 6, 4, 4);
+        ctx.fillStyle = core;
+        ctx.fillRect(x + 7, y + 7, 2, 2);
         if (noise % 3 === 0) {
             ctx.fillStyle = `rgba(127, 229, 255, ${0.35 + pulse * 0.3})`;
             ctx.fillRect(x + 6, y + 3, 1, 2);
@@ -4175,10 +6369,10 @@ export class World {
         const n = this._hash(col, row);
         ctx.fillStyle = shallow ? '#0d2c34' : '#04121a';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = `rgba(56, 178, 200, ${0.10 + wave * 0.16})`;
-        ctx.fillRect(x + 1, y + 5 + Math.round(wave * 2), TILE - 2, 1);
-        ctx.fillStyle = `rgba(127, 229, 255, ${0.06 + wave * 0.12})`;
-        ctx.fillRect(x + 3, y + 10, TILE - 6, 1);
+        if (n % 3 === 0) {
+            ctx.fillStyle = `rgba(56, 178, 200, ${0.10 + wave * 0.16})`;
+            ctx.fillRect(x + 2 + ((n >>> 6) % 7), y + 4 + ((n >>> 10) % 7), 3 + (n % 4), 1);
+        }
         if (n % 3 === 0) {
             const drift = Math.floor(time * 3 + n) % 5;
             ctx.fillStyle = `rgba(190, 248, 255, ${(0.05 + wave * 0.08).toFixed(3)})`;
@@ -4235,51 +6429,290 @@ export class World {
 
     _drawFoam(ctx, x, y, row, col, time, biomeKey) {
         const pulse = Math.sin(time * 2 + row + col) * 0.5 + 0.5;
-        const fleck = Math.floor(time * 6 + row * 2 + col) % 5;
-        const bead = Math.floor(time * 4 + this._hash(col, row)) % 10;
         const wet = biomeKey === 'driftmere'
-            ? 'rgba(35, 82, 70, 0.22)'
+            ? 'rgba(27, 72, 60, 0.34)'
             : biomeKey === 'tropics'
-                ? 'rgba(22, 119, 105, 0.18)'
-                : 'rgba(42, 74, 92, 0.20)';
+                ? 'rgba(13, 101, 84, 0.32)'
+                : 'rgba(35, 66, 83, 0.30)';
         const foam = biomeKey === 'tropics'
             ? `rgba(180, 255, 244, ${0.16 + pulse * 0.1})`
             : biomeKey === 'driftmere'
                 ? `rgba(196, 255, 240, ${0.14 + pulse * 0.1})`
                 : `rgba(240, 248, 255, ${0.16 + pulse * 0.1})`;
-        ctx.fillStyle = foam;
-        if (this.tileAt(col, row - 1) <= 1) {
-            ctx.fillStyle = wet;
-            ctx.fillRect(x + 1, y, TILE - 2, 1);
-            ctx.fillStyle = foam;
-            ctx.fillRect(x + 1, y + 1, TILE - 2, 2);
-            ctx.fillRect(x + 2 + fleck, y + 4, 4, 1);
-            ctx.fillRect(x + 3 + bead, y + 3, 1, 1);
+        const bank = biomeKey === 'driftmere'
+            ? 'rgba(30, 75, 54, 0.68)'
+            : biomeKey === 'tropics'
+                ? 'rgba(19, 88, 55, 0.66)'
+                : biomeKey === 'salt'
+                    ? 'rgba(82, 132, 148, 0.60)'
+                    : biomeKey === 'burnt' || biomeKey === 'canyon'
+                        ? 'rgba(74, 34, 34, 0.66)'
+                        : 'rgba(92, 71, 47, 0.58)';
+
+        const sides = [
+            { side: 'north', col, row: row - 1, seamX: x, seamY: y },
+            { side: 'east', col: col + 1, row, seamX: x + TILE, seamY: y },
+            { side: 'south', col, row: row + 1, seamX: x, seamY: y + TILE },
+            { side: 'west', col: col - 1, row, seamX: x, seamY: y },
+        ];
+        const touchingWater = {};
+        for (const side of sides) {
+            const waterTile = this.tileAt(side.col, side.row);
+            touchingWater[side.side] = waterTile <= 1;
+            if (waterTile > 1) continue;
+            const waterBiome = this.getBiomeKeyAt(side.col, side.row);
+            const water = this._waterBaseColor(
+                waterBiome, waterTile === 1, side.col, side.row,
+            );
+            this._drawShoreProfile(
+                ctx, side.seamX, side.seamY, side.side,
+                water, bank, wet, foam,
+            );
+            this._drawCoastShelfAccent(
+                ctx, side.seamX, side.seamY, side.side,
+                col, row, biomeKey,
+            );
         }
-        if (this.tileAt(col, row + 1) <= 1) {
-            ctx.fillStyle = wet;
-            ctx.fillRect(x + 1, y + TILE - 1, TILE - 2, 1);
+
+        // Diagonal-only water used to expose the raw square corner. A tiny
+        // inlet rounds that contact while leaving the logical land tile and
+        // its walkability completely untouched.
+        const diagonalCorners = [
+            { col: col - 1, row: row - 1, sideA: touchingWater.north, sideB: touchingWater.west, sx: 0, sy: 0, dx: 1, dy: 1 },
+            { col: col + 1, row: row - 1, sideA: touchingWater.north, sideB: touchingWater.east, sx: TILE - 1, sy: 0, dx: -1, dy: 1 },
+            { col: col + 1, row: row + 1, sideA: touchingWater.south, sideB: touchingWater.east, sx: TILE - 1, sy: TILE - 1, dx: -1, dy: -1 },
+            { col: col - 1, row: row + 1, sideA: touchingWater.south, sideB: touchingWater.west, sx: 0, sy: TILE - 1, dx: 1, dy: -1 },
+        ];
+        for (const corner of diagonalCorners) {
+            const diagonalTile = this.tileAt(corner.col, corner.row);
+            if (diagonalTile > 1) continue;
+            const diagonalBiome = this.getBiomeKeyAt(corner.col, corner.row);
+            const water = this._waterBaseColor(
+                diagonalBiome, diagonalTile === 1, corner.col, corner.row,
+            );
+            const cardinalCount = Number(corner.sideA) + Number(corner.sideB);
+            // With exactly one cardinal contact, the diagonal water belongs
+            // to the already contoured straight shore profile. Adding another
+            // corner wedge there repeats two triangular teeth per tile. True
+            // stair turns are the diagonal-only and enclosed-cove cases.
+            if (cardinalCount === 1) continue;
+            const depth = cardinalCount === 2 ? 5 : 6;
+            ctx.fillStyle = water;
+            for (let stepX = 0; stepX < depth; stepX++) {
+                for (let stepY = 0; stepY < depth - stepX; stepY++) {
+                    ctx.fillRect(
+                        x + corner.sx + corner.dx * stepX,
+                        y + corner.sy + corner.dy * stepY,
+                        1, 1,
+                    );
+                }
+            }
             ctx.fillStyle = foam;
-            ctx.fillRect(x + 1, y + TILE - 3, TILE - 2, 2);
-            ctx.fillRect(x + 8 - fleck, y + TILE - 6, 4, 1);
-            ctx.fillRect(x + 12 - bead, y + TILE - 5, 1, 1);
+            ctx.fillRect(
+                x + corner.sx + corner.dx * (depth - 1),
+                y + corner.sy,
+                1, 1,
+            );
         }
-        if (this.tileAt(col - 1, row) <= 1) {
+    }
+
+    _drawShoreProfile(ctx, seamX, seamY, side, water, bank, wet, foam) {
+        const vertical = side === 'east' || side === 'west';
+        const positive = side === 'north' || side === 'west';
+        const alongOrigin = vertical ? seamY : seamX;
+        const normal = Math.floor((vertical ? seamX : seamY) / TILE);
+        const sideSalt = { north: 181, east: 359, south: 547, west: 733 }[side];
+        ctx.save();
+        for (let along = 0; along < TILE; along++) {
+            const worldAlong = alongOrigin + along;
+            const depth = this._smoothShoreDepth(worldAlong, normal, sideSalt);
+            const px = vertical ? seamX + (positive ? 0 : -depth) : seamX + along;
+            const py = vertical ? seamY + along : seamY + (positive ? 0 : -depth);
+            ctx.fillStyle = water;
+            ctx.fillRect(px, py, vertical ? depth : 1, vertical ? 1 : depth);
+
+            // Two narrow land-side tones create an undercut bank and a wet
+            // margin. Both follow the same continuous profile as the water,
+            // so neither can resolve into a rectangular tile outline.
+            ctx.fillStyle = bank;
+            if (vertical) {
+                const bankX = seamX + (positive ? depth : -depth - 1);
+                ctx.fillRect(bankX, seamY + along, 1, 1);
+            } else {
+                const bankY = seamY + (positive ? depth : -depth - 1);
+                ctx.fillRect(seamX + along, bankY, 1, 1);
+            }
             ctx.fillStyle = wet;
-            ctx.fillRect(x, y + 1, 1, TILE - 2);
-            ctx.fillStyle = foam;
-            ctx.fillRect(x + 1, y + 1, 2, TILE - 2);
-            ctx.fillRect(x + 4, y + 3 + fleck, 1, 4);
-            ctx.fillRect(x + 3, y + 3 + bead, 1, 1);
+            if (vertical) {
+                const wetX = seamX + (positive ? depth + 1 : -depth - 2);
+                ctx.fillRect(wetX, seamY + along, 1, 1);
+            } else {
+                const wetY = seamY + (positive ? depth + 1 : -depth - 2);
+                ctx.fillRect(seamX + along, wetY, 1, 1);
+            }
+
+            // Broken 3 px foam phrases are anchored in world space. Adjacent
+            // tiles therefore share one lace line instead of each presenting
+            // a separate four-sided border.
+            const foamField = (
+                this._boundaryNoise1D(worldAlong, normal, sideSalt + 101, 23) * 0.68
+                + this._boundaryNoise1D(worldAlong, normal, sideSalt + 307, 11) * 0.32
+            );
+            const pinhole = this._hash(worldAlong + sideSalt, normal * 43 + sideSalt) % 17;
+            if (foamField > -0.18 && pinhole !== 0) {
+                ctx.fillStyle = foam;
+                if (vertical) {
+                    const fx = seamX + (positive ? Math.max(0, depth - 1) : -depth);
+                    ctx.fillRect(fx, seamY + along, 1, 1);
+                } else {
+                    const fy = seamY + (positive ? Math.max(0, depth - 1) : -depth);
+                    ctx.fillRect(seamX + along, fy, 1, 1);
+                }
+            }
         }
-        if (this.tileAt(col + 1, row) <= 1) {
-            ctx.fillStyle = wet;
-            ctx.fillRect(x + TILE - 1, y + 1, 1, TILE - 2);
-            ctx.fillStyle = foam;
-            ctx.fillRect(x + TILE - 3, y + 1, 2, TILE - 2);
-            ctx.fillRect(x + TILE - 6, y + 8 - fleck, 1, 4);
-            ctx.fillRect(x + TILE - 4, y + 12 - bead, 1, 1);
+        ctx.restore();
+    }
+
+    _drawCoastShelfAccent(ctx, seamX, seamY, side, col, row, biomeKey) {
+        const vertical = side === 'east' || side === 'west';
+        const positive = side === 'north' || side === 'west';
+        const alongOrigin = vertical ? seamY : seamX;
+        const normal = Math.floor((vertical ? seamX : seamY) / TILE);
+        const sideSalt = { north: 2711, east: 2879, south: 3019, west: 3203 }[side];
+        const face = {
+            driftmere: ['rgba(27, 66, 50, 0.72)', 'rgba(103, 174, 107, 0.45)'],
+            desert: ['rgba(108, 77, 44, 0.68)', 'rgba(235, 203, 136, 0.44)'],
+            canyon: ['rgba(67, 27, 32, 0.76)', 'rgba(216, 112, 67, 0.46)'],
+            salt: ['rgba(75, 104, 116, 0.65)', 'rgba(232, 249, 246, 0.48)'],
+            tropics: ['rgba(11, 66, 47, 0.73)', 'rgba(100, 190, 101, 0.46)'],
+            burnt: ['rgba(28, 7, 8, 0.80)', 'rgba(174, 58, 31, 0.44)'],
+            steppe: ['rgba(72, 65, 42, 0.70)', 'rgba(192, 176, 103, 0.42)'],
+            ruins: ['rgba(4, 22, 28, 0.82)', 'rgba(79, 146, 154, 0.48)'],
+        }[biomeKey] || ['rgba(69, 55, 39, 0.68)', 'rgba(194, 165, 108, 0.42)'];
+        ctx.save();
+        for (let along = 0; along < TILE; along++) {
+            const worldAlong = alongOrigin + along;
+            const depth = this._smoothShoreDepth(worldAlong, normal, {
+                north: 181, east: 359, south: 547, west: 733,
+            }[side]);
+            const phrase = this._terrainValueNoise2D(
+                vertical ? normal * TILE : worldAlong,
+                vertical ? worldAlong : normal * TILE,
+                sideSalt,
+                29,
+            );
+
+            // South/east-facing cuts carry a two-pixel dark wall face, with a
+            // broken upper-left cap. This creates genuine projection depth at
+            // coves instead of relying on foam alone.
+            if ((side === 'south' || side === 'east') && phrase > -0.48) {
+                ctx.fillStyle = face[0];
+                if (vertical) {
+                    const faceX = seamX - depth + 1;
+                    ctx.fillRect(faceX, seamY + along, Math.min(3, depth - 1), 1);
+                } else {
+                    const faceY = seamY - depth + 1;
+                    ctx.fillRect(seamX + along, faceY, 1, Math.min(3, depth - 1));
+                }
+                if (phrase > 0.12) {
+                    ctx.fillStyle = face[1];
+                    if (vertical) ctx.fillRect(seamX - depth, seamY + along, 1, 1);
+                    else ctx.fillRect(seamX + along, seamY - depth, 1, 1);
+                }
+            }
+
+            // A second broken shoal contour sits in actual water, parallel to
+            // the bank. It is sparse and world-space continuous, making small
+            // bays legible without drawing a rectangular outline per cell.
+            if (phrase > 0.18 && this._hash(worldAlong, sideSalt + normal) % 5 !== 0) {
+                ctx.fillStyle = biomeKey === 'tropics'
+                    ? 'rgba(177, 255, 235, 0.18)'
+                    : biomeKey === 'ruins'
+                        ? 'rgba(103, 202, 211, 0.16)'
+                        : 'rgba(215, 244, 246, 0.17)';
+                if (vertical) {
+                    const waterX = seamX + (positive ? -2 : 1);
+                    ctx.fillRect(waterX, seamY + along, 1, 1);
+                } else {
+                    const waterY = seamY + (positive ? -2 : 1);
+                    ctx.fillRect(seamX + along, waterY, 1, 1);
+                }
+            }
         }
+        this._drawShoreMaterialMotif(ctx, seamX, seamY, side, col, row, biomeKey, sideSalt);
+        ctx.restore();
+    }
+
+    _drawShoreMaterialMotif(ctx, seamX, seamY, side, col, row, biomeKey, salt) {
+        // Select one shore cell from an irregular five-cell neighborhood.
+        // Motifs therefore form isolated habitat clues, never a tile-by-tile
+        // ornamental border around an island.
+        const vertical = side === 'east' || side === 'west';
+        const alongCell = vertical ? row : col;
+        const normalCell = vertical ? col : row;
+        const rank = this._hash(alongCell + salt, normalCell * 71 + salt);
+        for (let offset = -2; offset <= 2; offset++) {
+            if (offset === 0) continue;
+            if (this._hash(alongCell + offset + salt, normalCell * 71 + salt) < rank) return;
+        }
+
+        const t = 5 + ((rank >>> 9) % 6);
+        // `inward` is measured from the mathematical seam toward this land
+        // cell. Keeping all marks on the ground side avoids fake walkable
+        // pixels in water and makes props appear rooted into their bank.
+        const point = (along, inward) => {
+            if (side === 'north') return [seamX + along, seamY + inward];
+            if (side === 'south') return [seamX + along, seamY - inward - 1];
+            if (side === 'west') return [seamX + inward, seamY + along];
+            return [seamX - inward - 1, seamY + along];
+        };
+        const pixel = (along, inward, width = 1, height = 1) => {
+            const [px, py] = point(along, inward);
+            ctx.fillRect(px, py, vertical ? height : width, vertical ? width : height);
+        };
+
+        if (biomeKey === 'driftmere' || biomeKey === 'tropics') {
+            ctx.fillStyle = biomeKey === 'tropics' ? '#86e07b' : '#a7e0a6';
+            pixel(t - 2, 3, 1, 3);
+            pixel(t + 1, 2, 1, 4);
+            pixel(t + 3, 3, 1, 2);
+            ctx.fillStyle = biomeKey === 'tropics' ? '#285a3d' : '#35684f';
+            pixel(t - 3, 1, 7, 1);
+        } else if (biomeKey === 'salt') {
+            ctx.fillStyle = '#eef7f4';
+            pixel(t - 3, 2, 4, 1);
+            pixel(t, 2, 1, 3);
+            pixel(t, 4, 4, 1);
+            ctx.fillStyle = '#8eabb2';
+            pixel(t + 3, 3, 1, 2);
+        } else if (biomeKey === 'canyon' || biomeKey === 'burnt') {
+            ctx.fillStyle = biomeKey === 'burnt' ? '#210809' : '#4b222d';
+            pixel(t - 3, 2, 5, 1);
+            pixel(t + 1, 2, 1, 3);
+            pixel(t + 1, 4, 3, 1);
+            ctx.fillStyle = biomeKey === 'burnt' ? '#b74728' : '#db754b';
+            pixel(t - 2, 3, 2, 1);
+        } else if (biomeKey === 'ruins') {
+            ctx.fillStyle = '#0a2028';
+            pixel(t - 4, 2, 4, 2);
+            pixel(t + 1, 3, 3, 2);
+            ctx.fillStyle = '#5f9aa3';
+            pixel(t - 3, 2, 2, 1);
+            pixel(t + 1, 3, 2, 1);
+        } else {
+            ctx.fillStyle = biomeKey === 'steppe' ? '#b6a76a' : '#e6c474';
+            pixel(t - 3, 2, 6, 1);
+            pixel(t + 2, 3, 3, 1);
+            ctx.fillStyle = biomeKey === 'steppe' ? '#6f6543' : '#775634';
+            pixel(t, 3, 2, 1);
+        }
+    }
+
+    _smoothShoreDepth(alongPixel, normal, salt) {
+        const broad = this._boundaryNoise1D(alongPixel, normal, salt + 43, 37);
+        const detail = this._boundaryNoise1D(alongPixel, normal, salt + 211, 11);
+        const depth = 4.15 + broad * 1.45 + detail * 1.05;
+        return Math.max(2, Math.min(7, Math.round(depth)));
     }
 
     _drawDriftmereGlow(ctx, x, y, noise, time) {

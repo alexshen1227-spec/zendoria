@@ -7,10 +7,9 @@
 //   * Inventory    — stackable slot inventory with capacity + change events
 //   * ItemPickup   — a world entity (duck-typed like other props) for drops
 //   * useItem()    — applies an item's effect to a {player, worldState} context
-//   * drawItemIcon — PROCEDURAL placeholder icon (rarity-tinted, type glyph),
-//                    so items render immediately with zero art assets and never
-//                    crash on a missing texture. Real pixel-art icons can drop
-//                    into assets/items/<id>.png later (see ITEM_PROMPTS.md).
+//   * drawItemIcon — code-native pixel-art icons with a resilient fallback, so
+//                    items render immediately with zero external art assets and
+//                    never crash on a missing texture.
 //
 // No engine imports — unit-testable under Node, safe to import in-browser.
 
@@ -164,51 +163,222 @@ export function useItem(idOrDef, ctx = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Procedural placeholder icon. Pixel-crisp; rarity-tinted body + a type glyph.
-// Replace by dropping assets/items/<id>.png (32x32) and passing it as `image`.
+// Code-native item art. The 12x12 logical grid is deliberate: pickups are drawn
+// at 12px in-world, while inventory/detail views scale the exact same pixels up.
+// A shared ink color and sea-lit highlights keep the set cohesive without the
+// old rarity-colored square backgrounds. External art can still be supplied via
+// `image`, preserving the original drop-in asset API.
 // ---------------------------------------------------------------------------
+const ITEM_ICON_SPRITES = Object.freeze({
+    foamBread: {
+        palette: { i: '#26313a', c: '#9a573b', b: '#d89457', h: '#ffe0a0', f: '#dff7df' },
+        pixels: [
+            '............',
+            '............',
+            '....iiii....',
+            '..iiccccii..',
+            '.icbbbbbbci.',
+            'icbbhbhbbbci',
+            'icbbbbbbbbci',
+            'icbffbfbbbci',
+            '.icbbbbbbci.',
+            '..iiccccii..',
+            '............',
+            '............',
+        ],
+    },
+    tideHerb: {
+        palette: { i: '#19323b', d: '#236b68', l: '#39aaa0', h: '#8cf5d2', g: '#d8fff0' },
+        pixels: [
+            '.....g......',
+            '....ihi.....',
+            '..iihhli....',
+            '.idhhlli....',
+            '..idlli.ihi.',
+            '....iliihhdi',
+            '.i..illlhdi.',
+            'ihiiiilli...',
+            'idhlili.....',
+            '.idliili....',
+            '..ii..ili...',
+            '.......i....',
+        ],
+    },
+    emberDraught: {
+        palette: { i: '#242839', c: '#9ccbd0', w: '#e9ffff', o: '#b94d38', a: '#ef8b43', h: '#ffd96a', k: '#7c4a33' },
+        pixels: [
+            '....ikki....',
+            '....ikki....',
+            '...iccci....',
+            '..icwwwcci..',
+            '..iccoocci..',
+            '.icoaaaacci.',
+            '.icoahhacci.',
+            '.icoaaaacci.',
+            '..icooooci..',
+            '...iiiii....',
+            '............',
+            '............',
+        ],
+    },
+    goldPouch: {
+        palette: { i: '#2c2931', d: '#704337', l: '#a96945', h: '#dc9a58', g: '#f5c64f', s: '#fff09a' },
+        pixels: [
+            '............',
+            '...iillii...',
+            '..ilidddli..',
+            '...iillii...',
+            '..iillllii..',
+            '.ildllllldi.',
+            '.idlhlllldi.',
+            '.idlllllldi.',
+            '..idddddi.gg',
+            '...iiii..igi',
+            '..........ii',
+            '............',
+        ],
+    },
+    saltCrystal: {
+        palette: { i: '#243847', d: '#7395a3', l: '#acd0d2', h: '#ecfff1', b: '#79cbd0' },
+        pixels: [
+            '......i.....',
+            '.....ihi....',
+            '..i..ihli...',
+            '.ihi.ilhli..',
+            '.ili.ilhli..',
+            '.illiidhli..',
+            '..illldhli..',
+            '..idlllhli..',
+            '...idllli...',
+            '..iiddllii..',
+            '.iiiiiiiiii.',
+            '............',
+        ],
+    },
+    rustScrap: {
+        palette: { i: '#292b31', d: '#6c3930', r: '#a94c32', o: '#dc743d', m: '#778087', h: '#b6bbb7' },
+        pixels: [
+            '............',
+            '..ii.....ii.',
+            '..imi...irdi',
+            '..ihmiirrodi',
+            '...immrordi.',
+            '..iimmmrri..',
+            '.imhimdmmi..',
+            'imhmmiddmi..',
+            '.immdiiimi..',
+            '..iii...ii..',
+            '............',
+            '............',
+        ],
+    },
+    driftPearl: {
+        palette: { i: '#213340', d: '#648c9d', b: '#8fc9ca', p: '#b8b7dc', h: '#f1fff0', g: '#76e3dd' },
+        pixels: [
+            '....gg......',
+            '..g....g....',
+            '....iiii....',
+            '...idbpi....',
+            '..idbhhpi...',
+            '..ibhhhhdi..',
+            '..iphhhddi..',
+            '...ipdddi...',
+            '....iiii....',
+            '.g........g.',
+            '...gg..gg...',
+            '............',
+        ],
+    },
+    amberChunk: {
+        palette: { i: '#352d35', d: '#9b4d2b', a: '#df7930', l: '#f3ad3f', h: '#ffe57c', s: '#fff4bd' },
+        pixels: [
+            '.....ii.....',
+            '....ilai....',
+            '...ilhhai...',
+            '..ildsladi..',
+            '.iilshlaadi.',
+            '.idalhlladi.',
+            '..iadlaadi..',
+            '..idaaaddi..',
+            '...idaadi...',
+            '....iiii....',
+            '............',
+            '............',
+        ],
+    },
+    wardenSigil: {
+        palette: { i: '#23273a', v: '#68488e', p: '#a46bd0', t: '#48b9ad', h: '#a8f1db', s: '#c7b1dc' },
+        pixels: [
+            '....itti....',
+            '..iivvvvii..',
+            '.ivppssppvi.',
+            '.ivsitttivi.',
+            'ivpvitivpvi.',
+            'ivptihtipvi.',
+            'ivpittitpvi.',
+            '.ivpitipvi..',
+            '.ivptttpvi..',
+            '..ivpppvi...',
+            '...iivii....',
+            '.....i......',
+        ],
+    },
+    echoFragment: {
+        palette: { i: '#2e3044', a: '#bd6b36', l: '#f3a947', w: '#fff2ae', c: '#a7f0e5', v: '#b49bdd' },
+        pixels: [
+            '..c.....c...',
+            '.....ii.....',
+            '.c..iwli....',
+            '...iwvvli...',
+            '...ilwcai...',
+            '..ilwcaai...',
+            '..iwcaaai.c.',
+            '.ilcaaaai...',
+            '.icaaaai....',
+            '..iaaii..c..',
+            'c..ii.......',
+            '......c.....',
+        ],
+    },
+});
+
+// Future data-only items still get a readable, non-square tide-stone silhouette.
+const FALLBACK_ICON = {
+    pixels: [
+        '............', '.....ii.....', '....icci....', '...icrrci...',
+        '..icrrrrci..', '..irrrrrri..', '..irrrrrri..', '..icrrrrci..',
+        '...icrrci...', '....icci....', '.....ii.....', '............',
+    ],
+};
+
 export function drawItemIcon(ctx, def, x, y, size = 16, image = null) {
     if (!def) return;
     if (image) { ctx.drawImage(image, Math.round(x), Math.round(y), size, size); return; }
     const r = ITEM_RARITY[def.rarity] || ITEM_RARITY.common;
+    const sprite = ITEM_ICON_SPRITES[def.id] || FALLBACK_ICON;
+    const palette = sprite.palette || { i: '#26313a', c: r.edge, r: r.color };
     const px = Math.round(x), py = Math.round(y), s = Math.round(size);
+    if (s <= 0) return;
+    const grid = sprite.pixels.length;
     ctx.save();
-    // body
-    ctx.fillStyle = r.edge;
-    ctx.fillRect(px, py, s, s);
-    ctx.fillStyle = r.color;
-    ctx.fillRect(px + 1, py + 1, s - 2, s - 2);
-    // type glyph (drawn in the edge color, centered)
-    ctx.fillStyle = r.edge;
-    const cx = px + s / 2, cy = py + s / 2;
-    const u = s / 8; // glyph unit
-    switch (def.type) {
-        case 'consumable': // potion: neck + flask
-            ctx.fillRect(Math.round(cx - u), Math.round(py + 1.5 * u), Math.round(2 * u), Math.round(u));
-            ctx.fillRect(Math.round(cx - 1.8 * u), Math.round(cy - 0.2 * u), Math.round(3.6 * u), Math.round(3 * u));
-            break;
-        case 'material': // gem: diamond
-            ctx.beginPath();
-            ctx.moveTo(cx, cy - 2.4 * u); ctx.lineTo(cx + 2.2 * u, cy); ctx.lineTo(cx, cy + 2.4 * u); ctx.lineTo(cx - 2.2 * u, cy);
-            ctx.closePath(); ctx.fill();
-            break;
-        case 'key': // key: ring + shaft
-            ctx.beginPath(); ctx.arc(cx - u, cy - u, 1.6 * u, 0, Math.PI * 2); ctx.fill();
-            ctx.fillRect(Math.round(cx - 0.3 * u), Math.round(cy - 0.3 * u), Math.round(2.6 * u), Math.round(u));
-            ctx.fillRect(Math.round(cx + 1.6 * u), Math.round(cy + 0.5 * u), Math.round(u), Math.round(1.4 * u));
-            break;
-        case 'relic': // star
-        default: {
-            const spikes = 4;
-            ctx.beginPath();
-            for (let i = 0; i < spikes * 2; i++) {
-                const rad = i % 2 === 0 ? 3 * u : 1.2 * u;
-                const ang = (Math.PI / spikes) * i - Math.PI / 2;
-                const fn = i === 0 ? 'moveTo' : 'lineTo';
-                ctx[fn](cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
+    // Coalesce horizontal runs: still pixel-exact, with fewer canvas calls.
+    for (let row = 0; row < grid; row++) {
+        const line = sprite.pixels[row];
+        for (let col = 0; col < line.length;) {
+            const key = line[col];
+            let end = col + 1;
+            while (end < line.length && line[end] === key) end++;
+            if (key !== '.') {
+                const left = px + Math.floor(col * s / grid);
+                const right = px + Math.floor(end * s / grid);
+                const top = py + Math.floor(row * s / grid);
+                const bottom = py + Math.floor((row + 1) * s / grid);
+                if (right > left && bottom > top && palette[key]) {
+                    ctx.fillStyle = palette[key];
+                    ctx.fillRect(left, top, right - left, bottom - top);
+                }
             }
-            ctx.closePath(); ctx.fill();
-            break;
+            col = end;
         }
     }
     ctx.restore();

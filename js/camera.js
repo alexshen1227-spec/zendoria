@@ -1,8 +1,11 @@
 import { NATIVE_WIDTH, NATIVE_HEIGHT } from './constants.js?v=20260525-r11-followup';
 
-const DEADZONE_W = 28;
-const DEADZONE_H = 22;
+const DEADZONE_W = 10;
+const DEADZONE_H = 10;
 const SMOOTH_RATE = 9;
+const LOOK_AHEAD_RATE = 4.8;
+const LOOK_AHEAD_X = 32;
+const LOOK_AHEAD_Y = 20;
 
 // Cinematic easing functions. Start with a small curated set — add more only
 // when the shot list actually needs them. All take t in [0, 1] and return [0, 1].
@@ -39,6 +42,8 @@ export class Camera {
         // scale 1; only the cinematic system manipulates this.
         this.scale = 1;
         this._scaleTween = null;
+        this.lookAheadX = 0;
+        this.lookAheadY = 0;
     }
 
     follow(target, worldW, worldH, dt = 1 / 60) {
@@ -55,6 +60,23 @@ export class Camera {
         const cx = NATIVE_WIDTH / 2;
         const cy = NATIVE_HEIGHT / 2;
 
+        // Ease the composition toward the direction of travel. The player
+        // settles slightly behind screen centre, exposing hazards and scenery
+        // ahead without the twitch caused by snapping on short direction taps.
+        let aimX = 0;
+        let aimY = 0;
+        if (target.moving) {
+            if (target.direction === 1) aimX = -LOOK_AHEAD_X;
+            else if (target.direction === 2) aimX = LOOK_AHEAD_X;
+            else if (target.direction === 3) aimY = -LOOK_AHEAD_Y;
+            else aimY = LOOK_AHEAD_Y;
+        }
+        const lookK = 1 - Math.exp(-LOOK_AHEAD_RATE * dt);
+        this.lookAheadX += (aimX - this.lookAheadX) * lookK;
+        this.lookAheadY += (aimY - this.lookAheadY) * lookK;
+        const focusX = cx - this.lookAheadX;
+        const focusY = cy - this.lookAheadY;
+
         // Convert current camera origin into a "screen-relative target" so the
         // deadzone box stays centered. We only move the camera if the player
         // strays outside this box.
@@ -63,10 +85,10 @@ export class Camera {
 
         let desiredX = this.x;
         let desiredY = this.y;
-        if (screenX < cx - DEADZONE_W) desiredX = target.cx - (cx - DEADZONE_W);
-        else if (screenX > cx + DEADZONE_W) desiredX = target.cx - (cx + DEADZONE_W);
-        if (screenY < cy - DEADZONE_H) desiredY = target.cy - (cy - DEADZONE_H);
-        else if (screenY > cy + DEADZONE_H) desiredY = target.cy - (cy + DEADZONE_H);
+        if (screenX < focusX - DEADZONE_W) desiredX = target.cx - (focusX - DEADZONE_W);
+        else if (screenX > focusX + DEADZONE_W) desiredX = target.cx - (focusX + DEADZONE_W);
+        if (screenY < focusY - DEADZONE_H) desiredY = target.cy - (focusY - DEADZONE_H);
+        else if (screenY > focusY + DEADZONE_H) desiredY = target.cy - (focusY + DEADZONE_H);
 
         desiredX = Math.max(0, Math.min(desiredX, worldW - NATIVE_WIDTH));
         desiredY = Math.max(0, Math.min(desiredY, worldH - NATIVE_HEIGHT));
@@ -90,6 +112,8 @@ export class Camera {
         this._tween = null;
         this._scaleTween = null;
         this.scale = 1;
+        this.lookAheadX = 0;
+        this.lookAheadY = 0;
         this._initialized = false;
         this.follow(target, worldW, worldH, 1);
     }
@@ -218,7 +242,25 @@ export class Camera {
         const useScale = (atScale !== null && atScale !== undefined) ? atScale : this.scale;
         const viewW = NATIVE_WIDTH * useScale;
         const viewH = NATIVE_HEIGHT * useScale;
-        this.panTo(cx - viewW / 2, cy - viewH / 2, duration, easing, onComplete);
+        const endX = this._clampXAtScale(cx - viewW / 2, useScale);
+        const endY = this._clampYAtScale(cy - viewH / 2, useScale);
+        this.panTo(endX, endY, duration, easing, onComplete);
+    }
+
+    /**
+     * Establish a cinematic composition immediately, without showing the
+     * gameplay camera for one frame first. Coordinates are clamped so a
+     * bounded overview can never expose the rectangular edge of the tilemap.
+     */
+    cutToCenter(cx, cy, scale = 1) {
+        const safeScale = Math.max(0.25, scale);
+        this.scale = safeScale;
+        this._scaleTween = null;
+        this._tween = null;
+        this._mode = 'cinematic';
+        this._initialized = true;
+        this.x = this._clampXAtScale(cx - (NATIVE_WIDTH * safeScale) / 2, safeScale);
+        this.y = this._clampYAtScale(cy - (NATIVE_HEIGHT * safeScale) / 2, safeScale);
     }
 
     /**

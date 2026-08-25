@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0">
     <title>Zendoria - Driftmere Isle</title>
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="css/style.css?v=20260528-r2-title-modal">
+    <link rel="stylesheet" href="css/style.css?v=20260824-visual-r25">
 </head>
 <body>
     <div id="game-container">
@@ -74,7 +74,14 @@
     </div>
     <div id="pause-overlay" class="pause-overlay hidden">
         <div class="pause-panel">
-            <img class="panel-banner" src="assets/ui/panels/settings-banner.png?v=20260414-elara-fix" alt="Settings">
+            <div class="pause-brand" aria-label="Tideworn menu">
+                <span class="pause-brand-compass" aria-hidden="true"></span>
+                <span class="pause-brand-copy">
+                    <strong>Tideworn Menu</strong>
+                    <small>Driftmere field ledger</small>
+                </span>
+                <span class="pause-brand-rule" aria-hidden="true"></span>
+            </div>
             <div class="settings-list pause-settings" data-pause-settings>
                 <div class="settings-row is-selected" data-pause-row="resume">
                     <span class="settings-name">Resume</span>
@@ -130,6 +137,7 @@
                     <li><span class="ctrl-key">1-4 / Q</span><span class="ctrl-desc">SWITCH WEAPON</span></li>
                     <li><span class="ctrl-key">Shift / F</span><span class="ctrl-desc">Driftstep dash &middot; brief i-frames</span></li>
                     <li><span class="ctrl-key">E</span><span class="ctrl-desc">Interact / Save / Use portals</span></li>
+                    <li><span class="ctrl-key">I</span><span class="ctrl-desc">Open Tideworn Satchel &middot; use supplies</span></li>
                     <li><span class="ctrl-key">M</span><span class="ctrl-desc">Open world map (after earning it)</span></li>
                     <li data-controls-row="ability-skilltree" class="ability-locked"><span class="ctrl-key">K</span><span class="ctrl-desc">Open skill tree &middot; spend points</span></li>
                     <li><span class="ctrl-key">Esc</span><span class="ctrl-desc">Pause menu / back</span></li>
@@ -163,6 +171,6 @@
         </div>
         <p class="admin-panel-foot">Press ` (backtick) to toggle</p>
     </div>
-    <script type="module" src="js/main.js?v=20260611-m6-final"></script>
+    <script type="module" src="js/main.js?v=20260824-visual-r25"></script>
 </body>
 </html>

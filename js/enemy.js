@@ -23,6 +23,76 @@ function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
 }
 
+// Shared combat-presentation values. Keeping these centralized makes every
+// regular enemy obey the same ground plane and two-tone pixel silhouette,
+// instead of each sprite appearing to float (or disappearing on one biome).
+export const ENEMY_PRESENTATION = Object.freeze({
+    composite: 'source-over',
+    ink: '4, 13, 22',
+    tide: '102, 215, 196',
+    warning: '244, 198, 106',
+    impact: '232, 106, 141',
+    bone: '216, 255, 245',
+    telegraphOuterWidth: 1,
+    telegraphCoreWidth: 1,
+    telegraphOuterAlpha: 0.78,
+    telegraphCoreMinAlpha: 0.82,
+    telegraphLaneStartHalf: 6,
+    telegraphLaneEndHalf: 4,
+    telegraphCountdownSteps: 3,
+    darkOutlineFilter: 'brightness(0) saturate(100%)',
+    lightRimFilter: 'brightness(0) saturate(100%) invert(79%) sepia(37%) saturate(661%) hue-rotate(121deg) brightness(101%) contrast(91%)',
+    impactFilter: 'brightness(0) saturate(100%) invert(65%) sepia(45%) saturate(1800%) hue-rotate(301deg) brightness(96%) contrast(92%)',
+    whiteFlashFilter: 'brightness(0) saturate(100%) invert(100%)',
+    amberFilter: 'brightness(0) saturate(100%) invert(83%) sepia(68%) saturate(902%) hue-rotate(339deg) brightness(103%) contrast(91%)',
+    hitStopDuration: 0.055,
+    flashDuration: 0.22,
+    whiteFlashDuration: 0.07,
+});
+
+/** Pixel-snapped point where an enemy visibly meets the terrain. */
+export function getEnemyGroundAnchor(enemy) {
+    const shadow = enemy.config.shadow;
+    return {
+        x: Math.round(enemy.x + shadow.x + shadow.w / 2),
+        y: Math.round(enemy.y + shadow.y + shadow.h / 2),
+    };
+}
+
+/** Deterministic, visual-only recoil derived from the existing hurt clocks. */
+export function getEnemyHurtPresentation(enemy) {
+    const hurtDuration = Math.max(0.001, enemy.config?.hurtDuration || 0.24);
+    const hurtRatio = enemy.state === 'hurt' ? clamp(enemy.stateTimer / hurtDuration, 0, 1) : 0;
+    const flashRatio = clamp((enemy.flashTimer || 0) / ENEMY_PRESENTATION.flashDuration, 0, 1);
+    const strength = Math.max(hurtRatio, flashRatio);
+    const dir = enemy._hurtDirection || { x: 0, y: 0 };
+    const dirMag = Math.hypot(dir.x || 0, dir.y || 0);
+    const dirX = dirMag > 0.001 ? dir.x / dirMag : 0;
+    const dirY = dirMag > 0.001 ? dir.y / dirMag : 0;
+    const recoilPx = strength > 0 ? 2 + Math.round(strength * 3) : 0;
+    const horizontal = Math.abs(dirX) >= Math.abs(dirY);
+    const compression = strength * 0.13;
+    const hitStopActive = (enemy.hitStopTimer || 0) > 0;
+    const beat = hitStopActive ? 'contact' : strength > 0.52 ? 'recoil' : strength > 0 ? 'settle' : 'none';
+    return Object.freeze({
+        active: strength > 0,
+        beat,
+        strength,
+        dirX,
+        dirY,
+        offsetX: Math.round(dirX * recoilPx),
+        offsetY: Math.round(dirY * recoilPx),
+        scaleX: horizontal ? 1 - compression : 1 + compression * 0.78,
+        scaleY: horizontal ? 1 + compression * 0.78 : 1 - compression,
+        recoilPx,
+        hitStopActive,
+        skidLength: strength > 0 ? 4 + Math.round(strength * 4) : 0,
+        accentCount: strength > 0
+            ? Math.min(5, 3 + Math.floor((enemy._lastImpactDamage || 1) / 3))
+            : 0,
+    });
+}
+
 function resolveSequenceFrame(frames, progress) {
     const safeFrames = frames?.length ? frames : [frame(0, 0)];
     const clamped = Math.max(0, Math.min(0.999, progress));
@@ -706,6 +776,10 @@ export class Enemy {
         this.move = { x: 0, y: 0 };
         this.biteCooldown = 0;
         this.flashTimer = 0;
+        this.hitStopTimer = 0;
+        this._hurtDirection = { x: 0, y: 0 };
+        this._lastImpactDamage = 0;
+        this.lastHurtPresentation = getEnemyHurtPresentation(this);
         this.knockback = { x: 0, y: 0, timer: 0 };
         this.deathTimer = 0;
         this.stuckTimer = 0;
@@ -725,6 +799,12 @@ export class Enemy {
         if (this._spawnFlourishTimer > 0) return;
         this._spawnFlourishDuration = duration;
         this._spawnFlourishTimer = duration;
+    }
+
+    _consumeHitStop(dt) {
+        if (this.hitStopTimer <= 0) return false;
+        this.hitStopTimer = Math.max(0, this.hitStopTimer - dt);
+        return true;
     }
 
     get cx() { return this.x + this.w / 2; }
@@ -750,6 +830,11 @@ export class Enemy {
 
     update(dt, player, world) {
         if (this.state === 'dead') return;
+
+        // A four-frame-or-shorter local freeze holds the exact contact pose
+        // without stalling the world, input, camera, or combat clocks owned by
+        // Game. The flash clock also holds, guaranteeing a visible confirm.
+        if (this._consumeHitStop(dt)) return;
 
         this.biteCooldown = Math.max(0, this.biteCooldown - dt);
         this.flashTimer = Math.max(0, this.flashTimer - dt);
@@ -857,9 +942,12 @@ export class Enemy {
         const finalDamage = Math.max(1, Math.round(damage * (1 - clamp(resist, 0, 0.85))));
 
         this.health -= finalDamage;
-        this.flashTimer = 0.18;
+        this.flashTimer = ENEMY_PRESENTATION.flashDuration;
+        this.hitStopTimer = ENEMY_PRESENTATION.hitStopDuration;
 
         const push = dirToVector(direction);
+        this._hurtDirection = { x: push.x, y: push.y };
+        this._lastImpactDamage = finalDamage;
         this.knockback = {
             x: push.x * this.config.knockbackSpeed,
             y: push.y * this.config.knockbackSpeed,
@@ -888,9 +976,13 @@ export class Enemy {
         let alpha = this.state === 'dying'
             ? Math.max(0.25, this.deathTimer / this.config.deathDuration)
             : 1;
-        const flash = this.config.flashJitter;
-        const jitterX = this.flashTimer > 0 ? (Math.random() * 2 - 1) * flash.x : 0;
-        const jitterY = this.flashTimer > 0 ? (Math.random() * 2 - 1) * flash.y : 0;
+        // Hurt motion follows the incoming hit direction instead of vibrating
+        // randomly. It is deterministic, grid-snapped, and entirely visual;
+        // physical knockback continues to be resolved in update().
+        const hurtPresentation = getEnemyHurtPresentation(this);
+        this.lastHurtPresentation = hurtPresentation;
+        const jitterX = hurtPresentation.offsetX;
+        const jitterY = hurtPresentation.offsetY;
 
         // Looksmaxx (Agent 2, R12): subtle "breathing" sin-wave squash on idle
         // enemies. Wander/chase/hurt states feel busy enough already; idle was
@@ -903,6 +995,10 @@ export class Enemy {
             const phase = Math.sin(now * 1.45 + this._idleSeed);
             breatheScaleY = 1 + phase * 0.035;       // ±3.5% vertical squash
             breatheScaleX = 1 - phase * 0.02;        // counter-bulge for volume
+        }
+        if (hurtPresentation.active) {
+            breatheScaleX *= hurtPresentation.scaleX;
+            breatheScaleY *= hurtPresentation.scaleY;
         }
 
         // Looksmaxx: spawn flourish — rising fade-in + alpha curve + ground
@@ -921,7 +1017,7 @@ export class Enemy {
             const cx = this.x + this.w / 2;
             const groundY = this.y + this.h - 2;
             ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = 'source-over';
             ctx.strokeStyle = `rgba(255, 230, 170, ${ringAlpha})`;
             ctx.lineWidth = 1.5;
             ctx.beginPath();
@@ -936,13 +1032,15 @@ export class Enemy {
             ctx.restore();
         }
 
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-        ctx.fillRect(
-            Math.round(this.x + shadow.x),
-            Math.round(this.y + shadow.y),
-            shadow.w,
-            shadow.h,
-        );
+        this._drawGroundContact(ctx, shadow, alpha);
+
+        // Directional tells are terrain decals: draw them after the contact
+        // shadow but before the body. This makes the committed line emerge
+        // from the attacker's planted feet instead of floating through its
+        // chest like a HUD laser.
+        const groundTelegraph = this._getGroundTelegraph();
+        this._drawGroundAttackArea(ctx);
+        if (groundTelegraph) this._drawGroundTelegraph(ctx, groundTelegraph);
 
         if (!this.sheet) return;
 
@@ -995,6 +1093,15 @@ export class Enemy {
             ctx.translate(-pivotX, -pivotY);
         }
 
+        this._drawSilhouetteRim(
+            ctx,
+            frameCoords,
+            drawX,
+            drawY,
+            alpha,
+            Boolean(groundTelegraph || this.state === 'hurt' || this.state === 'chase'),
+        );
+
         this.sheet.drawFrame(
             ctx,
             frameCoords.col,
@@ -1009,11 +1116,13 @@ export class Enemy {
             },
         );
 
-        // Golden tint overlay: warm additive pass so the sprite reads as gilded.
+        // Golden tint overlay: a restrained source-over silhouette pass keeps
+        // the authored shading instead of additively whitening the variant.
         if (this.isGolden && alpha > 0.4) {
             ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = 0.22;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 0.18;
+            ctx.filter = ENEMY_PRESENTATION.amberFilter;
             this.sheet.drawFrame(
                 ctx,
                 frameCoords.col,
@@ -1029,16 +1138,14 @@ export class Enemy {
             ctx.restore();
         }
 
-        // White hit-flash: re-draw the sprite with 'lighter' (additive) blend
-        // so only its own opaque pixels brighten — shadow/ground stay clean.
+        // Coral hit confirmation is hue-preserving and subordinate to the
+        // directional recoil. It cannot bloom into a white card on salt.
         if (this.flashTimer > 0) {
-            const t = Math.max(0, Math.min(1, this.flashTimer / 0.18));
+            const t = Math.max(0, Math.min(1, this.flashTimer / ENEMY_PRESENTATION.flashDuration));
             ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            // Looksmaxx (Agent 2, R12): boosted from 0.55 → 0.78 max for
-            // punchier impact reads — combined with new hit-stop the flash
-            // now visibly "pops" rather than gently brightens.
-            ctx.globalAlpha = 0.78 * t;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 0.40 * t;
+            ctx.filter = ENEMY_PRESENTATION.impactFilter;
             this.sheet.drawFrame(
                 ctx,
                 frameCoords.col,
@@ -1052,9 +1159,39 @@ export class Enemy {
                 },
             );
             ctx.restore();
+
+            // The first 55ms adds a bounded white palette key on the enemy's
+            // own opaque pixels. It is a sprite re-blit, never a screen-space
+            // rectangle, and remains source-over so salt terrain cannot bloom.
+            const whiteT = clamp(
+                (this.flashTimer - (ENEMY_PRESENTATION.flashDuration - ENEMY_PRESENTATION.whiteFlashDuration))
+                    / ENEMY_PRESENTATION.whiteFlashDuration,
+                0,
+                1,
+            );
+            if (whiteT > 0) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.globalAlpha = 0.52 * whiteT;
+                ctx.filter = ENEMY_PRESENTATION.whiteFlashFilter;
+                this.sheet.drawFrame(
+                    ctx,
+                    frameCoords.col,
+                    frameCoords.row,
+                    drawX,
+                    drawY,
+                    {
+                        flipX: this.facingLeft,
+                        originX: this.w / 2,
+                        originY: this.h / 2,
+                    },
+                );
+                ctx.restore();
+            }
         }
 
         if (hasTransform) ctx.restore();
+        if (hurtPresentation.active) this._drawHurtAccent(ctx, hurtPresentation);
 
         // Looksmaxx (Agent 3, R12): attack-charge dot above the head for any
         // enemy that has an attackTimer ticking (RangedEnemy, TankEnemy in
@@ -1066,50 +1203,455 @@ export class Enemy {
             const dotX = this.x + this.w / 2;
             const dotY = this.y - 4;
             ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
             // Color hot orange for melee/AOE, cyan for ranged. Use kind to switch.
             const isRanged = this.config.projectileKind || this.config.arrowSpeed
                 || this.config.projectileSpeed;
-            const baseRgb = isRanged ? '170, 240, 255' : '255, 180, 100';
-            // Ranged units get a fading AIM-LINE along the locked shot direction
-            // — the single biggest readability win for off-frame kiters. Brightens
-            // as release nears so the player can sidestep the line in time.
-            if (isRanged && (this._aimDirX || this._aimDirY)) {
-                const cx = this.cx;
-                const cy = this.cy + (this.config.projectileOffsetY ?? -4);
-                const len = 60 + chargeT * 60;
-                const lineAlpha = 0.10 + chargeT * 0.42;
-                ctx.strokeStyle = `rgba(${baseRgb}, ${lineAlpha})`;
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.moveTo(cx, cy);
-                ctx.lineTo(cx + this._aimDirX * len, cy + this._aimDirY * len);
-                ctx.stroke();
-                // A small arrowhead tick at the line's end near release.
-                if (chargeT > 0.55) {
-                    ctx.fillStyle = `rgba(255, 255, 255, ${(chargeT - 0.55) * 1.4})`;
-                    ctx.beginPath();
-                    ctx.arc(cx + this._aimDirX * len, cy + this._aimDirY * len, 1.6, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            }
-            // Charge dot: ~1.5x bigger + brighter for ranged so the tell reads
-            // even when the shooter sits near the screen edge.
-            const r = isRanged ? (3 + chargeT * 4) : (2 + chargeT * 3);
-            const alpha = (isRanged ? 0.65 : 0.55) + chargeT * 0.4;
-            ctx.fillStyle = `rgba(${baseRgb}, ${alpha})`;
+            const isDirectional = Boolean(groundTelegraph);
+            const baseRgb = (isRanged || isDirectional) ? '170, 240, 255' : '244, 198, 106';
+            // Compact, opaque charge pip. It remains legible on light terrain
+            // without additive bloom and preserves the enemy's facial read.
+            const r = (isRanged || isDirectional) ? (2 + Math.round(chargeT * 2)) : (2 + Math.round(chargeT));
+            const pipAlpha = 0.66 + chargeT * 0.28;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, 0.86)`;
             ctx.beginPath();
-            ctx.arc(dotX, dotY, r, 0, Math.PI * 2);
+            ctx.moveTo(Math.round(dotX), Math.round(dotY - r - 2));
+            ctx.lineTo(Math.round(dotX + r + 2), Math.round(dotY));
+            ctx.lineTo(Math.round(dotX), Math.round(dotY + r + 2));
+            ctx.lineTo(Math.round(dotX - r - 2), Math.round(dotY));
+            ctx.closePath();
             ctx.fill();
-            // White hot core near release.
+            ctx.fillStyle = `rgba(${baseRgb}, ${pipAlpha})`;
+            ctx.beginPath();
+            ctx.moveTo(Math.round(dotX), Math.round(dotY - r));
+            ctx.lineTo(Math.round(dotX + r), Math.round(dotY));
+            ctx.lineTo(Math.round(dotX), Math.round(dotY + r));
+            ctx.lineTo(Math.round(dotX - r), Math.round(dotY));
+            ctx.closePath();
+            ctx.fill();
+            // A single bone pixel replaces the old broad white hot core.
             if (chargeT > 0.5) {
-                ctx.fillStyle = `rgba(255, 255, 255, ${(chargeT - 0.5) * 1.6})`;
-                ctx.beginPath();
-                ctx.arc(dotX, dotY, Math.max(0.8, r * 0.5), 0, Math.PI * 2);
-                ctx.fill();
+                ctx.fillStyle = `rgba(216, 255, 245, ${0.35 + (chargeT - 0.5) * 0.9})`;
+                ctx.fillRect(Math.round(dotX), Math.round(dotY), 1, 1);
             }
             ctx.restore();
         }
+    }
+
+    _drawGroundContact(ctx, shadow, alpha = 1) {
+        const ground = getEnemyGroundAnchor(this);
+        const outerRx = Math.max(4, Math.round(shadow.w / 2) + 2);
+        const outerRy = Math.max(2, Math.round(shadow.h / 2) + 1);
+        const coreRx = Math.max(3, Math.round(shadow.w * 0.34));
+        const coreRy = Math.max(1, Math.round(shadow.h * 0.32));
+        const footOffset = Math.max(2, Math.round(shadow.w * 0.18));
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.imageSmoothingEnabled = false;
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, ${0.34 * alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(ground.x, ground.y, outerRx, outerRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.28 * alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(ground.x, ground.y, coreRx, coreRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Two hard one-pixel contact pins stop tall sprites from hovering.
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, ${0.7 * alpha})`;
+        ctx.fillRect(ground.x - footOffset - 1, ground.y, 3, 1);
+        ctx.fillRect(ground.x + footOffset - 1, ground.y, 3, 1);
+        ctx.restore();
+    }
+
+    _drawHurtAccent(ctx, presentation) {
+        const hitX = Math.round(this.cx - presentation.dirX * Math.max(5, this.w * 0.3));
+        const hitY = Math.round(this.y + this.h * 0.46 - presentation.dirY * Math.max(4, this.h * 0.2));
+        const sideX = -presentation.dirY;
+        const sideY = presentation.dirX;
+        const alpha = Math.min(0.92, 0.46 + presentation.strength * 0.46);
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.imageSmoothingEnabled = false;
+        // One ink contact key plus three-to-five coral/bone shards. Damage
+        // changes the compact shard count, never the overall footprint.
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, ${alpha})`;
+        ctx.fillRect(hitX - 3, hitY - 1, 7, 3);
+        ctx.fillRect(hitX - 1, hitY - 3, 3, 7);
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.impact}, ${alpha})`;
+        ctx.fillRect(hitX - 1, hitY - 1, 3, 3);
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.bone}, ${alpha * 0.94})`;
+        ctx.fillRect(hitX, hitY, 1, 1);
+        for (let i = 0; i < presentation.accentCount; i++) {
+            const lateral = i - (presentation.accentCount - 1) / 2;
+            const distance = 5 + i * 2;
+            // Debris continues along the actual recoil vector. Keeping the
+            // contact chip on the incoming side and sparks on the outgoing
+            // side makes attack direction readable in a single frozen frame.
+            const x = Math.round(hitX + presentation.dirX * distance + sideX * lateral * 3);
+            const y = Math.round(hitY + presentation.dirY * distance + sideY * lateral * 2);
+            ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, ${alpha * 0.9})`;
+            ctx.fillRect(x - 1, y - 1, i % 2 === 0 ? 4 : 3, 3);
+            ctx.fillStyle = i === presentation.accentCount - 1
+                ? `rgba(216, 255, 245, ${alpha})`
+                : `rgba(${ENEMY_PRESENTATION.impact}, ${alpha})`;
+            ctx.fillRect(x, y, 1, 1);
+        }
+
+        // A recoil-side bracket stays visible after the incoming contact chip
+        // is covered by the player's crescent. This gives the target its own
+        // unmistakable reaction silhouette without resorting to a broad flash.
+        const recoilEdgeX = Math.round(this.cx + presentation.dirX * 6);
+        const recoilEdgeY = Math.round(this.y + this.h * 0.46 + presentation.dirY * 4);
+        const bracketHalf = 3;
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, ${alpha * 0.68})`;
+        for (let i = -bracketHalf; i <= bracketHalf; i++) {
+            ctx.fillRect(
+                Math.round(recoilEdgeX + sideX * i - presentation.dirX),
+                Math.round(recoilEdgeY + sideY * i - presentation.dirY),
+                2,
+                2,
+            );
+        }
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.impact}, ${alpha})`;
+        for (let i = -2; i <= 2; i++) {
+            ctx.fillRect(
+                Math.round(recoilEdgeX + sideX * i),
+                Math.round(recoilEdgeY + sideY * i),
+                2,
+                2,
+            );
+        }
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.bone}, ${alpha * 0.92})`;
+        ctx.fillRect(recoilEdgeX, recoilEdgeY, 1, 1);
+        const ground = getEnemyGroundAnchor(this);
+        const sideXGround = -presentation.dirY;
+        const sideYGround = presentation.dirX;
+        for (let distance = 2; distance <= presentation.skidLength; distance += 2) {
+            const scuffX = Math.round(ground.x - presentation.dirX * distance);
+            const scuffY = Math.round(ground.y - presentation.dirY * Math.max(1, distance * 0.35));
+            ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, ${alpha * (0.82 - distance * 0.04)})`;
+            ctx.fillRect(
+                Math.round(scuffX - sideXGround * 2),
+                Math.round(scuffY - sideYGround * 2),
+                Math.abs(sideXGround) > 0.5 ? 5 : 1,
+                Math.abs(sideYGround) > 0.5 ? 5 : 1,
+            );
+            if (distance <= 4) {
+                ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.impact}, ${alpha * 0.76})`;
+                ctx.fillRect(scuffX, scuffY, 1, 1);
+            }
+        }
+        this.lastHurtAccentBounds = {
+            x: hitX - 16,
+            y: hitY - 12,
+            w: 32,
+            h: 24,
+            count: presentation.accentCount,
+            beat: presentation.beat,
+            skidLength: presentation.skidLength,
+            composite: ENEMY_PRESENTATION.composite,
+        };
+        ctx.restore();
+    }
+
+    // Subclasses with area attacks override this so their warning geometry is
+    // guaranteed to be below the sprite and aligned to the shared foot anchor.
+    _drawGroundAttackArea(_ctx) {}
+
+    _getGroundTelegraph() {
+        if (this.chargeWindup > 0 && this.chargeDir) {
+            const total = Math.max(0.001, this._chargeWindupTotal || this.config.chargeWindup || 0.4);
+            return {
+                dirX: this.chargeDir.x,
+                dirY: this.chargeDir.y,
+                progress: 1 - clamp(this.chargeWindup / total, 0, 1),
+                minLength: 28,
+                maxLength: 66,
+            };
+        }
+        if (this.flareTimer > 0 && this.flareDir) {
+            return {
+                dirX: this.flareDir.x,
+                dirY: this.flareDir.y,
+                progress: 1 - clamp(this.flareTimer / Math.max(0.001, this.flareTotal || 0.5), 0, 1),
+                minLength: 20,
+                maxLength: 48,
+            };
+        }
+        const isRanged = this.config.projectileKind || this.config.arrowSpeed || this.config.projectileSpeed;
+        if (isRanged && this.attackTimer > 0 && (this._aimDirX || this._aimDirY)) {
+            return {
+                dirX: this._aimDirX,
+                dirY: this._aimDirY,
+                progress: 1 - clamp(this.attackTimer / Math.max(0.001, this.attackTotal || 0.32), 0, 1),
+                minLength: 60,
+                maxLength: 120,
+            };
+        }
+        return null;
+    }
+
+    _drawGroundTelegraph(ctx, telegraph) {
+        const ground = getEnemyGroundAnchor(this);
+        const magnitude = Math.hypot(telegraph.dirX, telegraph.dirY);
+        if (magnitude < 0.001) return;
+        const dirX = telegraph.dirX / magnitude;
+        const dirY = telegraph.dirY / magnitude;
+        const progress = clamp(telegraph.progress, 0, 1);
+        const clearance = Math.max(4, Math.round(this.config.shadow.w * 0.3));
+        const length = Math.round(telegraph.minLength + (telegraph.maxLength - telegraph.minLength) * progress);
+        const startX = Math.round(ground.x + dirX * clearance);
+        const startY = Math.round(ground.y + dirY * Math.max(2, Math.round(clearance * 0.5)));
+        const endX = Math.round(startX + dirX * length);
+        const endY = Math.round(startY + dirY * length);
+        const lineAlpha = ENEMY_PRESENTATION.telegraphCoreMinAlpha + progress * 0.24;
+        const perpX = -dirY;
+        const perpY = dirX;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.imageSmoothingEnabled = false;
+        ctx.lineCap = 'butt';
+        ctx.lineJoin = 'miter';
+
+        // A compact source socket locks the lane to the attacker's planted
+        // feet. The nested ink/tide plate survives salt, surf and grass while
+        // staying smaller than the body shadow.
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, ${ENEMY_PRESENTATION.telegraphOuterAlpha})`;
+        ctx.fillRect(ground.x - 4, ground.y - 2, 9, 5);
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.tide}, ${lineAlpha})`;
+        ctx.fillRect(ground.x - 3, ground.y - 1, 7, 3);
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, 0.92)`;
+        ctx.fillRect(ground.x - 1, ground.y - 1, 3, 3);
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.bone}, ${0.62 + progress * 0.3})`;
+        ctx.fillRect(ground.x, ground.y, 1, 1);
+
+        // The danger footprint is a translucent taper with two hard edge rails.
+        // Keeping the centre open lets terrain remain visible and makes this
+        // read as projected intent instead of a physical object on the ground.
+        const outerStartHalf = ENEMY_PRESENTATION.telegraphLaneStartHalf;
+        const outerEndHalf = ENEMY_PRESENTATION.telegraphLaneEndHalf;
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, ${0.17 + progress * 0.08})`;
+        ctx.beginPath();
+        ctx.moveTo(Math.round(startX + perpX * outerStartHalf), Math.round(startY + perpY * outerStartHalf));
+        ctx.lineTo(Math.round(endX + perpX * outerEndHalf), Math.round(endY + perpY * outerEndHalf));
+        ctx.lineTo(Math.round(endX - perpX * outerEndHalf), Math.round(endY - perpY * outerEndHalf));
+        ctx.lineTo(Math.round(startX - perpX * outerStartHalf), Math.round(startY - perpY * outerStartHalf));
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.tide}, ${0.22 + progress * 0.12})`;
+        ctx.beginPath();
+        ctx.moveTo(Math.round(startX + perpX * 4), Math.round(startY + perpY * 4));
+        ctx.lineTo(Math.round(endX + perpX * 2), Math.round(endY + perpY * 2));
+        ctx.lineTo(Math.round(endX - perpX * 2), Math.round(endY - perpY * 2));
+        ctx.lineTo(Math.round(startX - perpX * 4), Math.round(startY - perpY * 4));
+        ctx.closePath();
+        ctx.fill();
+
+        // Paired ink rails provide terrain-independent contrast; paired inner
+        // sea-glass rails identify the attack family. The open two-pixel
+        // centre remains visible along the entire lane.
+        const railStartHalf = outerStartHalf;
+        const railEndHalf = outerEndHalf;
+        for (const side of [-1, 1]) {
+            ctx.strokeStyle = `rgba(${ENEMY_PRESENTATION.ink}, ${ENEMY_PRESENTATION.telegraphOuterAlpha})`;
+            ctx.lineWidth = ENEMY_PRESENTATION.telegraphOuterWidth;
+            ctx.beginPath();
+            ctx.moveTo(
+                Math.round(startX + perpX * railStartHalf * side),
+                Math.round(startY + perpY * railStartHalf * side),
+            );
+            ctx.lineTo(
+                Math.round(endX + perpX * railEndHalf * side),
+                Math.round(endY + perpY * railEndHalf * side),
+            );
+            ctx.stroke();
+        }
+
+        const innerStartHalf = Math.max(2, outerStartHalf - 2);
+        const innerEndHalf = Math.max(1, outerEndHalf - 2);
+        for (const side of [-1, 1]) {
+            ctx.strokeStyle = `rgba(${ENEMY_PRESENTATION.tide}, ${lineAlpha})`;
+            ctx.lineWidth = ENEMY_PRESENTATION.telegraphCoreWidth;
+            ctx.beginPath();
+            ctx.moveTo(
+                Math.round(startX + perpX * innerStartHalf * side),
+                Math.round(startY + perpY * innerStartHalf * side),
+            );
+            ctx.lineTo(
+                Math.round(endX + perpX * innerEndHalf * side),
+                Math.round(endY + perpY * innerEndHalf * side),
+            );
+            ctx.stroke();
+        }
+
+        // Three source-side timing pips count down to one as commitment rises.
+        // Unlike a floating icon, they sit on the same ground plane as the
+        // danger lane and remain readable even when its endpoint is offscreen.
+        const countdownSegments = Math.max(
+            1,
+            ENEMY_PRESENTATION.telegraphCountdownSteps - Math.floor(progress * ENEMY_PRESENTATION.telegraphCountdownSteps),
+        );
+        for (let i = 0; i < ENEMY_PRESENTATION.telegraphCountdownSteps; i++) {
+            const lateral = (i - 1) * 4;
+            const pipX = Math.round(startX + dirX * 14 + perpX * lateral);
+            const pipY = Math.round(startY + dirY * 14 + perpY * lateral);
+            ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, 0.88)`;
+            ctx.fillRect(pipX - 2, pipY - 2, 5, 5);
+            if (i < countdownSegments) {
+                ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.warning}, ${0.84 + progress * 0.14})`;
+                ctx.fillRect(pipX - 1, pipY - 1, 3, 3);
+                ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.bone}, ${0.72 + progress * 0.24})`;
+                ctx.fillRect(pipX, pipY, 1, 1);
+            }
+        }
+
+        // Marching chevrons communicate charge and release direction even if
+        // the target end is off-screen. Their count grows, but their footprint
+        // remains inside the danger lane.
+        const chargeMarks = 2 + Math.floor(progress * 2);
+        const chevrons = [];
+        for (let i = 1; i <= chargeMarks; i++) {
+            const along = length * (i / (chargeMarks + 1));
+            const markX = Math.round(startX + dirX * along);
+            const markY = Math.round(startY + dirY * along);
+            const outerTipX = Math.round(markX + dirX * 5);
+            const outerTipY = Math.round(markY + dirY * 5);
+            const outerBaseX = Math.round(markX - dirX * 4);
+            const outerBaseY = Math.round(markY - dirY * 4);
+            const notchX = Math.round(markX - dirX);
+            const notchY = Math.round(markY - dirY);
+            ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, 0.82)`;
+            ctx.beginPath();
+            ctx.moveTo(outerTipX, outerTipY);
+            ctx.lineTo(Math.round(outerBaseX + perpX * 4), Math.round(outerBaseY + perpY * 4));
+            ctx.lineTo(notchX, notchY);
+            ctx.lineTo(Math.round(outerBaseX - perpX * 4), Math.round(outerBaseY - perpY * 4));
+            ctx.closePath();
+            ctx.fill();
+
+            const tipX = Math.round(markX + dirX * 4);
+            const tipY = Math.round(markY + dirY * 4);
+            const baseX = Math.round(markX - dirX * 3);
+            const baseY = Math.round(markY - dirY * 3);
+            ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.warning}, ${0.82 + progress * 0.16})`;
+            ctx.beginPath();
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(Math.round(baseX + perpX * 3), Math.round(baseY + perpY * 3));
+            ctx.lineTo(notchX, notchY);
+            ctx.lineTo(Math.round(baseX - perpX * 3), Math.round(baseY - perpY * 3));
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.bone}, ${0.58 + progress * 0.32})`;
+            ctx.fillRect(tipX, tipY, 1, 1);
+            const projectedTip = (tipX - baseX) * dirX + (tipY - baseY) * dirY;
+            chevrons.push(Object.freeze({
+                tip: Object.freeze({ x: tipX, y: tipY }),
+                base: Object.freeze({ x: baseX, y: baseY }),
+                projectedTip,
+            }));
+        }
+
+        // Marching sea-glass pinlights indicate direction without sealing the
+        // lane into a solid stripe. Offset their phase as commitment rises.
+        const lightCount = Math.max(3, Math.floor(length / 15));
+        const phase = Math.floor(progress * 4);
+        for (let i = 1; i <= lightCount; i++) {
+            const along = Math.min(length - 3, i * (length / (lightCount + 1)) + phase);
+            const lightX = Math.round(startX + dirX * along);
+            const lightY = Math.round(startY + dirY * along);
+            ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.tide}, ${lineAlpha})`;
+            ctx.fillRect(lightX, lightY, 1, 1);
+        }
+
+        // The destination is always explicit: four open corner keys bracket
+        // the impact point without filling the safe-to-read centre. Only the
+        // final commitment beat adds the compact warning diamond/core.
+        const endpointRadius = 6;
+        const endpointCorners = [
+            [-endpointRadius, -endpointRadius, 3, 1],
+            [-endpointRadius, -endpointRadius, 1, 3],
+            [endpointRadius - 2, -endpointRadius, 3, 1],
+            [endpointRadius, -endpointRadius, 1, 3],
+            [-endpointRadius, endpointRadius, 3, 1],
+            [-endpointRadius, endpointRadius - 2, 1, 3],
+            [endpointRadius - 2, endpointRadius, 3, 1],
+            [endpointRadius, endpointRadius - 2, 1, 3],
+        ];
+        for (const [ox, oy, w, h] of endpointCorners) {
+            ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, 0.88)`;
+            ctx.fillRect(endX + ox, endY + oy, w, h);
+            if ((ox + oy) % 2 === 0) {
+                ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.tide}, ${0.7 + progress * 0.22})`;
+                ctx.fillRect(endX + ox + (w > h ? 1 : 0), endY + oy + (h > w ? 1 : 0), 1, 1);
+            }
+        }
+
+        if (progress > 0.45) {
+            ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.ink}, 0.82)`;
+            ctx.fillRect(endX - 3, endY - 3, 7, 7);
+            ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.warning}, ${lineAlpha})`;
+            ctx.fillRect(endX - 2, endY - 2, 5, 5);
+            ctx.fillStyle = `rgba(${ENEMY_PRESENTATION.bone}, ${Math.min(1, lineAlpha + 0.08)})`;
+            ctx.fillRect(endX, endY, 1, 1);
+        }
+        this.lastGroundTelegraphPresentation = Object.freeze({
+            origin: Object.freeze({ x: ground.x, y: ground.y }),
+            start: Object.freeze({ x: startX, y: startY }),
+            end: Object.freeze({ x: endX, y: endY }),
+            direction: Object.freeze({ x: dirX, y: dirY }),
+            progress,
+            dangerLaneWidth: outerStartHalf * 2,
+            edgeRails: 4,
+            centreOpen: true,
+            chargeMarks,
+            chevrons: Object.freeze(chevrons),
+            countdownSegments,
+            endpointVisible: true,
+            endpointRadius,
+            countdownAnchorDistance: 14,
+            chevronContrast: 'ink-warning',
+            release: progress > 0.45,
+            composite: ENEMY_PRESENTATION.composite,
+        });
+        ctx.restore();
+    }
+
+    _drawSilhouetteRim(ctx, frameCoords, drawX, drawY, alpha, emphasized) {
+        const options = {
+            alpha,
+            flipX: this.facingLeft,
+            originX: this.w / 2,
+            originY: this.h / 2,
+        };
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.imageSmoothingEnabled = false;
+        ctx.filter = ENEMY_PRESENTATION.darkOutlineFilter;
+        for (const [ox, oy] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) {
+            this.sheet.drawFrame(ctx, frameCoords.col, frameCoords.row, drawX + ox, drawY + oy, {
+                ...options,
+                alpha: alpha * 0.9,
+            });
+        }
+        // Telegraphing enemies receive a second upper-left sea-glass edge.
+        // Combined with the four-sided ink key this survives both white salt
+        // crystals and deep ocean without becoming a broad glow sticker.
+        ctx.filter = ENEMY_PRESENTATION.lightRimFilter;
+        const lightOffsets = emphasized ? [[0, -1], [-1, 0]] : [[0, -1]];
+        for (const [ox, oy] of lightOffsets) {
+            this.sheet.drawFrame(ctx, frameCoords.col, frameCoords.row, drawX + ox, drawY + oy, {
+                ...options,
+                alpha: alpha * (emphasized ? 0.66 : 0.34),
+            });
+        }
+        this.lastSilhouetteRim = Object.freeze({
+            darkPasses: 4,
+            lightPasses: lightOffsets.length,
+            emphasized: Boolean(emphasized),
+        });
+        ctx.restore();
     }
 
     _currentFrame() {
@@ -1236,6 +1778,7 @@ export class ChargerEnemy extends Enemy {
 
     update(dt, player, world) {
         if (this.state === 'dead') return;
+        if (this._consumeHitStop(dt)) return;
         this.chargeCooldown = Math.max(0, this.chargeCooldown - dt);
 
         // While a charge phase is active OR the rusher is staggered, this
@@ -1338,24 +1881,7 @@ export class ChargerEnemy extends Enemy {
     }
 
     draw(ctx) {
-        // Charge-direction streak during the windup so the lunge line reads
-        // even when the rusher is near the screen edge (reuses the language
-        // of the archer aim-line, in the rusher's hot-cyan).
-        if (this.chargeWindup > 0) {
-            const chargeT = 1 - Math.max(0, Math.min(1, this.chargeWindup / this._chargeWindupTotal));
-            const cx = this.cx;
-            const cy = this.cy;
-            const len = 22 + chargeT * 40;
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.strokeStyle = `rgba(120, 240, 255, ${0.18 + chargeT * 0.5})`;
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(cx, cy);
-            ctx.lineTo(cx + this.chargeDir.x * len, cy + this.chargeDir.y * len);
-            ctx.stroke();
-            ctx.restore();
-        }
+        // Base draw owns the shared, ground-anchored charge-direction decal.
         super.draw(ctx);
     }
 }
@@ -1384,6 +1910,7 @@ export class RangedEnemy extends Enemy {
 
     update(dt, player, world) {
         if (this.state === 'dead') return;
+        if (this._consumeHitStop(dt)) return;
 
         this.biteCooldown = Math.max(0, this.biteCooldown - dt);
         this.flashTimer = Math.max(0, this.flashTimer - dt);
@@ -1589,12 +2116,15 @@ export class TankEnemy extends Enemy {
             const reduced = Math.max(0, Math.round(afterResist * (1 - this.config.blockReduction)));
             this.blockTimer = this.blockTotal;
             this.flashTimer = 0.12;
+            this.hitStopTimer = ENEMY_PRESENTATION.hitStopDuration * 0.72;
             // Looksmaxx (Agent 3, R12): flag the block so game.js can spawn
             // a deflect-spark + small ring at the hit point. Consumed once
             // per frame in the enemy-loop processing.
             this.pendingBlockFx = true;
             // Light knockback even on block
             const push = dirToVector(direction);
+            this._hurtDirection = { x: push.x, y: push.y };
+            this._lastImpactDamage = Math.max(1, reduced);
             this.knockback = {
                 x: push.x * this.config.knockbackSpeed * 0.4,
                 y: push.y * this.config.knockbackSpeed * 0.4,
@@ -1614,6 +2144,7 @@ export class TankEnemy extends Enemy {
 
     update(dt, player, world) {
         if (this.state === 'dead') return;
+        if (this._consumeHitStop(dt)) return;
         this.aoeCooldown = Math.max(0, this.aoeCooldown - dt);
         this.blockTimer = Math.max(0, this.blockTimer - dt);
         const prevWindup = this.aoeWindup;
@@ -1678,39 +2209,50 @@ export class TankEnemy extends Enemy {
         return super._currentFrame();
     }
 
-    draw(ctx) {
-        super.draw(ctx);
-        // Ground-pound DANGER RING during the windup — a filling orange disc
-        // at the AOE radius that tells the player exactly where (and when) to
-        // not be standing. Sprite-independent, so it reads on tanks without a
-        // dedicated slam pose. Fades out as the swing connects.
+    _drawGroundAttackArea(ctx) {
+        // Pixel-banded ground-pound radius. It renders beneath the tank from
+        // the same contact point as its shadow; no additive fill washes out
+        // the terrain or obscures the sprite at impact.
         const windingUp = this.aoeWindup > 0;
         const swinging = this.aoeSwingTimer > 0;
         if (!windingUp && !swinging) return;
         const r = this.config.aoeRadius || 48;
-        const cx = this.cx;
-        const cy = this.cy + 4;
+        const { x: cx, y: cy } = getEnemyGroundAnchor(this);
         ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.lineCap = 'butt';
         if (windingUp) {
             const fill = 1 - Math.max(0, Math.min(1, this.aoeWindup / (this.config.aoeWindup || 0.35)));
-            // Outer warning ring (full radius, pulsing).
-            ctx.strokeStyle = `rgba(255, 150, 70, ${0.30 + fill * 0.45})`;
-            ctx.lineWidth = 1.5;
+            // Ink under-ring preserves the boundary over pale salt/sand.
+            ctx.strokeStyle = `rgba(${ENEMY_PRESENTATION.ink}, ${ENEMY_PRESENTATION.telegraphOuterAlpha})`;
+            ctx.lineWidth = ENEMY_PRESENTATION.telegraphOuterWidth;
             ctx.beginPath();
             ctx.ellipse(cx, cy, r, r * 0.5, 0, 0, Math.PI * 2);
             ctx.stroke();
-            // Filling inner disc — grows to full radius as the slam lands.
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.fillStyle = `rgba(255, 120, 50, ${0.06 + fill * 0.16})`;
+            ctx.strokeStyle = `rgba(${ENEMY_PRESENTATION.warning}, ${ENEMY_PRESENTATION.telegraphCoreMinAlpha + fill * 0.24})`;
+            ctx.lineWidth = ENEMY_PRESENTATION.telegraphCoreWidth;
             ctx.beginPath();
-            ctx.ellipse(cx, cy, r * fill, r * 0.5 * fill, 0, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.ellipse(cx, cy, r, r * 0.5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            // Advancing bands communicate time-to-impact without a flat disc.
+            for (const band of [0.34, 0.67, 1]) {
+                const bandR = Math.max(2, r * Math.min(1, fill * 1.15) * band);
+                ctx.strokeStyle = `rgba(198, 106, 43, ${0.22 + fill * 0.3})`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, bandR, bandR * 0.5, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
         } else {
-            // Brief impact flash on the swing.
+            // Brief, crisp impact ring with a dark support edge.
             const t = Math.max(0, Math.min(1, this.aoeSwingTimer / (this.aoeSwingTotal || 0.25)));
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.strokeStyle = `rgba(255, 200, 120, ${t * 0.7})`;
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = `rgba(${ENEMY_PRESENTATION.ink}, ${t * ENEMY_PRESENTATION.telegraphOuterAlpha})`;
+            ctx.lineWidth = ENEMY_PRESENTATION.telegraphOuterWidth;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, r, r * 0.5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = `rgba(${ENEMY_PRESENTATION.warning}, ${t * 0.86})`;
+            ctx.lineWidth = ENEMY_PRESENTATION.telegraphCoreWidth;
             ctx.beginPath();
             ctx.ellipse(cx, cy, r, r * 0.5, 0, 0, Math.PI * 2);
             ctx.stroke();
@@ -1743,6 +2285,7 @@ export class ShroudWispEnemy extends Enemy {
 
     update(dt, player, world) {
         if (this.state === 'dead') return;
+        if (this._consumeHitStop(dt)) return;
 
         this.biteCooldown = Math.max(0, this.biteCooldown - dt);
         this.flashTimer = Math.max(0, this.flashTimer - dt);
@@ -1883,40 +2426,27 @@ export class ShroudWispEnemy extends Enemy {
         super.draw(ctx);
         ctx.restore();
 
-        if (this.flareTimer > 0) {
-            const progress = 1 - this.flareTimer / this.flareTotal;
-            const radius = 10 + progress * 10;
-            // Looksmaxx (Agent 3, R12): flare now has 3 rings + a glowing
-            // wedge in the flare direction so the dash telegraph reads
-            // clearly. Plus a small trail behind the wisp as it commits.
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            // Outer halo + main ring + inner bright ring.
-            ctx.strokeStyle = `rgba(127, 200, 240, ${0.20 + progress * 0.18})`;
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(this.cx, this.cy, radius + 2, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.strokeStyle = `rgba(169, 240, 255, ${0.42 + progress * 0.40})`;
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.arc(this.cx, this.cy, radius, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.strokeStyle = `rgba(220, 250, 255, ${(progress) * 0.7})`;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.arc(this.cx, this.cy, Math.max(2, radius - 3), 0, Math.PI * 2);
-            ctx.stroke();
-            // Directional wedge — a short cyan crescent in the flare's
-            // forward direction (where the dash will travel).
-            const flareAng = Math.atan2(this.flareDir.y || 1, this.flareDir.x || 0);
-            ctx.strokeStyle = `rgba(255, 255, 255, ${progress * 0.85})`;
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.arc(this.cx, this.cy, radius + 6, flareAng - 0.5, flareAng + 0.5);
-            ctx.stroke();
-            ctx.restore();
-        }
+        // Base draw renders the flare's shared ground direction and area rune.
+    }
+
+    _drawGroundAttackArea(ctx) {
+        if (this.flareTimer <= 0) return;
+        const progress = 1 - clamp(this.flareTimer / Math.max(0.001, this.flareTotal), 0, 1);
+        const radius = 8 + Math.round(progress * 8);
+        const ground = getEnemyGroundAnchor(this);
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = `rgba(${ENEMY_PRESENTATION.ink}, ${ENEMY_PRESENTATION.telegraphOuterAlpha})`;
+        ctx.lineWidth = ENEMY_PRESENTATION.telegraphOuterWidth;
+        ctx.beginPath();
+        ctx.ellipse(ground.x, ground.y, radius, Math.max(3, Math.round(radius * 0.45)), 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(${ENEMY_PRESENTATION.tide}, ${ENEMY_PRESENTATION.telegraphCoreMinAlpha + progress * 0.24})`;
+        ctx.lineWidth = ENEMY_PRESENTATION.telegraphCoreWidth;
+        ctx.beginPath();
+        ctx.ellipse(ground.x, ground.y, radius, Math.max(3, Math.round(radius * 0.45)), 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
     }
 
     _startFlare(dirX, dirY) {
@@ -2050,6 +2580,7 @@ export class SandwormBoss extends Enemy {
 
     update(dt, player, world) {
         if (this.state === 'dead') return;
+        if (this._consumeHitStop(dt)) return;
         this._tickSegmentFlash(dt);
 
         if (this.emergeTimer > 0) {
@@ -2113,10 +2644,13 @@ export class SandwormBoss extends Enemy {
 
         segment.health = Math.max(0, segment.health - finalDamage);
         segment.flashTimer = 0.2;
-        this.flashTimer = 0.18;
+        this.flashTimer = ENEMY_PRESENTATION.flashDuration;
+        this.hitStopTimer = ENEMY_PRESENTATION.hitStopDuration;
         this._syncAggregateHealth();
 
         const push = dirToVector(direction);
+        this._hurtDirection = { x: push.x, y: push.y };
+        this._lastImpactDamage = finalDamage;
         const segmentPushScale = segment.index === 0 ? 1 : 0.45;
         this.knockback = {
             x: push.x * this.config.knockbackSpeed * segmentPushScale,
@@ -2402,7 +2936,7 @@ export class SandwormBoss extends Enemy {
 
                 if (segment.flashTimer > 0) {
                     ctx.save();
-                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.globalCompositeOperation = 'source-over';
                     ctx.globalAlpha = 0.45 * (segment.flashTimer / 0.2);
                     ctx.fillStyle = '#ffffff';
                     ctx.fillRect(Math.round(cx - dw / 2), Math.round(cy - dh / 2 - 1), dw, dh);
@@ -2422,7 +2956,7 @@ export class SandwormBoss extends Enemy {
 
             if (segment.flashTimer > 0) {
                 ctx.save();
-                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalCompositeOperation = 'source-over';
                 ctx.globalAlpha = 0.5 * (segment.flashTimer / 0.2);
                 ctx.fillStyle = '#ffffff';
                 ctx.beginPath();
@@ -2472,7 +3006,7 @@ export class SandwormBoss extends Enemy {
         if (this.flashTimer > 0) {
             const t = Math.max(0, Math.min(1, this.flashTimer / 0.18));
             ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = 'source-over';
             ctx.globalAlpha = 0.55 * t;
             ctx.translate(cx, cy);
             ctx.scale(this.facingLeft ? -1 : 1, 1);
@@ -2677,6 +3211,7 @@ export class TidewardenBoss extends Enemy {
 
     update(dt, player, world) {
         if (this.state === 'dead') return;
+        if (this._consumeHitStop(dt)) return;
         this.flashTimer = Math.max(0, this.flashTimer - dt);
         if (this._spawnFlourishTimer > 0) {
             this._spawnFlourishTimer = Math.max(0, this._spawnFlourishTimer - dt);
@@ -2947,8 +3482,11 @@ export class TidewardenBoss extends Enemy {
 
         this.health -= finalDamage;
         this.flashTimer = 0.22;
+        this.hitStopTimer = ENEMY_PRESENTATION.hitStopDuration;
 
         const push = dirToVector(direction);
+        this._hurtDirection = { x: push.x, y: push.y };
+        this._lastImpactDamage = finalDamage;
         this.knockback = {
             x: push.x * this.config.knockbackSpeed,
             y: push.y * this.config.knockbackSpeed,
@@ -3020,7 +3558,7 @@ export class TidewardenBoss extends Enemy {
         // Flash overlay
         if (this.flashTimer > 0) {
             ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = 'source-over';
             ctx.globalAlpha *= Math.min(1, this.flashTimer / 0.22);
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(this.x, this.y, this.w, this.h);
@@ -3085,7 +3623,7 @@ export class TidewardenBoss extends Enemy {
         if (this.phase >= 2 && this.attackTimer > 0) {
             const chargeT = 1 - (this.attackTimer / this.attackTotal);
             ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = 'source-over';
             const moteCount = 4;
             for (let i = 0; i < moteCount; i++) {
                 const ang = (i / moteCount) * Math.PI * 2 + this.attackTimer * 6;

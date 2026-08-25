@@ -24,117 +24,117 @@
     {
       "severity": "MEDIUM",
       "type": "xp-spike",
-      "detail": "L1->2: kills-to-level jumps 13.3 -> 30.1 (2.3x) in driftmere"
+      "detail": "L1->2: kills-to-level jumps 13.2 -> 29.6 (2.2x) in driftmere"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L3->4: 50.4 kills (~3.5 min) — heavy grind"
+      "detail": "L3->4: 49.1 kills (~3.4 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L4->5: 74.2 kills (~5.2 min) — heavy grind"
+      "detail": "L4->5: 71.9 kills (~5 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L5->6: 101.4 kills (~7 min) — heavy grind"
+      "detail": "L5->6: 97.8 kills (~6.7 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L6->7: 49.6 kills (~3.6 min) — heavy grind"
+      "detail": "L6->7: 47.6 kills (~3.5 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L7->8: 62.4 kills (~4.6 min) — heavy grind"
+      "detail": "L7->8: 59.7 kills (~4.4 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L8->9: 76.5 kills (~5.6 min) — heavy grind"
+      "detail": "L8->9: 73 kills (~5.3 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L9->10: 92 kills (~6.5 min) — heavy grind"
+      "detail": "L9->10: 87.6 kills (~6.3 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L10->11: 108.7 kills (~7.7 min) — heavy grind"
+      "detail": "L10->11: 103.3 kills (~7.4 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L11->12: 126.7 kills (~9.5 min) — heavy grind"
+      "detail": "L11->12: 120.2 kills (~9 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L12->13: 146.1 kills (~10.7 min) — heavy grind"
+      "detail": "L12->13: 138.3 kills (~10.1 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L13->14: 166.7 kills (~11.5 min) — heavy grind"
+      "detail": "L13->14: 157.6 kills (~10.9 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L14->15: 172.5 kills (~11.9 min) — heavy grind"
+      "detail": "L14->15: 162.8 kills (~11.3 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L15->16: 193.8 kills (~14.4 min) — heavy grind"
+      "detail": "L15->16: 182.6 kills (~13.5 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L16->17: 216.2 kills (~15.6 min) — heavy grind"
+      "detail": "L16->17: 203.5 kills (~14.6 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L17->18: 239.9 kills (~18.3 min) — heavy grind"
+      "detail": "L17->18: 225.5 kills (~17.2 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L18->19: 264.7 kills (~18.7 min) — heavy grind"
+      "detail": "L18->19: 248.6 kills (~17.5 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L19->20: 290.8 kills (~22.5 min) — heavy grind"
+      "detail": "L19->20: 272.8 kills (~21.1 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L20->21: 318 kills (~21.9 min) — heavy grind"
+      "detail": "L20->21: 298.1 kills (~20.5 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L21->22: 346.4 kills (~25.6 min) — heavy grind"
+      "detail": "L21->22: 324.5 kills (~24 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L22->23: 376 kills (~28.5 min) — heavy grind"
+      "detail": "L22->23: 352 kills (~26.7 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L23->24: 406.9 kills (~27.3 min) — heavy grind"
+      "detail": "L23->24: 380.6 kills (~25.6 min) — heavy grind"
     },
     {
       "severity": "LOW",
       "type": "grind-wall",
-      "detail": "L24->25: 438.9 kills (~30.7 min) — heavy grind"
+      "detail": "L24->25: 410.2 kills (~28.7 min) — heavy grind"
     }
   ],
   "proposals": [],
@@ -1588,7 +1588,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.47,
+        "medianTtk": 0.53,
         "medianHpLost": 0,
         "maxHealth": 6,
         "timeoutRate": 0,
@@ -1604,7 +1604,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.25,
+        "medianTtk": 0.37,
         "medianHpLost": 0,
         "maxHealth": 5,
         "timeoutRate": 0,
@@ -1620,7 +1620,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.65,
+        "medianTtk": 0.88,
         "medianHpLost": 0,
         "maxHealth": 8,
         "timeoutRate": 0,
@@ -1924,7 +1924,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.63,
+        "medianTtk": 0.68,
         "medianHpLost": 0,
         "maxHealth": 6,
         "timeoutRate": 0,
@@ -1940,7 +1940,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.31,
+        "medianTtk": 0.47,
         "medianHpLost": 0,
         "maxHealth": 5,
         "timeoutRate": 0,
@@ -1956,7 +1956,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.95,
+        "medianTtk": 1.36,
         "medianHpLost": 0,
         "maxHealth": 8,
         "timeoutRate": 0,
@@ -2260,7 +2260,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.35,
+        "medianTtk": 0.52,
         "medianHpLost": 0,
         "maxHealth": 6,
         "timeoutRate": 0,
@@ -2276,7 +2276,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.45,
+        "medianTtk": 0.75,
         "medianHpLost": 0,
         "maxHealth": 5,
         "timeoutRate": 0,
@@ -2292,7 +2292,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.47,
+        "medianTtk": 0.8,
         "medianHpLost": 0,
         "maxHealth": 8,
         "timeoutRate": 0,
@@ -2596,7 +2596,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.45,
+        "medianTtk": 0.48,
         "medianHpLost": 0,
         "maxHealth": 7,
         "timeoutRate": 0,
@@ -2612,7 +2612,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.23,
+        "medianTtk": 0.32,
         "medianHpLost": 0,
         "maxHealth": 5,
         "timeoutRate": 0,
@@ -2628,7 +2628,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.63,
+        "medianTtk": 0.93,
         "medianHpLost": 0,
         "maxHealth": 11,
         "timeoutRate": 0,
@@ -2932,7 +2932,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.65,
+        "medianTtk": 0.69,
         "medianHpLost": 0,
         "maxHealth": 7,
         "timeoutRate": 0,
@@ -2948,7 +2948,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.33,
+        "medianTtk": 0.46,
         "medianHpLost": 0,
         "maxHealth": 5,
         "timeoutRate": 0,
@@ -2964,7 +2964,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.93,
+        "medianTtk": 1.43,
         "medianHpLost": 0,
         "maxHealth": 11,
         "timeoutRate": 0,
@@ -3268,7 +3268,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.32,
+        "medianTtk": 0.52,
         "medianHpLost": 0,
         "maxHealth": 7,
         "timeoutRate": 0,
@@ -3284,7 +3284,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.42,
+        "medianTtk": 0.63,
         "medianHpLost": 0,
         "maxHealth": 5,
         "timeoutRate": 0,
@@ -3300,7 +3300,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.47,
+        "medianTtk": 0.77,
         "medianHpLost": 0,
         "maxHealth": 11,
         "timeoutRate": 0,
@@ -3604,7 +3604,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.18,
+        "medianTtk": 0.26,
         "medianHpLost": 0,
         "maxHealth": 7,
         "timeoutRate": 0,
@@ -3620,7 +3620,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.17,
+        "medianTtk": 0.2,
         "medianHpLost": 0,
         "maxHealth": 5,
         "timeoutRate": 0,
@@ -3636,7 +3636,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.67,
+        "medianTtk": 0.72,
         "medianHpLost": 0,
         "maxHealth": 11,
         "timeoutRate": 0,
@@ -3940,7 +3940,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.23,
+        "medianTtk": 0.38,
         "medianHpLost": 0,
         "maxHealth": 7,
         "timeoutRate": 0,
@@ -3956,7 +3956,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.23,
+        "medianTtk": 0.32,
         "medianHpLost": 0,
         "maxHealth": 5,
         "timeoutRate": 0,
@@ -3972,7 +3972,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.96,
+        "medianTtk": 1.03,
         "medianHpLost": 0,
         "maxHealth": 11,
         "timeoutRate": 0,
@@ -4276,7 +4276,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.3,
+        "medianTtk": 0.47,
         "medianHpLost": 0,
         "maxHealth": 7,
         "timeoutRate": 0,
@@ -4292,7 +4292,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.33,
+        "medianTtk": 0.45,
         "medianHpLost": 0,
         "maxHealth": 5,
         "timeoutRate": 0,
@@ -4308,7 +4308,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.48,
+        "medianTtk": 0.82,
         "medianHpLost": 0,
         "maxHealth": 11,
         "timeoutRate": 0,
@@ -4612,7 +4612,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.18,
+        "medianTtk": 0.23,
         "medianHpLost": 0,
         "maxHealth": 8,
         "timeoutRate": 0,
@@ -4628,7 +4628,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.17,
+        "medianTtk": 0.23,
         "medianHpLost": 0,
         "maxHealth": 7,
         "timeoutRate": 0,
@@ -4644,7 +4644,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.23,
+        "medianTtk": 0.33,
         "medianHpLost": 0,
         "maxHealth": 11,
         "timeoutRate": 0,
@@ -4948,7 +4948,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.22,
+        "medianTtk": 0.32,
         "medianHpLost": 0,
         "maxHealth": 8,
         "timeoutRate": 0,
@@ -4964,7 +4964,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.22,
+        "medianTtk": 0.28,
         "medianHpLost": 0,
         "maxHealth": 7,
         "timeoutRate": 0,
@@ -4980,7 +4980,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.3,
+        "medianTtk": 0.52,
         "medianHpLost": 0,
         "maxHealth": 11,
         "timeoutRate": 0,
@@ -5284,7 +5284,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.35,
+        "medianTtk": 0.48,
         "medianHpLost": 0,
         "maxHealth": 8,
         "timeoutRate": 0,
@@ -5300,7 +5300,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.32,
+        "medianTtk": 0.45,
         "medianHpLost": 0,
         "maxHealth": 7,
         "timeoutRate": 0,
@@ -5316,7 +5316,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.48,
+        "medianTtk": 0.75,
         "medianHpLost": 0,
         "maxHealth": 11,
         "timeoutRate": 0,
@@ -5620,7 +5620,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.17,
+        "medianTtk": 0.22,
         "medianHpLost": 0,
         "maxHealth": 8,
         "timeoutRate": 0,
@@ -5636,7 +5636,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.17,
+        "medianTtk": 0.22,
         "medianHpLost": 0,
         "maxHealth": 8,
         "timeoutRate": 0,
@@ -5652,7 +5652,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.18,
+        "medianTtk": 0.27,
         "medianHpLost": 0,
         "maxHealth": 11,
         "timeoutRate": 0,
@@ -5956,7 +5956,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.23,
+        "medianTtk": 0.32,
         "medianHpLost": 0,
         "maxHealth": 8,
         "timeoutRate": 0,
@@ -5972,7 +5972,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.23,
+        "medianTtk": 0.3,
         "medianHpLost": 0,
         "maxHealth": 8,
         "timeoutRate": 0,
@@ -5988,7 +5988,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.22,
+        "medianTtk": 0.33,
         "medianHpLost": 0,
         "maxHealth": 11,
         "timeoutRate": 0,
@@ -6292,7 +6292,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.33,
+        "medianTtk": 0.47,
         "medianHpLost": 0,
         "maxHealth": 8,
         "timeoutRate": 0,
@@ -6308,7 +6308,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.32,
+        "medianTtk": 0.45,
         "medianHpLost": 0,
         "maxHealth": 8,
         "timeoutRate": 0,
@@ -6324,7 +6324,7 @@
         "packSize": 1,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.33,
+        "medianTtk": 0.52,
         "medianHpLost": 0,
         "maxHealth": 11,
         "timeoutRate": 0,
@@ -8838,7 +8838,7 @@
         "packSize": 3,
         "golden": false,
         "winRate": 1,
-        "medianTtk": 0.83,
+        "medianTtk": 1.22,
         "medianHpLost": 0,
         "maxHealth": 7,
         "timeoutRate": 0,
@@ -9324,7 +9324,7 @@
         "packSize": 1,
         "golden": true,
         "winRate": 1,
-        "medianTtk": 0.88,
+        "medianTtk": 1,
         "medianHpLost": 0,
         "maxHealth": 7,
         "timeoutRate": 0,
@@ -9354,194 +9354,194 @@
     {
       "level": 1,
       "stage": "driftmere",
-      "xpNeeded": 46,
+      "xpNeeded": 45.5,
       "avgXpPerKill": 3.45,
-      "killsToLevel": 13.3,
-      "estMinutesToLevel": 1.1
+      "killsToLevel": 13.2,
+      "estMinutesToLevel": 1
     },
     {
       "level": 2,
       "stage": "driftmere",
-      "xpNeeded": 104,
+      "xpNeeded": 102,
       "avgXpPerKill": 3.45,
-      "killsToLevel": 30.1,
+      "killsToLevel": 29.6,
       "estMinutesToLevel": 2.3
     },
     {
       "level": 3,
       "stage": "driftmere",
-      "xpNeeded": 174,
+      "xpNeeded": 169.5,
       "avgXpPerKill": 3.45,
-      "killsToLevel": 50.4,
-      "estMinutesToLevel": 3.5
+      "killsToLevel": 49.1,
+      "estMinutesToLevel": 3.4
     },
     {
       "level": 4,
       "stage": "driftmere",
-      "xpNeeded": 256,
+      "xpNeeded": 248,
       "avgXpPerKill": 3.45,
-      "killsToLevel": 74.2,
-      "estMinutesToLevel": 5.2
+      "killsToLevel": 71.9,
+      "estMinutesToLevel": 5
     },
     {
       "level": 5,
       "stage": "driftmere",
-      "xpNeeded": 350,
+      "xpNeeded": 337.5,
       "avgXpPerKill": 3.45,
-      "killsToLevel": 101.4,
-      "estMinutesToLevel": 7
+      "killsToLevel": 97.8,
+      "estMinutesToLevel": 6.7
     },
     {
       "level": 6,
       "stage": "frontier",
-      "xpNeeded": 456,
+      "xpNeeded": 438,
       "avgXpPerKill": 9.2,
-      "killsToLevel": 49.6,
-      "estMinutesToLevel": 3.6
+      "killsToLevel": 47.6,
+      "estMinutesToLevel": 3.5
     },
     {
       "level": 7,
       "stage": "frontier",
-      "xpNeeded": 574,
+      "xpNeeded": 549.5,
       "avgXpPerKill": 9.2,
-      "killsToLevel": 62.4,
-      "estMinutesToLevel": 4.6
+      "killsToLevel": 59.7,
+      "estMinutesToLevel": 4.4
     },
     {
       "level": 8,
       "stage": "frontier",
-      "xpNeeded": 704,
+      "xpNeeded": 672,
       "avgXpPerKill": 9.2,
-      "killsToLevel": 76.5,
-      "estMinutesToLevel": 5.6
+      "killsToLevel": 73,
+      "estMinutesToLevel": 5.3
     },
     {
       "level": 9,
       "stage": "frontier",
-      "xpNeeded": 846,
+      "xpNeeded": 805.5,
       "avgXpPerKill": 9.2,
-      "killsToLevel": 92,
-      "estMinutesToLevel": 6.5
+      "killsToLevel": 87.6,
+      "estMinutesToLevel": 6.3
     },
     {
       "level": 10,
       "stage": "frontier",
-      "xpNeeded": 1000,
+      "xpNeeded": 950,
       "avgXpPerKill": 9.2,
-      "killsToLevel": 108.7,
-      "estMinutesToLevel": 7.7
+      "killsToLevel": 103.3,
+      "estMinutesToLevel": 7.4
     },
     {
       "level": 11,
       "stage": "frontier",
-      "xpNeeded": 1166,
+      "xpNeeded": 1105.5,
       "avgXpPerKill": 9.2,
-      "killsToLevel": 126.7,
-      "estMinutesToLevel": 9.5
+      "killsToLevel": 120.2,
+      "estMinutesToLevel": 9
     },
     {
       "level": 12,
       "stage": "frontier",
-      "xpNeeded": 1344,
+      "xpNeeded": 1272,
       "avgXpPerKill": 9.2,
-      "killsToLevel": 146.1,
-      "estMinutesToLevel": 10.7
+      "killsToLevel": 138.3,
+      "estMinutesToLevel": 10.1
     },
     {
       "level": 13,
       "stage": "frontier",
-      "xpNeeded": 1534,
+      "xpNeeded": 1449.5,
       "avgXpPerKill": 9.2,
-      "killsToLevel": 166.7,
-      "estMinutesToLevel": 11.5
+      "killsToLevel": 157.6,
+      "estMinutesToLevel": 10.9
     },
     {
       "level": 14,
       "stage": "submerged",
-      "xpNeeded": 1736,
+      "xpNeeded": 1638,
       "avgXpPerKill": 10.06,
-      "killsToLevel": 172.5,
-      "estMinutesToLevel": 11.9
+      "killsToLevel": 162.8,
+      "estMinutesToLevel": 11.3
     },
     {
       "level": 15,
       "stage": "submerged",
-      "xpNeeded": 1950,
+      "xpNeeded": 1837.5,
       "avgXpPerKill": 10.06,
-      "killsToLevel": 193.8,
-      "estMinutesToLevel": 14.4
+      "killsToLevel": 182.6,
+      "estMinutesToLevel": 13.5
     },
     {
       "level": 16,
       "stage": "submerged",
-      "xpNeeded": 2176,
+      "xpNeeded": 2048,
       "avgXpPerKill": 10.06,
-      "killsToLevel": 216.2,
-      "estMinutesToLevel": 15.6
+      "killsToLevel": 203.5,
+      "estMinutesToLevel": 14.6
     },
     {
       "level": 17,
       "stage": "submerged",
-      "xpNeeded": 2414,
+      "xpNeeded": 2269.5,
       "avgXpPerKill": 10.06,
-      "killsToLevel": 239.9,
-      "estMinutesToLevel": 18.3
+      "killsToLevel": 225.5,
+      "estMinutesToLevel": 17.2
     },
     {
       "level": 18,
       "stage": "submerged",
-      "xpNeeded": 2664,
+      "xpNeeded": 2502,
       "avgXpPerKill": 10.06,
-      "killsToLevel": 264.7,
-      "estMinutesToLevel": 18.7
+      "killsToLevel": 248.6,
+      "estMinutesToLevel": 17.5
     },
     {
       "level": 19,
       "stage": "submerged",
-      "xpNeeded": 2926,
+      "xpNeeded": 2745.5,
       "avgXpPerKill": 10.06,
-      "killsToLevel": 290.8,
-      "estMinutesToLevel": 22.5
+      "killsToLevel": 272.8,
+      "estMinutesToLevel": 21.1
     },
     {
       "level": 20,
       "stage": "submerged",
-      "xpNeeded": 3200,
+      "xpNeeded": 3000,
       "avgXpPerKill": 10.06,
-      "killsToLevel": 318,
-      "estMinutesToLevel": 21.9
+      "killsToLevel": 298.1,
+      "estMinutesToLevel": 20.5
     },
     {
       "level": 21,
       "stage": "submerged",
-      "xpNeeded": 3486,
+      "xpNeeded": 3265.5,
       "avgXpPerKill": 10.06,
-      "killsToLevel": 346.4,
-      "estMinutesToLevel": 25.6
+      "killsToLevel": 324.5,
+      "estMinutesToLevel": 24
     },
     {
       "level": 22,
       "stage": "submerged",
-      "xpNeeded": 3784,
+      "xpNeeded": 3542,
       "avgXpPerKill": 10.06,
-      "killsToLevel": 376,
-      "estMinutesToLevel": 28.5
+      "killsToLevel": 352,
+      "estMinutesToLevel": 26.7
     },
     {
       "level": 23,
       "stage": "submerged",
-      "xpNeeded": 4094,
+      "xpNeeded": 3829.5,
       "avgXpPerKill": 10.06,
-      "killsToLevel": 406.9,
-      "estMinutesToLevel": 27.3
+      "killsToLevel": 380.6,
+      "estMinutesToLevel": 25.6
     },
     {
       "level": 24,
       "stage": "submerged",
-      "xpNeeded": 4416,
+      "xpNeeded": 4128,
       "avgXpPerKill": 10.06,
-      "killsToLevel": 438.9,
-      "estMinutesToLevel": 30.7
+      "killsToLevel": 410.2,
+      "estMinutesToLevel": 28.7
     }
   ]
 }

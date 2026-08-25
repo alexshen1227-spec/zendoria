@@ -218,15 +218,6 @@ function computeSkillBonuses(skills) {
     };
 }
 
-function directionToAngle(direction) {
-    switch (direction) {
-        case DIR.LEFT: return Math.PI;
-        case DIR.UP: return -Math.PI / 2;
-        case DIR.DOWN: return Math.PI / 2;
-        default: return 0;
-    }
-}
-
 function directionToVector(direction) {
     switch (direction) {
         case DIR.LEFT: return { x: -1, y: 0 };
@@ -234,6 +225,157 @@ function directionToVector(direction) {
         case DIR.DOWN: return { x: 0, y: 1 };
         default: return { x: 1, y: 0 };
     }
+}
+
+// One source of truth couples body rows, effect rotation, origin and draw
+// order. Keeping these values together prevents a correct hitbox from being
+// paired with a slash that appears on another side of the hero.
+export const PLAYER_ATTACK_PRESENTATION = Object.freeze({
+    [DIR.DOWN]: Object.freeze({ angle: Math.PI / 2, slashOrigin: Object.freeze({ x: 16, y: 32 }), layer: 'front' }),
+    [DIR.LEFT]: Object.freeze({ angle: Math.PI, slashOrigin: Object.freeze({ x: 4, y: 19 }), layer: 'front' }),
+    [DIR.RIGHT]: Object.freeze({ angle: 0, slashOrigin: Object.freeze({ x: 28, y: 19 }), layer: 'front' }),
+    [DIR.UP]: Object.freeze({ angle: -Math.PI / 2, slashOrigin: Object.freeze({ x: 16, y: 6 }), layer: 'behind' }),
+});
+
+// The passing pose repeats between alternating foot plants. A 1-2-3 loop
+// snapped directly from the right plant back to the left plant and made the
+// cape pop once per cycle.
+// Six beats turn the three authored locomotion drawings into a complete gait:
+// plant -> pass -> flight -> pass -> opposite plant -> settle. The repeated
+// drawings intentionally receive different weight/foot treatment below, so
+// the loop no longer reads like three cards cycling at a constant height.
+export const PLAYER_WALK_FRAME_SEQUENCE = Object.freeze([1, 2, 3, 2, 1, 0]);
+export const PLAYER_LOCOMOTION_PHASES = Object.freeze([
+    Object.freeze({ name: 'rearPlant', frame: 1, lift: 0, weight: -1, drive: -1, footArc: -1, shadowScale: 1.12, bodyScaleX: 1.04, bodyScaleY: 0.97 }),
+    Object.freeze({ name: 'rearPass', frame: 2, lift: 1, weight: -1, drive: 0, footArc: 0, shadowScale: 0.98, bodyScaleX: 0.99, bodyScaleY: 1.02 }),
+    Object.freeze({ name: 'flight', frame: 3, lift: 2, weight: 0, drive: 1, footArc: 1, shadowScale: 0.86, bodyScaleX: 0.96, bodyScaleY: 1.05 }),
+    Object.freeze({ name: 'frontPass', frame: 2, lift: 1, weight: 1, drive: 1, footArc: 0, shadowScale: 0.98, bodyScaleX: 1.00, bodyScaleY: 1.02 }),
+    Object.freeze({ name: 'frontPlant', frame: 1, lift: 0, weight: 1, drive: 2, footArc: -1, shadowScale: 1.12, bodyScaleX: 1.05, bodyScaleY: 0.96 }),
+    Object.freeze({ name: 'settle', frame: 0, lift: 0, weight: 0, drive: 0, footArc: 0, shadowScale: 1.02, bodyScaleX: 1, bodyScaleY: 1 }),
+]);
+export const PLAYER_SLASH_FRAME_SEQUENCE = Object.freeze([3, 2, 1, 0]);
+export const PLAYER_SLASH_VISUAL_SCALE = 0.70;
+export const PLAYER_SLASH_TRAIL_STYLE = Object.freeze({
+    composite: 'source-over',
+    persistence: 0.26,
+    maxSamples: 9,
+    ink: Object.freeze([7, 18, 27]),
+    shardfang: Object.freeze({
+        outer: Object.freeze([25, 118, 190]),
+        mid: Object.freeze([70, 196, 236]),
+        core: Object.freeze([142, 232, 248]),
+    }),
+});
+export const PLAYER_ATTACK_BODY_PHASES = Object.freeze({
+    windupEnd: 0.08,
+    anticipationEnd: 0.18,
+    contactEnd: 0.44,
+    impactEnd: 0.72,
+    recoveryEnd: 0.88,
+    anticipationColumn: 5,
+    impactColumn: 4,
+    recoveryColumn: 6,
+});
+
+// Body motion remains independently readable when the slash texture is
+// hidden: anticipation settles one pixel away from the strike, impact commits
+// one pixel into it, and recovery keeps the planted foot while the torso
+// returns. These are visual-only offsets; hitbox timing and reach continue to
+// come exclusively from getAttackRect().
+export const PLAYER_ATTACK_POSE_STYLE = Object.freeze({
+    composite: 'source-over',
+    maxBodyOffset: 3,
+    phases: Object.freeze(['windup', 'coil', 'contact', 'overshoot', 'recovery', 'settle']),
+    groundInk: Object.freeze([7, 18, 27]),
+    groundTide: Object.freeze([102, 215, 196]),
+});
+
+export function getPlayerLocomotionPose(direction, walkTimer) {
+    const rawPhase = Math.floor(Math.max(0, Number.isFinite(walkTimer) ? walkTimer : 0));
+    const index = rawPhase % PLAYER_LOCOMOTION_PHASES.length;
+    const phase = PLAYER_LOCOMOTION_PHASES[index];
+    const forward = directionToVector(direction);
+    const side = { x: -forward.y, y: forward.x };
+    return Object.freeze({
+        ...phase,
+        index,
+        direction,
+        bodyOffset: Object.freeze({
+            x: forward.x * phase.drive + side.x * phase.weight,
+            y: forward.y * phase.drive + side.y * phase.weight - phase.lift,
+        }),
+        forward,
+    });
+}
+
+export function getPlayerAttackBodyPose(direction, progress) {
+    const p = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+    const forward = directionToVector(direction);
+    const phase = p < PLAYER_ATTACK_BODY_PHASES.windupEnd
+        ? 'windup'
+        : p < PLAYER_ATTACK_BODY_PHASES.anticipationEnd
+            ? 'coil'
+            : p < PLAYER_ATTACK_BODY_PHASES.contactEnd
+                ? 'contact'
+                : p <= PLAYER_ATTACK_BODY_PHASES.impactEnd
+                    ? 'overshoot'
+                    : p < PLAYER_ATTACK_BODY_PHASES.recoveryEnd
+                        ? 'recovery'
+                        : 'settle';
+    const signedOffset = phase === 'windup' ? -1
+        : phase === 'coil' ? -2
+            : phase === 'contact' ? 2
+                : phase === 'overshoot' ? 3
+                    : phase === 'recovery' ? 1
+                        : 0;
+    const side = { x: -forward.y, y: forward.x };
+    const sideWeight = phase === 'windup' ? -1
+        : phase === 'coil' ? 1
+            : phase === 'contact' ? -1
+                : phase === 'overshoot' ? 1
+                    : 0;
+    const forwardScale = phase === 'windup' ? 0.98
+        : phase === 'coil' ? 0.94
+            : phase === 'contact' ? 1.09
+                : phase === 'overshoot' ? 1.13
+                    : phase === 'recovery' ? 1.04
+                        : 1;
+    const crossScale = phase === 'windup' ? 1.03
+        : phase === 'coil' ? 1.08
+            : phase === 'contact' ? 0.95
+                : phase === 'overshoot' ? 0.93
+                    : phase === 'recovery' ? 0.98
+                        : 1;
+    const horizontal = direction === DIR.LEFT || direction === DIR.RIGHT;
+    const shadowScale = phase === 'windup' ? 1.06
+        : phase === 'coil' ? 1.14
+            : phase === 'contact' ? 0.86
+                : phase === 'overshoot' ? 0.92
+                    : phase === 'recovery' ? 1.06
+                        : 1;
+    return Object.freeze({
+        phase,
+        direction,
+        progress: p,
+        bodyOffset: Object.freeze({
+            x: forward.x * signedOffset + side.x * sideWeight,
+            y: forward.y * signedOffset + side.y * sideWeight,
+        }),
+        bodyScaleX: horizontal ? forwardScale : crossScale,
+        bodyScaleY: horizontal ? crossScale : forwardScale,
+        shadowScale,
+        groundDrive: signedOffset,
+        column: phase === 'windup' || phase === 'coil'
+            ? PLAYER_ATTACK_BODY_PHASES.anticipationColumn
+            : phase === 'contact' || phase === 'overshoot'
+                ? PLAYER_ATTACK_BODY_PHASES.impactColumn
+                : PLAYER_ATTACK_BODY_PHASES.recoveryColumn,
+        active: phase === 'contact' || phase === 'overshoot',
+        anticipation: phase === 'windup' || phase === 'coil',
+        contact: phase === 'contact',
+        overshoot: phase === 'overshoot',
+        recovery: phase === 'recovery' || phase === 'settle',
+    });
 }
 
 export const PLAYER_WEAPONS = {
@@ -255,10 +397,10 @@ export const PLAYER_WEAPONS = {
         // Spear (the dedicated reach weapon); this just makes the fast blade
         // connect where enemies actually stand.
         rects: {
-            [DIR.LEFT]: { x: -18, y: 12, w: 28, h: 18 },
-            [DIR.UP]: { x: 7, y: -16, w: 18, h: 28 },
-            [DIR.DOWN]: { x: 7, y: 18, w: 18, h: 26 },
-            [DIR.RIGHT]: { x: 16, y: 12, w: 30, h: 18 },
+            [DIR.LEFT]: { x: -16, y: 11, w: 28, h: 20 },
+            [DIR.UP]: { x: 6, y: -12, w: 20, h: 28 },
+            [DIR.DOWN]: { x: 6, y: 24, w: 20, h: 28 },
+            [DIR.RIGHT]: { x: 20, y: 11, w: 28, h: 20 },
         },
     },
     amberwakeSpear: {
@@ -273,10 +415,10 @@ export const PLAYER_WEAPONS = {
         damageType: 'physical',
         drawSlash: true,
         rects: {
-            [DIR.LEFT]: { x: -30, y: 15, w: 40, h: 12 },
-            [DIR.UP]: { x: 11, y: -28, w: 10, h: 40 },
-            [DIR.DOWN]: { x: 11, y: 22, w: 10, h: 40 },
-            [DIR.RIGHT]: { x: 22, y: 15, w: 40, h: 12 },
+            [DIR.LEFT]: { x: -30, y: 14, w: 42, h: 12 },
+            [DIR.UP]: { x: 10, y: -28, w: 12, h: 44 },
+            [DIR.DOWN]: { x: 10, y: 24, w: 12, h: 44 },
+            [DIR.RIGHT]: { x: 20, y: 14, w: 42, h: 12 },
         },
     },
     aetherStaff: {
@@ -312,10 +454,10 @@ export const PLAYER_WEAPONS = {
         damageType: 'physical',
         drawSlash: true,
         rects: {
-            [DIR.LEFT]: { x: -24, y: 8, w: 34, h: 28 },
-            [DIR.UP]: { x: 3, y: -22, w: 26, h: 34 },
-            [DIR.DOWN]: { x: 2, y: 18, w: 28, h: 34 },
-            [DIR.RIGHT]: { x: 20, y: 8, w: 34, h: 28 },
+            [DIR.LEFT]: { x: -24, y: 8, w: 36, h: 28 },
+            [DIR.UP]: { x: 3, y: -22, w: 26, h: 38 },
+            [DIR.DOWN]: { x: 3, y: 24, w: 26, h: 38 },
+            [DIR.RIGHT]: { x: 20, y: 8, w: 36, h: 28 },
         },
     },
 };
@@ -331,10 +473,10 @@ export const PLAYER_WEAPON_UPGRADES = {
         critChance: 0.08,
         damageType: 'physical',
         rects: {
-            [DIR.LEFT]: { x: -16, y: 11, w: 26, h: 19 },
-            [DIR.UP]: { x: 7, y: -14, w: 18, h: 26 },
-            [DIR.DOWN]: { x: 7, y: 18, w: 18, h: 24 },
-            [DIR.RIGHT]: { x: 18, y: 11, w: 26, h: 19 },
+            [DIR.LEFT]: { x: -14, y: 11, w: 26, h: 19 },
+            [DIR.UP]: { x: 7, y: -10, w: 18, h: 26 },
+            [DIR.DOWN]: { x: 7, y: 24, w: 18, h: 26 },
+            [DIR.RIGHT]: { x: 20, y: 11, w: 26, h: 19 },
         },
     },
 };
@@ -456,6 +598,13 @@ export class Player {
         this.pendingAmberwakeCleave = false;
         this.killHasteTimer = 0;
         this.slashTrail = [];
+        this._lastSlashTrailPhase = -1;
+        // Game enables this when the world renderer owns a dedicated post-
+        // entity attack layer. Standalone sprite previews keep the legacy
+        // self-contained draw path.
+        this.externalAttackOverlay = false;
+        this.attackOverlayDrawCount = 0;
+        this.lastAttackOverlayProgress = null;
         this.justTookDamage = false;
 
         // Shrine buff timers (granted by BuffShrine entities). Each decays to 0
@@ -902,7 +1051,12 @@ export class Player {
                 }
 
                 this.walkTimer += dt * 10;
-                this.walkFrame = 1 + (Math.floor(this.walkTimer) % 4);
+                // Columns 1-3 are the three locomotion frames. Column 4 is
+                // the dedicated attack pose; including it in this loop made
+                // every fourth walking step flash a sword-swing silhouette.
+                this.walkFrame = PLAYER_WALK_FRAME_SEQUENCE[
+                    Math.floor(this.walkTimer) % PLAYER_WALK_FRAME_SEQUENCE.length
+                ];
             } else {
                 this.echoTimer = 0;
                 this.walkTimer = 0;
@@ -914,20 +1068,35 @@ export class Player {
             const weapon = this.currentWeapon();
             if (weapon.type === 'melee') {
                 const progress = 1 - this.attackTimer / this.attackDuration;
-                const angle = directionToAngle(this.attackDirection);
-                const offset = this._slashOffset();
-                this.slashTrail.push({
-                    x: this.x + offset.x,
-                    y: this.y + offset.y,
-                    angle,
-                    alpha: 0.65,
-                    progress,
-                    weaponId: this.currentWeaponId,
-                });
+                const trailPhase = Math.min(7, Math.floor(progress * 8));
+                if (trailPhase !== this._lastSlashTrailPhase
+                    && progress >= PLAYER_ATTACK_BODY_PHASES.windupEnd
+                    && progress <= PLAYER_ATTACK_BODY_PHASES.recoveryEnd) {
+                    const metrics = this._attackReachMetrics(this.attackDirection, weapon);
+                    this.slashTrail.push({
+                        x: metrics.cx,
+                        y: metrics.cy,
+                        angle: metrics.angle,
+                        direction: this.attackDirection,
+                        dirX: metrics.forwardX,
+                        dirY: metrics.forwardY,
+                        alpha: 0.74,
+                        life: PLAYER_SLASH_TRAIL_STYLE.persistence,
+                        progress,
+                        reachRadius: metrics.reachRadius,
+                        crossRadius: metrics.crossRadius,
+                        weaponId: this.currentWeaponId,
+                    });
+                    this._lastSlashTrailPhase = trailPhase;
+                    while (this.slashTrail.length > PLAYER_SLASH_TRAIL_STYLE.maxSamples) {
+                        this.slashTrail.shift();
+                    }
+                }
             }
             this.attackTimer = Math.max(0, this.attackTimer - dt);
             if (this.attackTimer <= 0) {
                 this.attackVictims.clear();
+                this._lastSlashTrailPhase = -1;
             }
         }
 
@@ -938,13 +1107,20 @@ export class Player {
 
         if (this.slashTrail) {
             for (let i = this.slashTrail.length - 1; i >= 0; i--) {
-                this.slashTrail[i].alpha -= dt * 3.5;
-                if (this.slashTrail[i].alpha <= 0) this.slashTrail.splice(i, 1);
+                const trail = this.slashTrail[i];
+                trail.life = Math.max(0, (trail.life ?? PLAYER_SLASH_TRAIL_STYLE.persistence) - dt);
+                trail.alpha = 0.74 * (trail.life / PLAYER_SLASH_TRAIL_STYLE.persistence);
+                if (trail.life <= 0) this.slashTrail.splice(i, 1);
             }
         }
     }
 
     draw(ctx, nightFactor = 0) {
+        // The code-native hero now uses the same 32x40 silhouette contract as
+        // ambient NPCs, so the logical frame can render at a crisp integer 1x.
+        const visualScale = 1;
+        const visualOriginX = this.w / 2;
+        const visualOriginY = this.h;
         // Looksmaxx (Agent 3, R12): tint echo trail cyan during dash for a
         // motion-streak read. Regular walking echoes (alpha ~0.16) stay
         // unstyled. We re-draw the trail with the existing sprite call but
@@ -956,18 +1132,24 @@ export class Player {
                 : { col: echo.frame || 0, row: 0 };
             this.playerSheet.drawFrame(ctx, frame.col, frame.row, echo.x, echo.y, {
                 alpha: echo.alpha,
-                originX: this.w / 2,
-                originY: this.h / 2,
+                originX: visualOriginX,
+                originY: visualOriginY,
+                scaleX: visualScale,
+                scaleY: visualScale,
             });
-            // Dash echoes: stamp an additive cyan overlay for motion streak.
+            // Dash echoes: a restrained normal-blended sea-glass stamp keeps
+            // the body hue intact instead of bleaching it into a white card.
             if (echo.alpha > 0.3) {
                 ctx.save();
-                ctx.globalCompositeOperation = 'lighter';
-                ctx.globalAlpha = echo.alpha * 0.6;
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.globalAlpha = echo.alpha * 0.28;
+                ctx.filter = 'brightness(0) saturate(100%) invert(77%) sepia(31%) saturate(760%) hue-rotate(121deg) brightness(96%) contrast(91%)';
                 this.playerSheet.drawFrame(ctx, frame.col, frame.row, echo.x, echo.y, {
                     flipX: echo.facingLeft,
-                    originX: this.w / 2,
-                    originY: this.h / 2,
+                    originX: visualOriginX,
+                    originY: visualOriginY,
+                    scaleX: visualScale,
+                    scaleY: visualScale,
                 });
                 ctx.restore();
             }
@@ -988,7 +1170,10 @@ export class Player {
             grad.addColorStop(0.6, `rgba(120, 180, 255, ${(haloAlpha * 0.45).toFixed(3)})`);
             grad.addColorStop(1, 'rgba(120, 180, 255, 0)');
             ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
+            // Preserve weapon hue over bright salt/sand. Additive stacking of
+            // the three concentric arcs saturated Shardfang to a white card,
+            // even though each individual layer was cyan.
+            ctx.globalCompositeOperation = PLAYER_SLASH_TRAIL_STYLE.composite;
             ctx.fillStyle = grad;
             ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
             ctx.restore();
@@ -999,7 +1184,7 @@ export class Player {
             if (nightFactor > 0.45) {
                 const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
                 ctx.save();
-                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalCompositeOperation = 'source-over';
                 for (let m = 0; m < 2; m++) {
                     const phase = now * (0.8 + m * 0.3) + m * Math.PI * 0.7;
                     const orbitR = 14 + Math.sin(now * 1.4 + m) * 4;
@@ -1017,67 +1202,21 @@ export class Player {
             }
         }
 
-        if (this.slashTrail && this.slashTrail.length > 0) {
-            // Looksmaxx (Agent 3, R12): slash trail now draws THREE layered
-            // arcs per trail entry — outer wide soft glow + mid bright arc +
-            // inner white-hot core — for a much richer afterimage. Each
-            // arc lines up so the trail reads as a glowing crescent rather
-            // than a single thin curve.
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            for (const t of this.slashTrail) {
-                const radius = 16 + t.progress * 16;
-                const baseAngle = t.angle - Math.PI / 2;
-                const startAngle = baseAngle - Math.PI * 0.42;
-                const endAngle = baseAngle + Math.PI * 0.42;
-
-                let outerColor, midColor, coreColor;
-                const normWeapon = t.weaponId;
-                if (normWeapon === 'amberwakeSpear') {
-                    outerColor = `rgba(255, 130, 30, ${t.alpha * 0.32})`;
-                    midColor = `rgba(255, 180, 70, ${t.alpha * 0.85})`;
-                    coreColor = `rgba(255, 240, 200, ${t.alpha * 0.95})`;
-                } else if (normWeapon === 'voidGreatsword') {
-                    outerColor = `rgba(120, 30, 200, ${t.alpha * 0.32})`;
-                    midColor = `rgba(180, 80, 255, ${t.alpha * 0.8})`;
-                    coreColor = `rgba(230, 180, 255, ${t.alpha * 0.95})`;
-                } else if (normWeapon === 'echoShardfang') {
-                    outerColor = `rgba(40, 200, 160, ${t.alpha * 0.32})`;
-                    midColor = `rgba(100, 255, 220, ${t.alpha * 0.85})`;
-                    coreColor = `rgba(220, 255, 240, ${t.alpha * 0.95})`;
-                } else { // shardfang
-                    outerColor = `rgba(40, 140, 220, ${t.alpha * 0.32})`;
-                    midColor = `rgba(120, 200, 255, ${t.alpha * 0.85})`;
-                    coreColor = `rgba(220, 240, 255, ${t.alpha * 0.95})`;
-                }
-
-                const baseWidth = normWeapon === 'voidGreatsword' ? 4 : 2;
-
-                // Outer soft glow (widest, dimmest).
-                ctx.strokeStyle = outerColor;
-                ctx.lineWidth = baseWidth + 4;
-                ctx.beginPath();
-                ctx.arc(t.x, t.y, radius, startAngle, endAngle);
-                ctx.stroke();
-
-                // Mid colored arc.
-                ctx.strokeStyle = midColor;
-                ctx.lineWidth = baseWidth + 1.5;
-                ctx.beginPath();
-                ctx.arc(t.x, t.y, radius, startAngle + 0.04, endAngle - 0.04);
-                ctx.stroke();
-
-                // Core white-hot tip.
-                ctx.strokeStyle = coreColor;
-                ctx.lineWidth = Math.max(1, baseWidth - 0.5);
-                ctx.beginPath();
-                ctx.arc(t.x, t.y, radius, startAngle + 0.10, endAngle - 0.10);
-                ctx.stroke();
-            }
-            ctx.restore();
+        // Upward swings belong behind the hero. Front-facing trails are owned
+        // by Game's post-entity overlay so the contacted enemy cannot erase
+        // the cyan crescent at the exact moment it should read most clearly.
+        if (!this.externalAttackOverlay
+            || PLAYER_ATTACK_PRESENTATION[this.attackDirection]?.layer === 'behind') {
+            this._drawSlashTrail(ctx);
         }
 
         const bodyFrame = this._currentFrame();
+        const attackProgress = this.attackTimer > 0
+            ? 1 - this.attackTimer / this.attackDuration
+            : 0;
+        const attackBodyPose = this.attackTimer > 0
+            ? getPlayerAttackBodyPose(this.attackDirection, attackProgress)
+            : null;
         const blinkOff = this.invulnTimer > 0 && Math.floor(this.invulnTimer * 18) % 2 === 0;
 
         // Looksmaxx (Agent 3, R12): subtle walk-bob. Player rises ~1px every
@@ -1086,13 +1225,22 @@ export class Player {
         // before final draw). Skipped during attack / dash since those have
         // their own anims.
         let bobY = 0;
+        let locomotionOffsetX = 0;
+        let locomotionScaleX = 1;
+        let locomotionScaleY = 1;
         let shadowScale = 1;
+        let shadowOffsetX = 0;
+        let shadowOffsetY = 0;
         if (this.moving && this.attackTimer <= 0 && (this.dashTimer == null || this.dashTimer <= 0)) {
-            const bobPhase = Math.sin(this.walkTimer * Math.PI * 2);
-            bobY = -Math.round(Math.max(0, bobPhase) * 1.3);
-            // Shadow grows slightly when sprite is "down" (heel struck),
-            // shrinks when sprite is up (mid-stride). Reads as ground contact.
-            shadowScale = 1 + 0.10 * bobPhase;
+            const locomotion = getPlayerLocomotionPose(this.direction, this.walkTimer);
+            locomotionOffsetX = locomotion.bodyOffset.x;
+            bobY = locomotion.bodyOffset.y;
+            locomotionScaleX = locomotion.bodyScaleX;
+            locomotionScaleY = locomotion.bodyScaleY;
+            shadowScale = locomotion.shadowScale;
+            shadowOffsetX = Math.round(locomotion.forward.x * locomotion.drive * 0.5);
+            shadowOffsetY = Math.round(locomotion.forward.y * locomotion.drive * 0.25);
+            this.lastLocomotionPose = locomotion;
         } else if (this.attackTimer <= 0 && (this.dashTimer == null || this.dashTimer <= 0)) {
             // Looksmaxx (Agent 3, R12): idle breath bob — very subtle ±1px
             // wobble + matching shadow expand/contract when standing still.
@@ -1104,29 +1252,203 @@ export class Player {
             shadowScale = 1 + 0.05 * breathPhase;
         }
 
+        if (attackBodyPose) {
+            shadowScale = attackBodyPose.shadowScale;
+            const attackForward = directionToVector(this.attackDirection);
+            shadowOffsetX = Math.round(attackForward.x * attackBodyPose.groundDrive * 0.5);
+            shadowOffsetY = Math.round(attackForward.y * attackBodyPose.groundDrive * 0.25);
+        }
+
         // Shadow — width modulated by walk-bob for ground-contact feel.
-        const baseShadowW = 16;
+        const baseShadowW = 13;
         const shadowW = Math.max(8, Math.round(baseShadowW * shadowScale));
         const shadowOff = Math.round((baseShadowW - shadowW) / 2);
         ctx.fillStyle = `rgba(0, 0, 0, ${0.24 + (shadowScale - 1) * 0.6})`;
-        ctx.fillRect(Math.round(this.x + 8 + shadowOff), Math.round(this.y + 33), shadowW, 4);
+        ctx.fillRect(
+            Math.round(this.x + 9.5 + shadowOff + shadowOffsetX),
+            Math.round(this.y + 35 + shadowOffsetY),
+            shadowW,
+            3,
+        );
+
+        if (attackBodyPose) this._drawAttackGrounding(ctx, attackBodyPose);
 
         const weapon = this.currentWeapon();
         const drawsSlash = weapon.drawSlash !== false;
-        if (drawsSlash && this.attackTimer > 0 && this.attackDirection === DIR.UP) {
+        const attackPresentation = PLAYER_ATTACK_PRESENTATION[this.attackDirection];
+        if (drawsSlash && this.attackTimer > 0 && attackPresentation.layer === 'behind') {
             this._drawSlash(ctx);
         }
 
         if (!blinkOff) {
-            this.playerSheet.drawFrame(ctx, bodyFrame.col, bodyFrame.row, this.x, this.y + bobY, {
-                originX: this.w / 2,
-                originY: this.h / 2,
-            });
+            ctx.save();
+            ctx.globalCompositeOperation = PLAYER_ATTACK_POSE_STYLE.composite;
+            ctx.filter = 'none';
+            ctx.imageSmoothingEnabled = false;
+            this.playerSheet.drawFrame(
+                ctx,
+                bodyFrame.col,
+                bodyFrame.row,
+                this.x + locomotionOffsetX + (attackBodyPose?.bodyOffset.x || 0),
+                this.y + bobY + (attackBodyPose?.bodyOffset.y || 0),
+                {
+                    originX: visualOriginX,
+                    originY: visualOriginY,
+                    scaleX: visualScale * (attackBodyPose?.bodyScaleX || locomotionScaleX),
+                    scaleY: visualScale * (attackBodyPose?.bodyScaleY || locomotionScaleY),
+                },
+            );
+            ctx.restore();
         }
 
-        if (drawsSlash && this.attackTimer > 0 && this.attackDirection !== DIR.UP) {
+        if (!this.externalAttackOverlay
+            && drawsSlash && this.attackTimer > 0 && attackPresentation.layer === 'front') {
             this._drawSlash(ctx);
         }
+    }
+
+    _drawAttackGrounding(ctx, pose) {
+        if (!pose || typeof ctx?.fillRect !== 'function') return;
+        const forward = directionToVector(this.attackDirection);
+        const side = { x: -forward.y, y: forward.x };
+        const groundX = Math.round(this.x + this.w / 2 + forward.x * pose.groundDrive * 0.5);
+        const groundY = Math.round(this.y + 36 + forward.y * pose.groundDrive * 0.25);
+        const ink = PLAYER_ATTACK_POSE_STYLE.groundInk.join(', ');
+        const tide = PLAYER_ATTACK_POSE_STYLE.groundTide.join(', ');
+        const active = pose.contact || pose.overshoot;
+        const recovery = pose.recovery && pose.phase !== 'settle';
+
+        ctx.save();
+        ctx.globalCompositeOperation = PLAYER_ATTACK_POSE_STYLE.composite;
+        ctx.imageSmoothingEnabled = false;
+
+        // The feet carry each action beat independently of the underlying
+        // terrain: a wide heel brace on the coil, a short directional skid on
+        // contact, then one receding recovery pin. All marks stay beneath the
+        // 32x40 actor and never suggest extra weapon reach.
+        const braceHalf = pose.anticipation ? 5 : active ? 4 : 3;
+        const braceX = Math.round(groundX - side.x * braceHalf);
+        const braceY = Math.round(groundY - side.y * braceHalf);
+        ctx.fillStyle = `rgba(${ink}, ${pose.anticipation ? 0.76 : 0.64})`;
+        for (let i = 0; i <= braceHalf * 2; i++) {
+            if (i % 2 !== 0 && !active) continue;
+            ctx.fillRect(
+                Math.round(braceX + side.x * i),
+                Math.round(braceY + side.y * i),
+                1,
+                1,
+            );
+        }
+
+        if (active) {
+            const skidLength = pose.overshoot ? 7 : 5;
+            for (let i = 1; i <= skidLength; i += 2) {
+                const x = Math.round(groundX - forward.x * i);
+                const y = Math.round(groundY - forward.y * Math.max(1, Math.round(i * 0.4)));
+                ctx.fillStyle = `rgba(${ink}, ${0.72 - i * 0.045})`;
+                ctx.fillRect(x - 1, y, 3, 1);
+                if (i <= 3) {
+                    ctx.fillStyle = `rgba(${tide}, ${0.66 - i * 0.06})`;
+                    ctx.fillRect(x, y, 1, 1);
+                }
+            }
+        } else if (recovery) {
+            ctx.fillStyle = `rgba(${ink}, 0.54)`;
+            ctx.fillRect(
+                Math.round(groundX - forward.x * 3 - 1),
+                Math.round(groundY - forward.y - 1),
+                3,
+                1,
+            );
+        }
+
+        this.lastAttackGrounding = Object.freeze({
+            phase: pose.phase,
+            x: groundX,
+            y: groundY,
+            active,
+            braceWidth: braceHalf * 2 + 1,
+            skidLength: active ? (pose.overshoot ? 7 : 5) : 0,
+            composite: PLAYER_ATTACK_POSE_STYLE.composite,
+        });
+        ctx.restore();
+    }
+
+    drawAttackOverlay(ctx) {
+        const weapon = this.currentWeapon();
+        const presentation = PLAYER_ATTACK_PRESENTATION[this.attackDirection];
+        if (!this.externalAttackOverlay
+            || weapon.drawSlash === false
+            || this.attackTimer <= 0
+            || presentation.layer !== 'front') return;
+        this.attackOverlayDrawCount += 1;
+        this.lastAttackOverlayProgress = 1 - this.attackTimer / this.attackDuration;
+        this.lastAttackOverlayContext = {
+            alpha: Number.isFinite(ctx?.globalAlpha) ? ctx.globalAlpha : null,
+            composite: ctx?.globalCompositeOperation || null,
+            filter: ctx?.filter || null,
+        };
+        const canIsolate = typeof ctx?.save === 'function' && typeof ctx?.restore === 'function';
+        if (canIsolate) {
+            ctx.save();
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.filter = 'none';
+            ctx.imageSmoothingEnabled = false;
+        }
+        this._drawSlash(ctx);
+        this._drawSlashTrail(ctx);
+        if (canIsolate) ctx.restore();
+    }
+
+    _drawSlashTrail(ctx) {
+        if (!this.slashTrail || this.slashTrail.length === 0 || typeof ctx?.fillRect !== 'function') return;
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalCompositeOperation = PLAYER_SLASH_TRAIL_STYLE.composite;
+        for (const t of this.slashTrail) {
+            // Pixel samples, rather than a canvas stroke, keep the afterimage
+            // on the same grid as the body. The ellipse is oriented by the
+            // locked attack vector and capped by the live weapon rectangle.
+            let colors;
+            const normWeapon = t.weaponId;
+            if (normWeapon === 'amberwakeSpear') {
+                colors = [[140, 62, 20], [255, 180, 70], [255, 240, 200]];
+            } else if (normWeapon === 'voidGreatsword') {
+                colors = [[72, 28, 126], [180, 80, 255], [230, 180, 255]];
+            } else if (normWeapon === 'echoShardfang') {
+                colors = [[26, 112, 102], [100, 255, 220], [220, 255, 240]];
+            } else {
+                const style = PLAYER_SLASH_TRAIL_STYLE.shardfang;
+                colors = [style.outer, style.mid, style.core];
+            }
+            const forwardX = Number.isFinite(t.dirX) ? t.dirX : Math.cos(t.angle);
+            const forwardY = Number.isFinite(t.dirY) ? t.dirY : Math.sin(t.angle);
+            const sideX = -forwardY;
+            const sideY = forwardX;
+            const axialRadius = Math.max(8, (t.reachRadius || 24) - 5);
+            const crossRadius = Math.max(7, t.crossRadius || axialRadius * 0.55);
+            const samples = 11;
+            for (let i = 0; i < samples; i++) {
+                const u = i / (samples - 1);
+                const theta = (u - 0.5) * Math.PI * 0.72;
+                const forward = Math.cos(theta) * axialRadius;
+                const side = Math.sin(theta) * crossRadius;
+                const px = Math.round(t.x + forwardX * forward + sideX * side);
+                const py = Math.round(t.y + forwardY * forward + sideY * side);
+                const taper = 0.6 + Math.sin(u * Math.PI) * 0.4;
+                ctx.fillStyle = `rgba(${colors[0].join(', ')}, ${(t.alpha * 0.44 * taper).toFixed(3)})`;
+                ctx.fillRect(px - 1, py - 1, 3, 3);
+                ctx.fillStyle = `rgba(${colors[1].join(', ')}, ${(t.alpha * 0.76 * taper).toFixed(3)})`;
+                ctx.fillRect(px, py - 1, 2, 2);
+                if ((i + Math.round(t.progress * 8)) % 3 === 0) {
+                    ctx.fillStyle = `rgba(${colors[2].join(', ')}, ${(t.alpha * 0.9 * taper).toFixed(3)})`;
+                    ctx.fillRect(px, py, 1, 1);
+                }
+            }
+        }
+        ctx.restore();
     }
 
     takeDamage(amount, knockback = { x: 0, y: 0 }) {
@@ -1183,7 +1505,8 @@ export class Player {
         if (weapon.type !== 'melee') return null;
 
         const progress = 1 - this.attackTimer / this.attackDuration;
-        if (progress < 0.18 || progress > 0.72) return null;
+        if (progress < PLAYER_ATTACK_BODY_PHASES.anticipationEnd
+            || progress > PLAYER_ATTACK_BODY_PHASES.impactEnd) return null;
 
         const rect = weapon.rects?.[this.attackDirection] || PLAYER_WEAPONS.shardfang.rects[DIR.RIGHT];
         return {
@@ -1229,6 +1552,7 @@ export class Player {
         this.attackCooldownTimer = this.attackCooldown * haste;
         this.attackVictims.clear();
         this._attackJustStarted = true;
+        this._lastSlashTrailPhase = -1;
 
         this.swingCount = (this.swingCount || 0) + 1;
         this.pendingAmberwakeCleave = weapon.type === 'melee' && this.hasAmberwake && (this.swingCount % 5 === 0);
@@ -1308,9 +1632,17 @@ export class Player {
 
     _drawSlash(ctx) {
         const progress = 1 - this.attackTimer / this.attackDuration;
-        const frame = Math.min(3, Math.floor(progress * 4));
-        const angle = directionToAngle(this.attackDirection);
+        // Source order is IMPACT, LARGE, MEDIUM, SMALL. Reverse it so the
+        // blade grows through the swing and ends on impact; the previous
+        // forward order began with a starburst and visibly shrank.
+        const frameIndex = Math.max(0, Math.min(
+            PLAYER_SLASH_FRAME_SEQUENCE.length - 1,
+            Math.floor(progress * PLAYER_SLASH_FRAME_SEQUENCE.length),
+        ));
+        const frame = PLAYER_SLASH_FRAME_SEQUENCE[frameIndex];
+        const angle = PLAYER_ATTACK_PRESENTATION[this.attackDirection].angle;
         const offset = this._slashOffset();
+        const impactFrame = frame === 0;
 
         this.slashSheet.drawFrame(
             ctx,
@@ -1319,30 +1651,168 @@ export class Player {
             this.x + offset.x - 24,
             this.y + offset.y - 24,
             {
-                alpha: 0.92,
+                // The source frames are 48px effects around a 32px actor.
+                // Scale around their symmetric center so the cyan crescent
+                // stays inside Shardfang's real hitbox envelope; attenuate
+                // the solid-white impact frame so it never erases the hero.
+                alpha: impactFrame ? 0.56 : 0.72,
                 rotation: angle,
                 originX: 24,
                 originY: 24,
+                scaleX: PLAYER_SLASH_VISUAL_SCALE,
+                scaleY: PLAYER_SLASH_VISUAL_SCALE,
             },
         );
+        // The texture supplies soft motion, while this quantized edge keeps
+        // the contact side readable against sand, salt, foliage, and the
+        // target itself. It is intentionally normal-blended and grid-snapped
+        // so Shardfang stays cyan instead of blooming into a white blur.
+        if (typeof ctx?.fillRect === 'function') {
+            this._drawPixelAttackCrescent(ctx, progress);
+        }
+    }
+
+    _drawPixelAttackCrescent(ctx, progress) {
+        const phaseAlpha = progress < PLAYER_ATTACK_BODY_PHASES.anticipationEnd
+            ? Math.max(0.24, progress / PLAYER_ATTACK_BODY_PHASES.anticipationEnd)
+            : progress > PLAYER_ATTACK_BODY_PHASES.impactEnd
+                ? Math.max(0, (1 - progress) / (1 - PLAYER_ATTACK_BODY_PHASES.impactEnd))
+                : 1;
+        if (phaseAlpha <= 0.02) return;
+
+        const weapon = this.currentWeapon();
+        const metrics = this._attackReachMetrics(this.attackDirection, weapon);
+        const { angle, reachRadius, crossRadius, cx, cy } = metrics;
+        const axialRadius = Math.max(10, reachRadius - 6);
+        this.pixelCrescentDrawCount = (this.pixelCrescentDrawCount || 0) + 1;
+        this.lastPixelCrescent = {
+            cx, cy, axialRadius, crossRadius, reachRadius, angle, progress, phaseAlpha,
+        };
+        const weaponId = this.currentWeaponId;
+        let colors;
+        if (weaponId === 'amberwakeSpear') {
+            colors = [[140, 62, 20], [238, 132, 42], [255, 221, 138]];
+        } else if (weaponId === 'voidGreatsword') {
+            colors = [[72, 28, 126], [157, 73, 221], [224, 175, 255]];
+        } else if (weaponId === 'echoShardfang') {
+            colors = [[26, 112, 102], [78, 212, 181], [184, 255, 230]];
+        } else {
+            const style = PLAYER_SLASH_TRAIL_STYLE.shardfang;
+            colors = [style.outer, style.mid, style.core];
+        }
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalCompositeOperation = PLAYER_SLASH_TRAIL_STYLE.composite;
+        const samples = 13;
+        const forwardX = Math.cos(angle);
+        const forwardY = Math.sin(angle);
+        const sideX = -forwardY;
+        const sideY = forwardX;
+        const ink = PLAYER_SLASH_TRAIL_STYLE.ink;
+        for (let i = 0; i < samples; i++) {
+            const u = i / (samples - 1);
+            const theta = (u - 0.5) * Math.PI * 0.66;
+            const forward = Math.cos(theta) * axialRadius;
+            const side = Math.sin(theta) * crossRadius;
+            const px = Math.round(cx + forwardX * forward + sideX * side);
+            const py = Math.round(cy + forwardY * forward + sideY * side);
+            const endWeight = 0.72 + Math.sin(u * Math.PI) * 0.28;
+
+            // An ink under-key makes Shardfang equally readable over salt,
+            // surf, grass and enemy silhouettes. It is only one pixel beyond
+            // the cyan body of the arc and follows the exact same hitbox-
+            // derived sample path, so it cannot advertise false reach.
+            ctx.fillStyle = `rgba(${ink.join(', ')}, ${(phaseAlpha * 0.36 * endWeight).toFixed(3)})`;
+            ctx.fillRect(px - 2, py - 2, 5, 5);
+            ctx.fillStyle = `rgba(${colors[0].join(', ')}, ${(phaseAlpha * 0.78 * endWeight).toFixed(3)})`;
+            ctx.fillRect(px - 1, py - 1, 3, 3);
+            ctx.fillStyle = `rgba(${colors[1].join(', ')}, ${(phaseAlpha * 0.94 * endWeight).toFixed(3)})`;
+            ctx.fillRect(px, py - 1, 2, 2);
+            if (i % 2 === 0 || i === Math.floor(samples / 2)) {
+                ctx.fillStyle = `rgba(${colors[2].join(', ')}, ${(phaseAlpha * endWeight).toFixed(3)})`;
+                ctx.fillRect(px, py, 1, 1);
+            }
+        }
+
+        // A compact diamond at the leading edge separates the strike point
+        // from the target rim. It sits on the real reach boundary and gives
+        // the eye an unambiguous contact beat without a screen-filling flash.
+        // Bridge the near-body crescent to the true contact point. Separating
+        // the two shapes prevents the arc from masquerading as an enemy rim,
+        // while every bridge pixel remains inside the live hitbox reach.
+        for (let distance = axialRadius + 1; distance <= reachRadius - 3; distance += 2) {
+            const bridgeX = Math.round(cx + Math.cos(angle) * distance);
+            const bridgeY = Math.round(cy + Math.sin(angle) * distance);
+            ctx.fillStyle = `rgba(${colors[0].join(', ')}, ${(phaseAlpha * 0.88).toFixed(3)})`;
+            ctx.fillRect(bridgeX - 1, bridgeY - 1, 3, 3);
+            ctx.fillStyle = `rgba(${colors[1].join(', ')}, ${phaseAlpha.toFixed(3)})`;
+            ctx.fillRect(bridgeX, bridgeY - 1, 2, 2);
+        }
+
+        // Centre the 9px contact key four pixels inside the rectangle's reach
+        // so even its leading ink pixel lands exactly on, never beyond, the
+        // authoritative melee boundary.
+        const tipDistance = Math.max(axialRadius, reachRadius - 3);
+        const tipX = Math.round(cx + Math.cos(angle) * tipDistance);
+        const tipY = Math.round(cy + Math.sin(angle) * tipDistance);
+        this.lastPixelCrescent.tipDistance = tipDistance;
+        this.lastPixelCrescent.tipX = tipX;
+        this.lastPixelCrescent.tipY = tipY;
+        this.lastPixelCrescent.tipInkRadius = 3;
+        ctx.fillStyle = `rgba(${ink.join(', ')}, ${(phaseAlpha * 0.62).toFixed(3)})`;
+        ctx.fillRect(tipX - 3, tipY - 1, 7, 3);
+        ctx.fillRect(tipX - 1, tipY - 3, 3, 7);
+        ctx.fillStyle = `rgba(${colors[0].join(', ')}, ${(phaseAlpha * 0.92).toFixed(3)})`;
+        ctx.fillRect(tipX - 3, tipY, 7, 1);
+        ctx.fillRect(tipX, tipY - 3, 1, 7);
+        ctx.fillRect(tipX - 1, tipY - 1, 3, 3);
+        ctx.fillStyle = `rgba(${colors[1].join(', ')}, ${phaseAlpha.toFixed(3)})`;
+        ctx.fillRect(tipX - 2, tipY, 5, 1);
+        ctx.fillRect(tipX, tipY - 2, 1, 5);
+        ctx.fillStyle = `rgba(${colors[2].join(', ')}, ${phaseAlpha.toFixed(3)})`;
+        ctx.fillRect(tipX, tipY, 1, 1);
+        ctx.restore();
     }
 
     _slashOffset() {
-        switch (this.attackDirection) {
-            case DIR.LEFT:
-                return { x: 8, y: 19 };
-            case DIR.UP:
-                return { x: 17, y: 10 };
-            case DIR.DOWN:
-                return { x: 16, y: 28 };
-            default:
-                return { x: 24, y: 19 };
-        }
+        const origin = PLAYER_ATTACK_PRESENTATION[this.attackDirection]?.slashOrigin
+            || PLAYER_ATTACK_PRESENTATION[DIR.RIGHT].slashOrigin;
+        return { x: origin.x, y: origin.y };
+    }
+
+    _attackReachMetrics(direction = this.attackDirection, weapon = this.currentWeapon()) {
+        const rect = weapon.rects?.[direction]
+            || PLAYER_WEAPONS.shardfang.rects[DIR.RIGHT];
+        const angle = PLAYER_ATTACK_PRESENTATION[direction]?.angle
+            ?? PLAYER_ATTACK_PRESENTATION[DIR.RIGHT].angle;
+        const reachRadius = direction === DIR.LEFT
+            ? this.w / 2 - rect.x
+            : direction === DIR.RIGHT
+                ? rect.x + rect.w - this.w / 2
+                : direction === DIR.UP
+                    ? this.h / 2 - rect.y
+                    : rect.y + rect.h - this.h / 2;
+        return Object.freeze({
+            direction,
+            rect,
+            angle,
+            reachRadius,
+            crossRadius: Math.min(18, Math.max(10, reachRadius * 0.58)),
+            cx: this.x + this.w / 2,
+            cy: this.y + this.h / 2,
+            forwardX: Math.cos(angle),
+            forwardY: Math.sin(angle),
+        });
     }
 
     _currentFrame() {
         const row = this.attackTimer > 0 ? this.attackDirection : this.direction;
-        const col = this.attackTimer > 0 ? 4 : (this.moving ? this.walkFrame : 0);
+        let col = this.moving ? this.walkFrame : 0;
+        if (this.attackTimer > 0) {
+            const progress = 1 - this.attackTimer / this.attackDuration;
+            col = getPlayerAttackBodyPose(this.attackDirection, progress).column;
+        }
         return { col, row };
     }
 

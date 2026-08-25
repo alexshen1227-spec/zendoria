@@ -1,67 +1,7 @@
-// js/cinematic.js
-//
-// R11 cinematic shot list runner. Lives in its own module so Antigravity
-// can integrate it with minimal touches to game.js (just instantiate +
-// gate _update on it). The Camera owns the panTo/releaseTo primitives;
-// the CinematicRunner owns the timing + shot sequencing.
-//
-// Integration in game.js (Antigravity adds these — total ~6 lines):
-//
-//   // Imports — top of file
-//   import { CinematicRunner } from './cinematic.js?v=20260525-r11-cinematic';
-//
-//   // In Game constructor, right after `this.camera = new Camera();`
-//   this.cinematic = new CinematicRunner(this.camera);
-//
-//   // In Game._update(dt), at the very top — BEFORE the endingState check
-//   if (this.cinematic.active) {
-//       this.cinematic.update(dt);
-//       if (this.input.wasPressed('Space') ||
-//           this.input.wasPressed('Enter') ||
-//           this.input.wasPressed('NumpadEnter')) {
-//           this.cinematic.skipCurrent();
-//       }
-//       return;
-//   }
-//
-// Then to actually play a cinematic anywhere (e.g. _startNewGame for opening):
-//
-//   this.cinematic.play({
-//       id: 'opening',
-//       shots: [
-//           { cx: 128, cy: 128, duration: 3.0, hold: 0.0, easing: 'easeInOutQuad' },
-//           // ...
-//       ],
-//       skippable: true,
-//       releaseTarget: this.player,    // camera will smoothly hand back to follow
-//       releaseBlend: 0.5,
-//       onComplete: () => {
-//           localStorage.setItem('zendoria-opening-seen-v1', '1');
-//       },
-//   });
-//
-// Skip-on-input semantics:
-//   - First Space/Enter during a cinematic: snaps the current pan tween to
-//     its end and zeroes out the linger ('hold'). The runner immediately
-//     starts the next shot on the next update tick.
-//   - If on the last shot, skip ends the cinematic, releasing the camera.
-//
-// Shot specification (each entry in spec.shots):
-//   { cx, cy, duration, hold, easing, scale, onStart }  — "look at" worldspace point
-//   { x, y, duration, hold, easing, scale, onStart }    — explicit camera origin
-//   - duration: seconds for the pan tween (Camera.panTo)
-//   - hold:     extra linger time at the destination before next shot (default 0)
-//   - easing:   one of 'linear' | 'easeInQuad' | 'easeOutQuad' |
-//               'easeInOutQuad' | 'easeInOutCubic' (default easeInOutQuad)
-//   - scale:    optional target camera zoom for this shot (default keeps
-//               current scale). scale > 1 zooms out (more world visible).
-//               When supplied, the runner tweens scale OVER `duration` in
-//               parallel with the pan, and computes pan endpoints using
-//               the FUTURE scale so the look-at target stays centered.
-//   - onStart:  optional callback fired once when this shot begins (after
-//               the pan + scale tweens are kicked off). Use for music
-//               swells, overlay fade-ins, etc.
-//
+// Timed camera-shot runner. The Camera owns interpolation and clamping; this
+// class owns shot sequencing, holds, completion callbacks, and the two clear
+// skip contracts: skipCurrent() for authored partial skips and skipAll() for
+// UI that promises a one-press presentation skip.
 
 export class CinematicRunner {
     constructor(camera) {
@@ -108,16 +48,17 @@ export class CinematicRunner {
      */
     update(dt) {
         if (!this.active) return;
-        // Drive the camera's tween. The camera owns the actual interpolation.
-        this.camera.update(dt);
-
-        // Lazy-start the current shot's pan. We do this here (not in play())
-        // so that if play() was called mid-frame the first update kick starts
-        // the pan cleanly.
+        // Start the shot before advancing the camera. The old order advanced
+        // the shot clock by one frame before its camera tween existed. That
+        // left every pan one tick behind its overlay/timeline and produced a
+        // visible hitch at each opening-shot boundary.
         if (!this._panStarted) {
             this._startCurrentShot();
             this._panStarted = true;
         }
+
+        // Drive the camera's tween. The camera owns the actual interpolation.
+        this.camera.update(dt);
 
         this.shotElapsed += dt;
 
@@ -150,6 +91,17 @@ export class CinematicRunner {
         // duration so the next update tick advances.
         this.camera.skipTween();
         this.shotElapsed = (shot.duration || 0) + (shot.hold || 0);
+    }
+
+    /**
+     * Skip the whole presentation. UI that says "SPACE SKIP" must not make
+     * the player press once for every shot. The release tween is collapsed
+     * too, so control returns on the very next gameplay frame.
+     */
+    skipAll() {
+        if (!this.active || !this.skippable) return;
+        this._end();
+        this.camera.skipTween();
     }
 
     /**
